@@ -5,6 +5,7 @@ import type { Ref } from 'vue'
 import SongSnippetScoreboard from '@/games/songsnippet/SongSnippetScoreboard.vue'
 import type { ScoreRow } from '@/games/songsnippet/scoreboard'
 import type { TrackPreview } from '@/games/songsnippet/api'
+import { testTimeline } from '@/games/__tests__/timelineTiming'
 
 interface PlaybackStub {
   positionSeconds: Ref<number>
@@ -66,7 +67,10 @@ function row(overrides: Partial<ScoreRow> & { userId: string }): ScoreRow {
 }
 
 function mountBoard(rows: ScoreRow[], live = false) {
-  return mount(SongSnippetScoreboard, { props: { rows, live, animate: false } })
+  return mount(SongSnippetScoreboard, {
+    global: { provide: testTimeline(false).provide },
+    props: { rows, live },
+  })
 }
 
 // The table itself — band, gutters, cascade, live chip, the pulse's nesting — is
@@ -115,6 +119,12 @@ describe('SongSnippetScoreboard', () => {
     expect(w.get('[data-test="guess-label"]').text()).toBe('ABC · Jackson 5')
     expect(cells[1]!.text()).toBe('2,0')
     expect(cells[2]!.text()).toBe('3')
+  })
+
+  it('keeps the whole guess in a tooltip, since the cell cuts a long one', () => {
+    const w = mountBoard([row({ userId: 'a' })])
+
+    expect(w.get('[data-test="guess-label"]').attributes('title')).toBe('ABC · Jackson 5')
   })
 
   it('writes an em dash where a round left the score unset', () => {

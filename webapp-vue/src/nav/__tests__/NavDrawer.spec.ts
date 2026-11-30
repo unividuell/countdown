@@ -7,7 +7,6 @@ import { _resetCommunitiesState } from '@/communities/useCommunities'
 import { useAuth } from '@/auth/useAuth'
 import * as api from '@/api/communities'
 import { communityPath } from '@/communities/routes'
-import { requestDrawerClose } from '@/nav/drawerControl'
 import type { CommunitySummary, MeResponse } from '@/api/types'
 
 enableAutoUnmount(afterEach)
@@ -115,6 +114,16 @@ function render(user: MeResponse = viewer, initialToggleBottom = 0) {
       right,
     } as DOMRect
   }
+  // The 40px sound switch, 4px left of the toggle (the header cell's `gap-1`).
+  w.get('[data-test=nav-sound]').element.getBoundingClientRect = () => {
+    const right = scrimRight.value - 16 - 40 - 4
+    return {
+      top: toggleBottom.value - 40,
+      bottom: toggleBottom.value,
+      left: right - 40,
+      right,
+    } as DOMRect
+  }
   return w
 }
 
@@ -158,18 +167,6 @@ describe('NavDrawer mechanics', () => {
     expect(drawer.attributes('aria-hidden')).toBeUndefined()
   })
 
-  it('closes an open drawer when a page requests it', async () => {
-    // Catches a missing or disconnected drawer-close command channel: a page action must be
-    // able to close the real, currently-open global drawer without knowing its internals.
-    const w = render()
-    await w.get('[data-test=nav-toggle]').trigger('click')
-
-    requestDrawerClose()
-    await nextTick()
-
-    expect(w.get('[data-test=nav-toggle]').attributes('aria-expanded')).toBe('false')
-  })
-
   it('shows a scroll cue only until the logo container comes into view', async () => {
     // Catches a missing or stale overflow affordance: the visual cue must disappear as soon as
     // the logo container enters the viewport, where content ends.
@@ -194,8 +191,8 @@ describe('NavDrawer mechanics', () => {
   })
 
   it('re-reads the overflow when rows arrive after the drawer is already open', async () => {
-    // Catches a cue decided once against a list still in flight: the community list and a page's
-    // teleported tools both land after open, and a drawer that overflows only then would show no
+    // Catches a cue decided once against a list still in flight: the community list lands after
+    // open, and a drawer that overflows only then would show no
     // hint at all — on exactly the drawer the hint exists for.
     //
     // The dimensions are stubbed AFTER opening on purpose: the drawer sits in a <Teleport>, and
@@ -224,18 +221,6 @@ describe('NavDrawer mechanics', () => {
     await nextTick()
 
     expect(w.find('[data-test=nav-scroll-cue]').exists()).toBe(true)
-  })
-
-  it('leaves no close listener behind that a later request could trip over', async () => {
-    // The channel is module-level, so a subscription that outlives its component would be called
-    // for the rest of the session. That the set is emptied is `drawerControl`'s own test; this
-    // one covers the other half — unmounting mid-open must not leave a request throwing.
-    const w = render()
-    await w.get('[data-test=nav-toggle]').trigger('click')
-    w.unmount()
-
-    expect(() => requestDrawerClose()).not.toThrow()
-    expect(document.querySelector('[data-test=nav-drawer]')).toBeNull()
   })
 
   it('names the toggle for its current action', async () => {
@@ -339,33 +324,21 @@ describe('NavDrawer mechanics', () => {
     expect(drawer.attributes('style')).toContain('padding-top: 52px')
   })
 
-  // The toggle's row would otherwise be empty space; the full name says whose menu this is.
-  it('names the viewer on the toggle row, a touch stronger than the rows', async () => {
+  // Beside the sound switch, on the toggle's row: volume and mute in one place.
+  it('puts the volume slider on the toggle row, and no name', async () => {
     const w = render(viewer, 52)
     await w.get('[data-test=nav-toggle]').trigger('click')
-    const name = w.get('[data-test=nav-viewer]')
-    expect(name.text()).toBe(viewer.username)
-    expect(name.classes()).toContain('font-medium')
-    expect(name.attributes('style')).toContain('top: 12px')
+    const row = w.get('[data-test=nav-volume]')
+    expect(row.find('input[type=range]').exists()).toBe(true)
+    expect(row.attributes('style')).toContain('top: 12px')
+    expect(w.find('[data-test=nav-viewer]').exists()).toBe(false)
   })
 
-  it('takes the name from the community identity inside a community', async () => {
-    activeCommunity.value = {
-      slug: 'huette',
-      name: 'Hütte',
-      targetAt: null,
-      targetTimezone: 'Europe/Berlin',
-      editionLabel: null,
-      viewerIsAdmin: false,
-      pendingCount: 0,
-      viewerIdentity: {
-        username: 'Hüttenwirt',
-        avatar: { shortName: 'HW', bgColorHex: '#123456' },
-      },
-    }
+  it('stays open while the slider is used', async () => {
     const w = render(viewer, 52)
     await w.get('[data-test=nav-toggle]').trigger('click')
-    expect(w.get('[data-test=nav-viewer]').text()).toBe('Hüttenwirt')
+    await w.get('[data-test=nav-volume] input').trigger('click')
+    expect(w.get('[data-test=nav-drawer]').attributes('inert')).toBeUndefined()
   })
 
   // The drawer has the spin; a boing on top would fight it.
@@ -567,16 +540,15 @@ describe('NavDrawer mechanics', () => {
       expect(w.get('[data-test=nav-drawer]').attributes('style')).toContain('right: 8px')
     })
 
-    it('names the viewer on the toggle row', async () => {
+    it('puts the volume slider on the toggle row', async () => {
       const w = render(viewer, 52)
       await w.get('[data-test=nav-toggle]').trigger('click')
-      const name = w.get('[data-test=nav-viewer]')
-      expect(name.text()).toBe(viewer.username)
-      const style = name.attributes('style') ?? ''
+      const style = w.get('[data-test=nav-volume]').attributes('style') ?? ''
       expect(style).toContain('top: 8px')
       expect(style).toContain('height: 40px')
-      // From the dialog's right edge: 8px of frame, the 40px toggle, and 8px gap.
-      expect(style).toContain('right: 56px')
+      // From the dialog's right edge: 8px of frame, the 40px toggle, 4px, the 40px sound switch,
+      // and 8px gap.
+      expect(style).toContain('right: 100px')
     })
 
     it('fades out on close, with the same toggle', async () => {
@@ -993,11 +965,11 @@ describe('NavDrawer content', () => {
     expect(w.get('[data-test="edit-profile"]').attributes('href')).toBe('/profile')
   })
 
-  it('cycles Tab focus between the toggle and the drawer content, wrapping both ways', async () => {
+  it('cycles Tab focus between the sound switch, the toggle and the drawer content, wrapping both ways', async () => {
     // Written after the drawer has real content (the logout button in the foot) so the cycle
     // has more than a hypothetical element to move focus to and from.
     const w = await opened()
-    const toggle = w.get('[data-test=nav-toggle]').element as HTMLElement
+    const first = w.get('[data-test=nav-sound]').element as HTMLElement
     const focusables = Array.from(
       w
         .get('[data-test=nav-drawer]')
@@ -1009,9 +981,9 @@ describe('NavDrawer content', () => {
     const forward = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
     document.dispatchEvent(forward)
     expect(forward.defaultPrevented).toBe(true)
-    expect(document.activeElement).toBe(toggle)
+    expect(document.activeElement).toBe(first)
 
-    toggle.focus()
+    first.focus()
     const backward = new KeyboardEvent('keydown', {
       key: 'Tab',
       shiftKey: true,
@@ -1021,6 +993,29 @@ describe('NavDrawer content', () => {
     document.dispatchEvent(backward)
     expect(backward.defaultPrevented).toBe(true)
     expect(document.activeElement).toBe(last)
+  })
+
+  it('keeps the menu open when the sound switch beside the toggle is pressed', async () => {
+    const w = await opened()
+
+    await w.get('[data-test=nav-sound]').trigger('click')
+
+    expect(w.get('[data-test=nav-drawer]').attributes('inert')).toBeUndefined()
+  })
+
+  // A browser runs Vue's re-render between the switch's listener and the document's, so the icon
+  // that was clicked is gone from the DOM by the time the click arrives there.
+  it('keeps it open even when the icon clicked is swapped out on the way', async () => {
+    const w = await opened()
+    const button = w.get('[data-test=nav-sound]').element
+    // Our own node, not Vue's: removing one of Vue's would break its next patch.
+    const icon = button.appendChild(document.createElement('span'))
+    button.addEventListener('click', () => icon.remove(), { once: true })
+
+    icon.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+
+    expect(w.get('[data-test=nav-drawer]').attributes('inert')).toBeUndefined()
   })
 
   it('draws the community identity in the header while inside a community', async () => {

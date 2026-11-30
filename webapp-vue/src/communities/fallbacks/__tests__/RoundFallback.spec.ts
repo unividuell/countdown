@@ -13,6 +13,7 @@ const community = (targetAt: string | null): CommunityResponse => ({
     targetAt === null
       ? null
       : {
+          id: '0193f1c2-7a4b-7c3d-9e8f-0123456789ab',
           label: null,
           targetAt,
           targetTimezone: 'Europe/Berlin',
@@ -49,6 +50,7 @@ function member(fullName: string, stable: number): RosterMemberResponse {
     fullName,
     bgColorHex: '#8e44ad',
     points: { stable },
+    streak: 0,
   }
 }
 
@@ -56,8 +58,12 @@ function member(fullName: string, stable: number): RosterMemberResponse {
 // would fetch inside the *next* test case.
 enableAutoUnmount(afterEach)
 
-function mountFallback(targetAt: string | null, members: RosterMemberResponse[] | null = []) {
-  return mount(RoundFallback, { props: { community: community(targetAt), members } })
+function mountFallback(
+  targetAt: string | null,
+  members: RosterMemberResponse[] | null = [],
+  countdownOnly = false,
+) {
+  return mount(RoundFallback, { props: { community: community(targetAt), members, countdownOnly } })
 }
 
 describe('RoundFallback', () => {
@@ -117,6 +123,18 @@ describe('RoundFallback', () => {
     expect(w.text()).toContain('Und jetzt viel Spaß zusammen!')
   })
 
+  it('closes the edition on a poster with the full table', async () => {
+    vi.spyOn(api, 'getCountdown').mockResolvedValue(after)
+    const w = mountFallback('2026-06-14T09:00:00Z', [member('fry', 12), member('leela', 9)])
+    await flushPromises()
+    const print = w.get('[data-test="fallback-winner"] [data-test="poster-print"]')
+    expect(print.findAll('span').map((p) => p.text())).toEqual(["Team '26", '2026-06-14'])
+    expect(w.findAll('[data-test="poster-row"]').map((r) => r.text())).toEqual([
+      expect.stringContaining('fry'),
+      expect.stringContaining('leela'),
+    ])
+  })
+
   it('names everyone tied at the top', async () => {
     vi.spyOn(api, 'getCountdown').mockResolvedValue(after)
     const w = mountFallback('2026-06-14T09:00:00Z', [member('fry', 12), member('leela', 12)])
@@ -149,5 +167,28 @@ describe('RoundFallback', () => {
     const w = mountFallback('2026-06-14T09:00:00Z', [member('fry', 0)])
     await flushPromises()
     expect(w.text()).not.toContain('Event läuft')
+  })
+
+  describe('countdown only, under a game round', () => {
+    it('shows the board while the countdown runs', async () => {
+      vi.spyOn(api, 'getCountdown').mockResolvedValue(before)
+      const w = mountFallback('2026-08-11T09:00:00Z', [], true)
+      await flushPromises()
+      expect(w.find('[data-test="countdown-card"]').exists()).toBe(true)
+    })
+
+    it('reserves no space while the countdown is in flight', () => {
+      vi.spyOn(api, 'getCountdown').mockReturnValue(new Promise(() => {}))
+      const w = mountFallback('2026-08-11T09:00:00Z', [], true)
+      expect(w.find('[data-test="fallback-placeholder"]').exists()).toBe(false)
+    })
+
+    it('says nothing once the target has passed', async () => {
+      vi.spyOn(api, 'getCountdown').mockResolvedValue(after)
+      const w = mountFallback('2026-06-14T09:00:00Z', [member('fry', 12)], true)
+      await flushPromises()
+      expect(w.text()).toBe('')
+      expect(w.find('[data-test="countdown-card"]').exists()).toBe(false)
+    })
   })
 })

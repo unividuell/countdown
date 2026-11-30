@@ -12,6 +12,7 @@ import HoldButton from '@/ui/HoldButton.vue'
 import RevealCover from '@/ui/RevealCover.vue'
 import { SURFACE_CONTAINER } from '@/ui/surfaceTone'
 import { DEFAULT_HOLD_MS } from '@/ui/useHoldProgress'
+import { soundOnStage } from '@/ui/useSoundAwake'
 
 vi.mock('@/games/copyblocks/sounds', () => ({ preloadSounds: vi.fn(), playSound: vi.fn() }))
 vi.mock('@/games/copyblocks/textures', () => ({
@@ -189,17 +190,6 @@ describe('CopyBlocksBoard', () => {
     ])
   })
 
-  it('keeps an undo silent while muted', async () => {
-    const wrapper = mountBoard()
-    await tap(wrapper, { block: null, place: [0, 0, 0] })
-    await choose(wrapper, 'Ton')
-    vi.mocked(playSound).mockClear()
-
-    await choose(wrapper, 'Rückgängig')
-
-    expect(vi.mocked(playSound)).not.toHaveBeenCalled()
-  })
-
   it('has no button that clears everything at once', () => {
     expect(mountBoard().find('button[aria-label="Alles abreißen"]').exists()).toBe(false)
   })
@@ -290,15 +280,11 @@ describe('CopyBlocksBoard', () => {
     expect(wrapper.emitted('guess')).toEqual([[{ blocks: [{ x: 2, y: 0, z: 3, type: 'DIRT' }] }]])
   })
 
-  it('mutes, and the device remembers it', async () => {
+  it('leaves the sound switch to the header, and asks it to wake the graph while here', () => {
     const wrapper = mountBoard()
 
-    await choose(wrapper, 'Ton')
-    await tap(wrapper, { block: null, place: [2, 0, 3] })
-
-    expect(wrapper.get('button[aria-label="Ton"]').attributes('aria-pressed')).toBe('false')
-    expect(localStorage.getItem('games:sound')).toBe('false')
-    expect(vi.mocked(playSound)).not.toHaveBeenCalled()
+    expect(wrapper.find('button[aria-label="Ton"]').exists()).toBe(false)
+    expect(soundOnStage.value).toBe(true)
   })
 
   it('restores a draft and saves every change', async () => {

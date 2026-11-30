@@ -10,9 +10,19 @@
  *
  * `progress` reports the ring's value (0 … 1, also while it runs back) for a board whose button can
  * be covered — a palm resting on it — and which therefore draws the progress itself, large.
+ *
+ * A plain hold charges the button: the ring gathers pace, sparks fly off it and, where the board
+ * asks, knocks climb a scale — all on one curve (`charge.ts`). A count-in keeps its even beat, no
+ * sparks, and where asked one knock per beat (`countInSound.ts`).
  */
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { chargeCurve } from '@/ui/charge'
+import { playCharge, type Charging } from '@/ui/chargeSound'
+import { playCountIn } from '@/ui/countInSound'
+import HoldSparks from '@/ui/HoldSparks.vue'
+import { useCurtainOpen } from '@/ui/curtain'
 import { inBackground, prefersReducedMotion } from '@/ui/motion'
+import { useSoundStage } from '@/ui/useSoundAwake'
 import { BEAT_MS, DEFAULT_HOLD_MS, useHoldProgress } from '@/ui/useHoldProgress'
 
 /** The button's own timings. They stay here so `ui/` never has to reach into a game. */
@@ -46,8 +56,22 @@ const props = withDefaults(
      * as light as the card (a hue); `neutral` is one grey for a fill that is the same in both modes.
      */
     contour?: 'opposite' | 'neutral'
+    /** Plays the charge's knocks, or the count-in's, wherever it throws sparks. */
+    sound?: boolean
+    /** False for a hold that must not celebrate: giving up charges nothing, neither seen nor heard. */
+    sparks?: boolean
+    /** Holds itself while true, as a press would; releases do not end it, `disabled` and false do. */
+    autoHold?: boolean
   }>(),
-  { holdMs: DEFAULT_HOLD_MS, beatMs: BEAT_MS, shape: 'round', contour: 'opposite' },
+  {
+    holdMs: DEFAULT_HOLD_MS,
+    beatMs: BEAT_MS,
+    shape: 'round',
+    contour: 'opposite',
+    sound: true,
+    sparks: true,
+    autoHold: false,
+  },
 )
 
 const emit = defineEmits<{ confirm: []; progress: [value: number] }>()
@@ -56,6 +80,8 @@ const button = useTemplateRef<HTMLButtonElement>('button')
 /** The outline and the button arrive as one object — this is what the entrance animates. */
 const pop = useTemplateRef<HTMLDivElement>('pop')
 const keyHeld = ref(false)
+/** True while the hold was started by [autoHold]: pointer and key releases pass it by. */
+let autoHolding = false
 
 function canAnimate(el: Element | null): el is Element {
   // happy-dom has no Web Animations API, and neither has any point in animating an unseen tab.
@@ -93,7 +119,39 @@ watch(progress, (value) => {
   beat.value = Math.min(beats, Math.max(1, beats - Math.floor(value * beats)))
 })
 
-watch(progress, (value) => emit('progress', value))
+/** What the ring shows. `progress` is the time held; only a count-in fills at that even pace. */
+const shown = computed(() => (counting ? progress.value : chargeCurve(progress.value)))
+
+watch(shown, (value) => emit('progress', value))
+
+let charging: Charging | null = null
+
+/** Read once: no caller switches it while mounted. */
+const knocking = props.sound && props.sparks
+// A hold that knocks is on stage itself: the header's switch governs it and wakes the graph for it.
+if (knocking) useSoundStage()
+
+watch(
+  holding,
+  (isHolding) => {
+    if (!knocking) return
+
+    if (isHolding) {
+      charging = counting
+        ? playCountIn(props.beats ?? 0, props.beatMs)
+        : playCharge(progress.value, props.holdMs)
+      return
+    }
+
+    // A full ring lets its last knock ring out; a released one falls silent.
+    if (progress.value < 1) charging?.stop()
+    charging = null
+  },
+  // Sync: the knocks are scheduled with the press, and `progress` is read before it moves on.
+  { flush: 'sync' },
+)
+
+onBeforeUnmount(() => charging?.stop())
 
 const face = computed<{ text: string; shown: boolean } | null>(() => {
   if (!counting) return null
@@ -111,12 +169,25 @@ const face = computed<{ text: string; shown: boolean } | null>(() => {
 watch(
   holding,
   (isHolding) => {
-    if (!isHolding) keyHeld.value = false
+    if (!isHolding) {
+      keyHeld.value = false
+      autoHolding = false
+    }
   },
   // Sync, not the default pre-flush: the tab-hidden path must clear `keyHeld` before the next
   // `keydown` can possibly arrive, not merely before the next render.
   { flush: 'sync' },
 )
+
+/** Closed while a ramp stands in front of the card. */
+const curtainOpen = useCurtainOpen()
+
+/**
+ * True once `ready` flipped behind a closed curtain: the pop is owed, and the control stays
+ * invisible until it is paid — the card shows through a ramp's gaps, and the button must not
+ * stand there before it springs in.
+ */
+const popOwed = ref(false)
 
 /**
  * Absent, then a spring: too large, then under, then over, then under, settling. The amplitude
@@ -128,24 +199,40 @@ watch(
  * leave the outline sitting there from the first frame while the button springs in in front of
  * it. One wrapper, one animation, and the whole control pops in as a single object.
  */
+function playPop(): void {
+  if (!canAnimate(pop.value)) return
+  pop.value.animate(
+    [
+      { transform: 'scale(0)', opacity: 0, offset: 0 },
+      { transform: 'scale(0.6)', opacity: 1, offset: 0.15 },
+      { transform: 'scale(1.18)', offset: 0.22 },
+      { transform: 'scale(0.94)', offset: 0.42 },
+      { transform: 'scale(1.06)', offset: 0.62 },
+      { transform: 'scale(0.98)', offset: 0.8 },
+      { transform: 'scale(1)', offset: 1 },
+    ],
+    { duration: POP_MS, easing: 'ease-out' },
+  )
+}
+
+// Pops when `ready` flips; behind a closed curtain it waits for the curtain to open instead.
 watch(
   () => props.ready,
   (ready) => {
-    if (!ready || !canAnimate(pop.value)) return
-    pop.value.animate(
-      [
-        { transform: 'scale(0)', opacity: 0, offset: 0 },
-        { transform: 'scale(0.6)', opacity: 1, offset: 0.15 },
-        { transform: 'scale(1.18)', offset: 0.22 },
-        { transform: 'scale(0.94)', offset: 0.42 },
-        { transform: 'scale(1.06)', offset: 0.62 },
-        { transform: 'scale(0.98)', offset: 0.8 },
-        { transform: 'scale(1)', offset: 1 },
-      ],
-      { duration: POP_MS, easing: 'ease-out' },
-    )
+    if (!ready) {
+      popOwed.value = false
+      return
+    }
+    if (curtainOpen.value) playPop()
+    else popOwed.value = true
   },
 )
+
+watch(curtainOpen, (open) => {
+  if (!open || !popOwed.value) return
+  popOwed.value = false
+  if (props.ready) playPop()
+})
 
 /**
  * A `disabled` element stops dispatching pointer events, so if `disabled` turns on mid-hold,
@@ -164,6 +251,25 @@ function startIfAllowed(): void {
   if (props.disabled || !props.ready) return
   start()
 }
+
+/** Every release path but `disabled`, which cancels outright. */
+function release(): void {
+  if (!autoHolding) cancel()
+}
+
+watch(
+  () => props.autoHold,
+  (auto) => {
+    if (!auto) {
+      cancel()
+      return
+    }
+    if (props.disabled || !props.ready) return
+    autoHolding = true
+    start()
+  },
+  { immediate: true },
+)
 
 function beginHold(event: PointerEvent): void {
   // A right (or any non-primary, e.g. a secondary touch point) press must get no response at all —
@@ -200,7 +306,7 @@ function onPointerMove(event: PointerEvent): void {
       event.clientX <= box.right &&
       event.clientY >= box.top &&
       event.clientY <= box.bottom
-    if (!inside) cancel()
+    if (!inside) release()
     return
   }
   const cx = box.left + box.width / 2
@@ -208,7 +314,7 @@ function onPointerMove(event: PointerEvent): void {
   const radius = Math.min(box.width, box.height) / 2
   const dx = event.clientX - cx
   const dy = event.clientY - cy
-  if (dx * dx + dy * dy > radius * radius) cancel()
+  if (dx * dx + dy * dy > radius * radius) release()
 }
 
 function onKeyDown(event: KeyboardEvent): void {
@@ -223,7 +329,7 @@ function onKeyDown(event: KeyboardEvent): void {
 function onKeyUp(event: KeyboardEvent): void {
   if (event.key !== ' ' && event.key !== 'Enter') return
   keyHeld.value = false
-  cancel()
+  release()
 }
 
 /**
@@ -264,7 +370,7 @@ const SQUARE_RIM = { mask: SQUARE_FRAME, WebkitMask: SQUARE_FRAME }
  * `requestAnimationFrame` loop.
  */
 const ringStyle = computed(() => ({
-  backgroundImage: `conic-gradient(currentColor ${progress.value * 360}deg, transparent ${progress.value * 360}deg 360deg)`,
+  backgroundImage: `conic-gradient(currentColor ${shown.value * 360}deg, transparent ${shown.value * 360}deg 360deg)`,
   ...(props.shape === 'square' ? SQUARE_RIM : ROUND_RIM),
 }))
 
@@ -282,7 +388,9 @@ const buttonStyle = computed(() => (props.color ? { backgroundColor: props.color
  * hidden and shown along with it, not just during the animated transition between the two.
  */
 const popStyle = computed(() => ({
-  transform: props.ready ? 'scale(1)' : 'scale(0)',
+  // `none`, not `scale(1)`: under a greyed caller's `opacity`, Safari clips a transformed control
+  // to its box, and the rim's outer pixel flattens at 12, 3, 6 and 9 o'clock.
+  transform: props.ready ? 'none' : 'scale(0)',
   opacity: props.ready ? 1 : 0,
 }))
 </script>
@@ -294,7 +402,19 @@ const popStyle = computed(() => ({
     together because it, not the button alone, is what [popStyle] rests and the ready-watch above
     animates.
   -->
-  <div ref="pop" data-test="hold-pop" class="relative size-full" :style="popStyle">
+  <div
+    ref="pop"
+    data-test="hold-pop"
+    class="relative size-full"
+    :class="{ invisible: popOwed }"
+    :style="popStyle"
+  >
+    <HoldSparks
+      v-if="!counting && props.sparks"
+      :ring="shown"
+      :active="holding"
+      :shape="props.shape"
+    />
     <!--
       `-inset-[6.25%]` inflates this box by 6.25% of the button's own size on every side — 1.125×
       the button underneath. The wheel hands this component a slot 40% of its own width; at 1.125×
@@ -325,7 +445,7 @@ const popStyle = computed(() => ({
       it, the universal "slide off to cancel" gesture — `pointerleave` never fires for it, because
       implicit pointer capture suppresses boundary events until release. `touch-none`/`select-none`
       mean the press itself never has text or a callout to fight over in the first place. All four
-      route through `cancel()`, and the `watch(holding, …)` above already clears `keyHeld` once
+      route through `release()` (a no-op during an auto-hold), and the `watch(holding, …)` above already clears `keyHeld` once
       `holding` goes false — no second mechanism needed.
     -->
     <!-- cursor-pointer is explicit: Tailwind v4's preflight resets buttons to cursor:default. -->
@@ -346,12 +466,12 @@ const popStyle = computed(() => ({
       }"
       @pointerdown="beginHold"
       @pointermove="onPointerMove"
-      @pointerup="cancel"
-      @pointercancel="cancel"
-      @pointerleave="cancel"
-      @lostpointercapture="cancel"
+      @pointerup="release"
+      @pointercancel="release"
+      @pointerleave="release"
+      @lostpointercapture="release"
       @contextmenu.prevent
-      @blur="cancel"
+      @blur="release"
       @keydown="onKeyDown"
       @keyup="onKeyUp"
     >

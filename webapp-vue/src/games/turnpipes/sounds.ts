@@ -1,18 +1,22 @@
-// Five sounds from CC0 recordings (see sounds/CREDITS.md). A sound not yet decoded stays silent.
-// Whether sound is on is the caller's business (`useGameSound`).
+// Five sounds from CC0 recordings (see sounds/CREDITS.md). A sound not yet decoded stays silent,
+// and so does everything while the sound switch is off (`soundOutput`).
 import dryUrl from './sounds/dry.mp3?url'
 import flowUrl from './sounds/flow.mp3?url'
 import leakUrl from './sounds/leak.mp3?url'
 import successUrl from './sounds/success.mp3?url'
 import turnUrl from './sounds/turn.mp3?url'
 
-import { audioGraph, START_LOOKAHEAD_SECONDS } from '@/ui/audio'
+import { START_LOOKAHEAD_SECONDS } from '@/ui/audio'
+import { recordedSounds } from '@/ui/recordedSounds'
+import { soundGraph, soundOutput } from '@/ui/soundOutput'
 import type { Leak } from './types'
 
 export type SoundName = 'turn' | 'flow' | 'leak' | 'success' | 'dry'
 
 export interface Playing {
   stop(fadeS?: number): void
+  /** Seconds from now until it falls silent; 0 for a sound that never started, Infinity looping. */
+  endsInS: number
 }
 
 const URLS: Record<SoundName, string> = {
@@ -45,48 +49,20 @@ export function endSoundOf(run: {
   return run.correct ? 'success' : 'dry'
 }
 
-/** Decoded sounds by name; null while decoding or when it failed. */
-const buffers = new Map<SoundName, AudioBuffer | null>()
+const clips = recordedSounds(Object.values(URLS), 'turn-pipes')
 
-/** Decodes every sound once, ahead of the first one needed; a suspended graph decodes all the same. */
+/** Decodes every sound once, ahead of the first one needed. */
 export function preloadSounds(): void {
-  const graph = audioGraph()
-  if (!graph) return
-
-  for (const [name, url] of Object.entries(URLS) as [SoundName, string][]) {
-    if (buffers.has(name)) continue
-    buffers.set(name, null)
-    void fetch(url)
-      .then((response) => response.arrayBuffer())
-      .then((data) => graph.decodeAudioData(data))
-      .then(
-        (buffer) => buffers.set(name, buffer),
-        (err: unknown) => console.warn('[turn-pipes] a sound did not decode', name, err),
-      )
-  }
+  clips.preload()
 }
 
-/** iOS mutes Web Audio under the ring/silent switch unless the session says „playback“. */
-function claimPlayback(): void {
-  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
-  if (session) session.type = 'playback'
-}
-
-const SILENT: Playing = { stop: () => {} }
+const SILENT: Playing = { stop: () => {}, endsInS: 0 }
 
 function play(name: SoundName, loop: boolean): Playing {
-  claimPlayback()
-  const graph = audioGraph()
+  const graph = soundGraph()
   if (!graph) return SILENT
 
-  // Browsers start the graph suspended; the first tap is the gesture that may wake it.
-  if (graph.state === 'suspended') {
-    graph.resume().catch((err: unknown) => {
-      console.warn('[turn-pipes] the browser kept the audio graph suspended', err)
-    })
-  }
-
-  const buffer = buffers.get(name)
+  const buffer = clips.buffer(URLS[name])
   if (!buffer) return SILENT
 
   const at = graph.currentTime + START_LOOKAHEAD_SECONDS
@@ -98,7 +74,7 @@ function play(name: SoundName, loop: boolean): Playing {
 
   const level = graph.createGain()
   level.gain.value = GAIN[name]
-  source.connect(level).connect(graph.destination)
+  source.connect(level).connect(soundOutput(graph))
   source.start(at)
 
   if (name === 'success') {
@@ -107,7 +83,13 @@ function play(name: SoundName, loop: boolean): Playing {
     level.gain.linearRampToValueAtTime(0, fadeAt + SUCCESS_FADE_S)
   }
 
+  const rings =
+    name === 'success'
+      ? SUCCESS_FADE_AFTER_S + SUCCESS_FADE_S
+      : buffer.duration / source.playbackRate.value
+
   return {
+    endsInS: loop ? Infinity : START_LOOKAHEAD_SECONDS + rings,
     stop(fadeS = FLOW_FADE_S) {
       const now = graph.currentTime
       level.gain.setValueAtTime(level.gain.value, now)

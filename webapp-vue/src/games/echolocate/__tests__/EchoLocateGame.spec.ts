@@ -12,7 +12,6 @@ import EchoLocateReveal from '@/games/echolocate/EchoLocateReveal.vue'
 import type { EchoLocatePayload } from '@/games/echolocate/types'
 import type { GameProps } from '@/games/GameProps'
 import { gameComponents } from '@/games/registry'
-import { labGameList } from '@/gamelab/games'
 
 enableAutoUnmount(afterEach)
 
@@ -144,6 +143,22 @@ describe('EchoLocateGame', () => {
       expect(wrapper.findComponent(EchoLocateBoard).exists()).toBe(false)
       expect(wrapper.find('canvas').exists()).toBe(true)
       expect(wrapper.text()).toContain('Irgendwo im Nebel stecken zwei Sprüche. Peil sie an.')
+    })
+
+    // The board's rows stand under the cover already, so START opens the field and moves nothing.
+    it("lays out the board's controls under the cover, hand-in off, volume live", () => {
+      const wrapper = mountSealed(2)
+
+      expect(wrapper.get('[data-test="echo-locate-status"]').text()).toBe(
+        '1. Klick: Ping, 2. Klick: Markieren',
+      )
+      expect(wrapper.get('[data-test="echo-locate-pin-hint"]').text()).toBe(
+        'Lang drücken: Pin setzen oder entfernen',
+      )
+      const row = wrapper.get('[data-test="echo-locate-hand-in-row"]')
+      expect(row.find('[data-test="volume"]').exists()).toBe(true)
+      expect(row.findComponent({ name: 'HoldButton' }).props('disabled')).toBe(true)
+      expect(row.get('[data-test="echo-locate-clear-rings"]').attributes('disabled')).toBeDefined()
     })
 
     it('asks for the reveal once the hold opens the cover', async () => {
@@ -501,7 +516,7 @@ describe('EchoLocateGame', () => {
 
       expect(reveal.props('rows')[0]).toMatchObject({
         userId: 'mine',
-        distanceLabel: '0,8',
+        distanceLabel: '0,80',
         guess: GUESS,
         pings: PINGS,
         pinOf: [0],
@@ -541,11 +556,44 @@ describe('EchoLocateGame', () => {
     })
   })
 
-  it('is registered for rounds and the lab, after Anmaßung', () => {
-    const ids = labGameList.map((game) => game.id)
-
+  it('is in the registry', () => {
     expect(gameComponents['echo-locate']).toBe(EchoLocateGame)
-    expect(labGameList).toContainEqual({ id: 'echo-locate', title: 'Peilung' })
-    expect(ids.indexOf('echo-locate')).toBe(ids.indexOf('paint-ratio') + 1)
+  })
+
+  describe('verdict', () => {
+    const won = (over: Partial<GameProps>) =>
+      mountGame({ solution: SOLUTION, ...over })
+        .getComponent(EchoLocateReveal)
+        .props('won')
+
+    it('wins inside the tolerance while every tip inside scores', () => {
+      expect(won({ entries: [MINE], outcome: MINE.outcome })).toBe(true)
+    })
+
+    it('fails outside the tolerance', () => {
+      expect(
+        won({
+          entries: [{ ...MINE, points: 0 }],
+          outcome: { distance: 4.2, withinTolerance: false, pinOf: [0] },
+        }),
+      ).toBe(false)
+    })
+
+    it('says nothing without a tip of mine', () => {
+      expect(won({ entries: [FRY], outcome: null })).toBeNull()
+    })
+
+    it('under „closest only“ wins only while my row holds the points', () => {
+      expect(
+        won({
+          awardRule: 'CLOSEST_ONLY',
+          entries: [
+            { ...MINE, points: 0 },
+            { ...FRY, points: 1 },
+          ],
+          outcome: { distance: 0.8, withinTolerance: null, pinOf: [0] },
+        }),
+      ).toBe(false)
+    })
   })
 })

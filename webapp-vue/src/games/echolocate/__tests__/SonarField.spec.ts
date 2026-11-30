@@ -89,6 +89,14 @@ function pointerDown(field: ReturnType<typeof mountField>, clientX: number, clie
   return event
 }
 
+function pointerMove(field: ReturnType<typeof mountField>, clientX: number, clientY: number) {
+  field
+    .get('canvas')
+    .element.dispatchEvent(
+      new PointerEvent('pointermove', { clientX, clientY, bubbles: true, pointerId: 1 }),
+    )
+}
+
 function pointer(field: ReturnType<typeof mountField>, type: 'pointerup' | 'pointercancel') {
   field.get('canvas').element.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1 }))
 }
@@ -154,6 +162,42 @@ describe('SonarField', () => {
 
       pointer(field, 'pointerup')
       expect(field.emitted('tap')).toBeUndefined()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('emits nothing for a finger that drags: neither a ping nor, held long, a pin', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const quick = mountField()
+      pointerDown(quick, 60, 170)
+      pointerMove(quick, 60, 182)
+      pointer(quick, 'pointerup')
+      expect(quick.emitted('tap')).toBeUndefined()
+
+      const slow = mountField()
+      pointerDown(slow, 60, 170)
+      pointerMove(slow, 72, 170)
+      vi.advanceTimersByTime(1000)
+      pointer(slow, 'pointerup')
+      expect(slow.emitted('hold')).toBeUndefined()
+      expect(slow.emitted('tap')).toBeUndefined()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('forgives a finger that wobbles a few pixels while it holds', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const field = mountField()
+
+      pointerDown(field, 60, 170)
+      pointerMove(field, 64, 173)
+      vi.advanceTimersByTime(500)
+
+      expect(field.emitted('hold')).toEqual([[{ x: 5, y: 15 }]])
     } finally {
       vi.useRealTimers()
     }
@@ -280,6 +324,123 @@ describe('SonarField', () => {
     expect(field.emitted('tap')).toBeUndefined()
     expect(field.get('canvas').classes()).not.toContain('touch-none')
     expect(mountField().get('canvas').classes()).toContain('touch-none')
+  })
+
+  describe('listening on the map', () => {
+    // Clip (5, 7) sits at (65, 95) on the page; its tolerance circle is 15 px around it.
+    const click = (field: ReturnType<typeof mountField>, clientX: number, clientY: number) =>
+      field.get('canvas').trigger('click', { clientX, clientY })
+    const clip = (place: number) => ({ kind: 'clip' as const, place })
+    const noise = (place: number) => ({ kind: 'noise' as const, place })
+
+    // K stands at (65, 35) on the page; its letter is 10 px, so 6 px around its centre.
+    it('asks to hear a noise on a click on its letter, not beside it', async () => {
+      const field = mountField({ solution: SOLUTION, listenable: true })
+
+      await click(field, 65 + 5, 35)
+      await click(field, 65 + 7, 35)
+
+      expect(field.emitted('listen')).toEqual([[noise(2)]])
+    })
+
+    it('gives a letter inside a tolerance circle to the noise', async () => {
+      const noises = [{ cell: { col: 6, row: 7 }, kind: 'COW' as const }]
+      const field = mountField({ solution: { ...SOLUTION, noises }, listenable: true })
+
+      await click(field, 75, 95)
+      await click(field, 65, 95)
+
+      expect(field.emitted('listen')).toEqual([[noise(0)], [clip(0)]])
+    })
+
+    it('turns the letter of the noise sounding white', () => {
+      mountField({ solution: SOLUTION, listenable: true, playing: noise(2) })
+
+      const at = log.findIndex(([name, text]) => name === 'fillText' && text === 'K')
+      expect(log[at - 1]).toEqual(['set fillStyle', '#ffffff'])
+      expect(log).toContainEqual(['set fillStyle', 'rgba(248,113,113,0.9)'])
+    })
+
+    it('asks to hear a clip on a click inside its tolerance circle, not beside it', async () => {
+      const field = mountField({ solution: SOLUTION, listenable: true })
+
+      await click(field, 65 + 14, 95)
+      await click(field, 65 + 16, 95)
+
+      expect(field.emitted('listen')).toEqual([[clip(0)]])
+    })
+
+    it('takes the dot in phase two, which has no circle', async () => {
+      const field = mountField({
+        solution: { ...SOLUTION, toleranceRadius: null },
+        listenable: true,
+      })
+
+      // The dot is 8 px: 0.6 of a 10 px cell is less.
+      await click(field, 65 + 7, 95)
+      await click(field, 65 + 9, 95)
+
+      expect(field.emitted('listen')).toEqual([[clip(0)]])
+    })
+
+    it('hands overlapping circles to the nearer clip', async () => {
+      const targets = [
+        { col: 5, row: 7 },
+        { col: 7, row: 7 },
+      ]
+      const field = mountField({ solution: { ...SOLUTION, targets }, listenable: true })
+
+      await click(field, 65 + 12, 95)
+
+      expect(field.emitted('listen')).toEqual([[clip(1)]])
+    })
+
+    it('hears nothing unless listenable, nor on the board', async () => {
+      const unheard = mountField({ solution: SOLUTION })
+      await click(unheard, 65, 95)
+      expect(unheard.emitted('listen')).toBeUndefined()
+      expect(unheard.find('[data-test="sonar-listen-hint"]').exists()).toBe(false)
+
+      const board = mountField({ listenable: true })
+      await click(board, 65, 95)
+      expect(board.emitted('listen')).toBeUndefined()
+    })
+
+    it('says what a click does, by phase', () => {
+      const hint = (toleranceRadius: number | null) =>
+        mountField({ solution: { ...SOLUTION, toleranceRadius }, listenable: true })
+          .get('[data-test="sonar-listen-hint"]')
+          .text()
+
+      expect(hint(1.5)).toBe('Klick auf Toleranzkreis oder Buchstabe: anhören')
+      expect(hint(null)).toBe('Klick auf Spruch oder Buchstabe: anhören')
+    })
+
+    it('lights up the circle of the clip sounding', async () => {
+      const field = mountField({ solution: SOLUTION, listenable: true })
+      expect(log).toContainEqual(['set fillStyle', 'rgba(52,211,153,0.15)'])
+
+      log.length = 0
+      await field.setProps({ playing: clip(0) })
+
+      expect(log).toContainEqual(['set fillStyle', 'rgba(52,211,153,0.35)'])
+      expect(log).not.toContainEqual(['set fillStyle', 'rgba(52,211,153,0.15)'])
+    })
+
+    it('rings the dot of the clip sounding in phase two', () => {
+      mountField({
+        solution: { ...SOLUTION, toleranceRadius: null },
+        listenable: true,
+        playing: clip(0),
+      })
+
+      expect(after(log, 55, 75, 11, 4)).toEqual([
+        ['set strokeStyle', '#ffffff'],
+        ['set lineWidth', 2],
+        ['stroke'],
+        ['set lineWidth', 1],
+      ])
+    })
   })
 
   // No cover: the first click is the first ping. Until then the field says what hides in it.

@@ -17,8 +17,8 @@
 import { useEventListener } from '@vueuse/core'
 import { computed, useTemplateRef, watch } from 'vue'
 import IconMaximize from '~icons/lucide/maximize-2'
-import SoundToggle from '@/ui/SoundToggle.vue'
-import { POP_GAP_MS, POP_MS, unlockSound } from './countSound'
+import { useSoundStage } from '@/ui/useSoundAwake'
+import { POP_GAP_MS, POP_MS } from './countSound'
 import {
   FIELD_PX,
   GRID_MODE,
@@ -81,9 +81,14 @@ const props = defineProps<{
   camera?: Camera | null
   /** A, then B and its handle, pop up from their feet once: the board's opening. */
   popIn?: boolean
+  /** The pop-in waits, its shapes at rest scaled to nothing, until the ramp lifts. */
+  popHeld?: boolean
 }>()
 
 const emit = defineEmits<{ 'update:view': [view: View]; 'update:placementB': [b: Placement] }>()
+
+/** Its knocks are governed by the header's sound switch, which wakes the graph while it is here. */
+useSoundStage()
 
 const HANDLE_RADIUS_PX = 16
 /** Up and right of the corner, per axis: the circle ends 4 px beyond it (14·√2 − 16 ≈ 4). */
@@ -95,7 +100,11 @@ const LINE_PX = 16
 /** Each one's pop-in, with its delay: B and its handle `POP_GAP_MS` after A. */
 function popStyle(delayMs: number) {
   return props.popIn === true
-    ? { animationDuration: `${POP_MS}ms`, animationDelay: `${delayMs}ms` }
+    ? {
+        animationDuration: `${POP_MS}ms`,
+        animationDelay: `${delayMs}ms`,
+        ...(props.popHeld ? { animationPlayState: 'paused' } : {}),
+      }
     : undefined
 }
 
@@ -336,7 +345,8 @@ useEventListener(document, 'visibilitychange', () => {
       role="img"
       :aria-label="`Spielfeld mit ${props.a.name} und ${props.b.name}`"
       :viewBox="`0 0 ${FIELD_PX} ${FIELD_PX}`"
-      class="block aspect-square w-full touch-none"
+      class="block aspect-square w-full"
+      :class="{ 'touch-none': props.interactive }"
       @pointerdown="onDown"
       @pointermove="onMove"
       @pointerup="onUp"
@@ -452,18 +462,6 @@ useEventListener(document, 'visibilitychange', () => {
         />
       </g>
     </svg>
-    <!-- Top right, in play and in the reveal alike, so it does not jump at the switch. Its pointer
-         events stop here: a tap is no pan, and the board's lift handler never sees it. A tap is
-         also a user gesture, so it wakes the audio graph for the reveal's count. Inert while the
-         hold lock runs, like the handle. -->
-    <SoundToggle
-      :inert="props.locked || undefined"
-      class="absolute top-2 right-2 flex size-8 cursor-pointer items-center justify-center rounded-full bg-inverse-surface text-inverse-on-surface shadow"
-      @pointerdown.stop
-      @pointerup.stop
-      @pointercancel.stop
-      @click="unlockSound"
-    />
     <!-- The minimap's expand icon, dark in light and light in dark; the field's hit test does the
          work. -->
     <span

@@ -16,11 +16,11 @@ import { ApiError } from '@/api/client'
 import { useAuth } from '@/auth/useAuth'
 import { useCommunityContext } from '@/communities/context'
 import LabControls from '@/gamelab/LabControls.vue'
-import LabEntries from '@/gamelab/LabEntries.vue'
-import { labRoster } from '@/gamelab/roster'
+import { labRoster, type LabViewer } from '@/gamelab/roster'
 import { labGames } from '@/gamelab/games'
 import { labRoundEnd, labRoundNumber } from '@/gamelab/header'
 import { initialSeed, parseSeed, rollSeed } from '@/gamelab/seed'
+import { gameLink, phaseFrom, rampFrom, withPhase, withRamp } from '@/gamelab/options'
 import { labShortcut } from '@/gamelab/shortcuts'
 import { switchPlayerHref } from '@/gamelab/switchPlayer'
 import {
@@ -35,35 +35,48 @@ import {
   skipLabStage,
   submitLabGuess,
 } from '@/gamelab/api'
-import { requestDrawerClose } from '@/nav/drawerControl'
 import type { GameEntry } from '@/games/GameEntry'
 import MemberRow from '@/members/MemberRow.vue'
-import { SPOILER_HOLD_MS } from '@/members/useRoster'
 import type { RoundReview } from '@/rounds/review'
 import GameHeader from '@/ui/GameHeader.vue'
 import RoundSurface from '@/ui/RoundSurface.vue'
+import RoundRamp from '@/ui/ramp/RoundRamp.vue'
 import { isEditableTarget } from '@/ui/editableTarget'
 import { prefersReducedMotion } from '@/ui/motion'
+import { afterResultsLand } from '@/ui/resultsLanding'
 import { nowMs, skewMs } from '@/ui/sharedClock'
 import type { PlayClock } from '@/ui/playClock'
+import type { RampScene } from '@/ui/ramp/posterText'
 import type { RosterMemberResponse } from '@/api/types'
-import type { LabEntryDto, LabPhase, LabRoundResponse } from '@/gamelab/types'
+import type { LabPhase, LabRoundResponse } from '@/gamelab/types'
 
 const route = useRoute('/c/[slug]/lab/[game]/')
 const router = useRouter()
 const { community } = useCommunityContext()
 const { user } = useAuth()
 
+/**
+ * The viewer as this community draws them. Their own entry comes from the server in that identity,
+ * so a seat drawn from the global profile would change colour the moment the guess lands.
+ */
+const viewer = computed<LabViewer | null>(() => {
+  const u = user.value
+  if (!u) return null
+  const here = community.value.viewerIdentity
+  return { id: u.id, username: here?.username ?? u.username, avatar: here?.avatar ?? u.avatar }
+})
+
 const gameId = computed(() => String(route.params.game ?? ''))
 const gameComponent = computed(() => labGames[gameId.value] ?? null)
 const seed = computed(() => parseSeed(route.query.seed))
-// Anything other than exactly `TWO` reads as `ONE` — the lab is a dev tool, so a junk `?phase=`
-// value is visible at a glance rather than an error state, and every link that predates this
-// selector keeps opening phase one.
-const phase = computed<LabPhase>(() => (route.query.phase === 'TWO' ? 'TWO' : 'ONE'))
+const phase = computed<LabPhase>(() => phaseFrom(route.query))
+// Like the phase, in the URL: a reload and a shared link stand the same ramp.
+const ramp = computed(() => rampFrom(route.query))
 
 // Where a player switch comes back to: phase included, or the other tester's phase-two round is lost.
-const returnPath = computed(() => `${route.path}?seed=${seed.value}&phase=${phase.value}`)
+const returnPath = computed(
+  () => `${route.path}?seed=${seed.value}&phase=${phase.value}${ramp.value ? '&ramp=1' : ''}`,
+)
 
 const round = ref<LabRoundResponse | null>(null)
 /** The lab round's assets by name, the same shape a real round hands its game. */
@@ -77,6 +90,12 @@ const assets = computed(() =>
  * way the old reveal screen unmounting the game used to guarantee for free.
  */
 const resealCount = ref(0)
+/**
+ * Bumped when a response puts the round back in front of the tester: their entry is gone, or a
+ * revealed round is sealed again. The `RoundRamp` is keyed on it, because it decides once at mount
+ * and a spent ramp never returns on its own.
+ */
+const rampRaise = ref(0)
 /**
  * When this test round closes. Stamped once per open rather than derived per render: an end that
  * moved along with the clock would hold the band's readout at one reading forever, and a band that
@@ -109,12 +128,15 @@ function writeSeed(next: number): void {
 // Same reasoning as the seed: the phase lives in the URL so a reload and a shared link show the
 // same round.
 function writePhase(next: LabPhase): void {
-  router.replace({ query: { ...route.query, phase: next } })
+  router.replace({ query: withPhase(route.query, next) })
+}
+
+function writeRamp(on: boolean): void {
+  router.replace({ query: withRamp(route.query, on) })
 }
 
 async function run(
   action: (slug: string, game: string, seed: number, phase: LabPhase) => Promise<LabRoundResponse>,
-  closeDrawer = false,
 ) {
   const current = seed.value
   if (current === null || !gameComponent.value) return
@@ -122,14 +144,20 @@ async function run(
   error.value = null
   try {
     const wasRevealed = round.value?.revealed === true
+    const hadEntry = round.value?.me != null
     round.value = await action(community.value.slug, gameId.value, current, phase.value)
     if (wasRevealed && !round.value.revealed) resealCount.value++
+    if (
+      ramp.value &&
+      ((hadEntry && round.value.me == null) || (wasRevealed && !round.value.revealed))
+    ) {
+      rampRaise.value++
+    }
     roundEndsAt.value = labRoundEnd(current, Date.now())
     // Every path that reopens a round — reset, „forget mine“, a new seed — comes back
     // `revealed: false` for a gated game, because the server clears its own `openedAt` on all of
     // them. So this one line retires the stamp on all of them too.
     if (!round.value.revealed) playStartedAt.value = null
-    if (closeDrawer) requestDrawerClose()
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) unavailable.value = true
     else if (err instanceof ApiError && err.status === 409)
@@ -139,6 +167,23 @@ async function run(
     busy.value = false
   }
 }
+
+/**
+ * The poster stands only for a round the tester has not started: no entry, no running clock. The
+ * same rule as a real card's, so the lab shows what a player would meet.
+ */
+const rampScene = computed<RampScene | null>(() => {
+  const current = round.value
+  if (!ramp.value || !current || current.me != null || labPlay.value !== null) return null
+
+  const phaseTwo = current.awardRule === 'CLOSEST_ONLY'
+  return {
+    game: current.displayName,
+    roundNumber: labRoundNumber(current.seed),
+    phaseTwo,
+    points: phaseTwo ? current.awardPoints : null,
+  }
+})
 
 /**
  * The lab's own review. `canOverride` comes back `true` from the server — in the lab everybody is
@@ -177,25 +222,25 @@ async function guess(value: unknown): Promise<void> {
 
 /**
  * The product's member row, fed from the lab round. Every response replaces it at once, except the
- * one a guess brings: that waits [SPOILER_HOLD_MS], as `useRoster.refreshAfterGuess` does on the
- * community page, so the row's reorder lands after the game's reveal rather than into it.
+ * one a guess brings: that waits for the reveal's results to land, as `useRoster.refreshAfterGuess`
+ * does on the community page, so the row's reorder comes with the verdict rather than before it.
  */
 const rosterMembers = ref<RosterMemberResponse[]>([])
 let holdRoster = false
-let rosterHold: ReturnType<typeof setTimeout> | undefined
+let cancelRosterHold: (() => void) | undefined
 
 watch(round, (current) => {
   if (!current) return
-  const next = labRoster(current, user.value)
-  clearTimeout(rosterHold)
+  const next = labRoster(current, viewer.value)
+  cancelRosterHold?.()
   if (holdRoster && !prefersReducedMotion()) {
-    rosterHold = setTimeout(() => (rosterMembers.value = next), SPOILER_HOLD_MS)
+    cancelRosterHold = afterResultsLand(() => (rosterMembers.value = next))
   } else {
     rosterMembers.value = next
   }
   holdRoster = false
 })
-onBeforeUnmount(() => clearTimeout(rosterHold))
+onBeforeUnmount(() => cancelRosterHold?.())
 
 /** Voluntary stage advance — same wrapping as `guess`, since `skipLabStage` also carries extra
  * arguments beyond `run`'s four-argument action shape. */
@@ -210,25 +255,14 @@ useEventListener(document, 'keydown', (event: KeyboardEvent) => {
 
   event.preventDefault()
   if (shortcut === 'forgetMine') {
-    void run(forgetMyLabEntry, true)
+    void run(forgetMyLabEntry)
   } else if (shortcut === 'reset') {
-    void run(resetLabRound, true)
+    void run(resetLabRound)
   } else if (shortcut === 'roll') {
     writeSeed(rollSeed())
   } else if (shortcut === 'switchPlayer') {
     window.location.assign(switchPlayerHref(returnPath.value))
   }
-})
-
-/**
- * The complete picture of the round, as the server actually stored it — the viewer's own entry
- * first, then everyone else's. Feeds `LabEntries`, which shows exactly the raw wire values; a
- * synthesised row would misrepresent what is really in the database.
- */
-const entries = computed<LabEntryDto[]>(() => {
-  const current = round.value
-  if (!current) return []
-  return current.me ? [current.me, ...current.others] : current.others
 })
 
 /**
@@ -245,17 +279,17 @@ const gameEntries = computed<GameEntry[]>(() => {
   const current = round.value
   if (!current) return []
   if (current.me) return [current.me, ...current.others]
-  if (!user.value) return current.others
+  if (!viewer.value) return current.others
   return [
     {
-      userId: user.value.id,
-      username: user.value.username,
+      userId: viewer.value.id,
+      username: viewer.value.username,
       stage: current.myStage,
       guess: null,
       outcome: null,
       points: null,
       durationMs: null,
-      avatar: user.value.avatar,
+      avatar: viewer.value.avatar,
       votes: [],
       struck: false,
       adminOverride: null,
@@ -295,58 +329,42 @@ watch(
     </p>
   </div>
   <div v-else-if="seed !== null">
-    <!-- Everything that only exists because this is a lab lives in the nav drawer, not here. A
-         game review judges the look of the page as much as the game, so the content column must
-         hold nothing a real player would not see. `defer` lets the drawer's container mount
-         first; without it the teleport would race the drawer on a cold load. -->
-    <Teleport defer to="#drawer-page-tools">
-      <LabControls
-        :seed="seed"
-        :phase="phase"
-        :busy="busy"
-        :round-phase="round?.phase"
-        :award-rule="round?.awardRule"
-        :award-points="round?.awardPoints"
-        :difficulty="round?.difficulty"
-        :return-path="returnPath"
-        @apply="writeSeed"
-        @roll="writeSeed(rollSeed())"
-        @phase-change="writePhase"
-        @refresh="run(openLabRound, true)"
-        @reset="run(resetLabRound, true)"
-        @forget-mine="run(forgetMyLabEntry, true)"
-      />
-      <p data-test="lab-context" class="px-5 pt-2 pb-3 text-xs text-on-surface-variant">
-        Testrunde in „{{ community.name }}“
-        <span v-if="round?.tookOverRound" data-test="lab-takeover" class="mt-1 block text-warning">
-          Seed {{ seed }} hat die vorherige Test-Runde verworfen.
-        </span>
-      </p>
-    </Teleport>
-
-    <!-- Stays in the column: an error is the one thing that must not wait behind a closed
-         drawer, and it is absent whenever the page is worth looking at. -->
     <p v-if="error" data-test="lab-error" class="mb-3 text-sm text-error">{{ error }}</p>
 
-    <!-- The community page's row, same height reservation (see `pages/c/[slug]/index.vue`). -->
-    <section class="flex min-h-[72px] items-center">
-      <MemberRow v-if="rosterMembers.length" :members="rosterMembers" :me-id="user?.id" />
+    <!-- The community page's row, same height reservation (see `pages/c/[slug]/index.vue`). Keyed
+         on the seed: a roll is a fresh load, so its new streaks never read as a rise. -->
+    <section class="flex min-h-[86px] items-center">
+      <MemberRow
+        v-if="round && rosterMembers.length"
+        :key="round.seed"
+        :members="rosterMembers"
+        :me-id="user?.id"
+      />
     </section>
 
-    <RoundSurface v-if="round" class="mt-6">
-      <!-- The game's name lives in the band now, exactly as it does in a real round — that is the
+    <!-- The ramp decides once at mount, so a fresh instance is the only way to stand it again: after
+         a roll (`round.seed`), after the round went back to unplayed (`rampRaise`) and after the
+         switch (`ramp`). -->
+    <RoundRamp
+      v-if="round"
+      :key="`${round.seed}-${rampRaise}-${ramp}`"
+      :scene="rampScene"
+      class="mt-6"
+    >
+      <RoundSurface>
+        <!-- The game's name lives in the band now, exactly as it does in a real round — that is the
            whole point of the lab wearing the product's header rather than a heading of its own.
            Its round number and its end are the lab's two inventions; both follow the seed. -->
-      <template #header>
-        <GameHeader
-          :round-number="labRoundNumber(round.seed)"
-          :title="round.displayName"
-          :ends-at="roundEndsAt"
-          :play="labPlay"
-          :phase-two="round.awardRule === 'CLOSEST_ONLY'"
-        />
-      </template>
-      <!--
+        <template #header>
+          <GameHeader
+            :round-number="labRoundNumber(round.seed)"
+            :title="round.displayName"
+            :ends-at="roundEndsAt"
+            :play="labPlay"
+            :phase-two="round.awardRule === 'CLOSEST_ONLY'"
+          />
+        </template>
+        <!--
         Keyed on `round.seed`, the seed the *response* carries, not the URL's — the two go out of
         step for one tick whenever rolling writes the new seed to the URL before the matching round
         has come back. Keying on the URL seed would remount right then, capturing the previous
@@ -364,40 +382,59 @@ watch(
         `closed` is bound rather than left out: a lab round is never over — it is rolled again, not
         closed — and the answer „false“ is the lab's, not an omission for the game to guess at.
       -->
-      <component
-        :is="gameComponent"
-        :key="`${round.seed}-${resealCount}`"
-        :sealed="!round.revealed"
-        :scene="round.scene"
-        :payload="round.payload"
-        :outcome="round.me?.outcome ?? null"
-        :my-guess="round.me?.guess ?? null"
-        :solution="round.solution"
-        :entries="gameEntries"
-        :mine-user-id="gameMineUserId"
-        :award-rule="round.awardRule"
-        :award-points="round.awardPoints"
-        :disabled="busy || round.me !== null"
-        :stage="round.myStage"
-        :steps="round.mySteps ?? []"
-        :assets="assets"
-        :review="review"
-        :closed="false"
-        @reveal="reveal"
-        @guess="guess"
-        @skip="skip"
-        @give-up="run(giveUpLabRound)"
-      />
-    </RoundSurface>
+        <component
+          :is="gameComponent"
+          :key="`${round.seed}-${resealCount}`"
+          :sealed="!round.revealed"
+          :scene="round.scene"
+          :payload="round.payload"
+          :outcome="round.me?.outcome ?? null"
+          :my-guess="round.me?.guess ?? null"
+          :solution="round.solution"
+          :entries="gameEntries"
+          :mine-user-id="gameMineUserId"
+          :award-rule="round.awardRule"
+          :award-points="round.awardPoints"
+          :disabled="busy || round.me !== null"
+          :stage="round.myStage"
+          :steps="round.mySteps ?? []"
+          :assets="assets"
+          :review="review"
+          :closed="false"
+          @reveal="reveal"
+          @guess="guess"
+          @skip="skip"
+          @give-up="run(giveUpLabRound)"
+        />
+      </RoundSurface>
+    </RoundRamp>
 
-    <!-- No drawer close on these two: they are triggered from the column, where nothing is in
-         the way of the result. -->
-    <LabEntries
-      :entries="entries"
-      :mine-user-id="round?.me?.userId ?? null"
-      :busy="busy"
-      @forget-mine="run(forgetMyLabEntry)"
-      @reset="run(resetLabRound)"
-    />
+    <section data-test="lab-controls" class="mt-8 border-t border-outline pt-4">
+      <LabControls
+        :seed="seed"
+        :phase="phase"
+        :busy="busy"
+        :round-phase="round?.phase"
+        :award-rule="round?.awardRule"
+        :award-points="round?.awardPoints"
+        :difficulty="round?.difficulty"
+        :ramp="ramp"
+        :return-path="returnPath"
+        :index-path="gameLink(`/c/${community.slug}/lab`, phase, ramp)"
+        @apply="writeSeed"
+        @roll="writeSeed(rollSeed())"
+        @phase-change="writePhase"
+        @ramp-change="writeRamp"
+        @refresh="run(openLabRound)"
+        @reset="run(resetLabRound)"
+        @forget-mine="run(forgetMyLabEntry)"
+      />
+      <p data-test="lab-context" class="mt-3 text-xs text-on-surface-variant">
+        Testrunde in „{{ community.name }}“
+        <span v-if="round?.tookOverRound" data-test="lab-takeover" class="mt-1 block text-warning">
+          Seed {{ seed }} hat die vorherige Test-Runde verworfen.
+        </span>
+      </p>
+    </section>
   </div>
 </template>

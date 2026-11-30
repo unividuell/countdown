@@ -22,20 +22,32 @@ import { clearDraft, deviceStorage, sweepDrafts } from '@/games/drafts'
 import type { GameEmits, GameProps } from '@/games/GameProps'
 import { useMyColorHex } from '@/games/useMyColorHex'
 import { useRevealedLive } from '@/games/useRevealedLive'
+import { myWin } from '@/games/verdict'
 import RevealCover from '@/ui/RevealCover.vue'
 import { useSealedAsset } from '@/ui/useSealedAsset'
 import { draftKey, draftPrefix } from './draft'
 import EchoLocateBoard from './EchoLocateBoard.vue'
 import EchoLocateBriefing from './EchoLocateBriefing.vue'
+import EchoLocateControls from './EchoLocateControls.vue'
+import { initialFlow, PIN_HINT, statusLine } from './flow'
 import EchoLocateReveal from './EchoLocateReveal.vue'
 import { scoreRows } from './scoreboard'
 import SonarField from './SonarField.vue'
-import { asEchoLocatePayload, asEchoLocateScene, asEchoLocateSolution } from './types'
+import {
+  asEchoLocateOutcome,
+  asEchoLocatePayload,
+  asEchoLocateScene,
+  asEchoLocateSolution,
+  clipAsset,
+} from './types'
 
-const FIRST_CLIP = 'clip-0'
-const SECOND_CLIP = 'clip-1'
+const FIRST_CLIP = clipAsset(0)
+const SECOND_CLIP = clipAsset(1)
 
 const props = defineProps<GameProps>()
+
+/** The line a fresh board opens with, already under the cover. */
+const SEALED_STATUS = statusLine(initialFlow({ clips: 0, pings: 0, steps: [], draft: null }))
 
 const emit = defineEmits<GameEmits>()
 
@@ -47,8 +59,9 @@ const scene = computed(() => (props.sealed === true ? asEchoLocateScene(props.sc
 const solved = computed(() => solution.value !== null)
 
 /**
- * Only the board plays a clip: a reveal, a history card or a payload that cannot be read would
- * fetch and decrypt bytes nobody hears. A solution that arrives lets them go again.
+ * Only the board loads its clips up front: a reveal, a history card or a payload that cannot be
+ * read would fetch and decrypt bytes nobody hears. A solution that arrives lets them go again; the
+ * reveal opens a clip on the click that asks for it.
  */
 const assets = computed(() => (payload.value !== null && !solved.value ? props.assets : undefined))
 
@@ -109,6 +122,19 @@ const rows = computed(() =>
 
 const live = computed(() => props.awardRule === 'CLOSEST_ONLY')
 
+/** The gate is the tolerance circle around every clip. */
+const won = computed(() =>
+  myWin({
+    gated: !live.value,
+    withinGate:
+      payload.value === null
+        ? null
+        : (asEchoLocateOutcome(props.outcome, payload.value.clips)?.withinTolerance ?? null),
+    rows: rows.value,
+    mineUserId: props.mineUserId,
+  }),
+)
+
 const myColorHex = useMyColorHex(
   () => props.entries,
   () => props.mineUserId,
@@ -119,25 +145,37 @@ const animate = useRevealedLive(solved)
 
 <template>
   <div v-if="scene !== null" data-test="echo-locate-sealed" class="flex flex-col gap-6">
-    <!-- The field under the glass is empty: nothing of the round leaves the server before the hold. -->
-    <div class="relative">
-      <SonarField
-        :grid="scene.grid"
-        :speed="1"
-        :reach="1"
-        :waves="[]"
-        :rings="[]"
-        :pins="[]"
-        pin-color-hex="#525252"
-        :pending="null"
+    <!-- The board's own column: field, then its controls, so START swaps the field and moves nothing. -->
+    <div class="flex flex-col items-center gap-3">
+      <!-- The field under the glass is empty: nothing of the round leaves the server before the hold. -->
+      <div class="relative self-stretch">
+        <SonarField
+          :grid="scene.grid"
+          :speed="1"
+          :reach="1"
+          :waves="[]"
+          :rings="[]"
+          :pins="[]"
+          pin-color-hex="#525252"
+          :pending="null"
+        />
+        <RevealCover state="ready" :busy="props.disabled" @start="emit('reveal')">
+          <template #note>
+            <p data-test="echo-locate-sealed-count" class="text-2xl font-bold">
+              {{ scene.clips === 1 ? '1 Spruch' : `${scene.clips} Sprüche` }}
+            </p>
+          </template>
+        </RevealCover>
+      </div>
+      <!-- Nothing to hand in or clear yet; the volume already works, so the first ping is heard. -->
+      <EchoLocateControls
+        :status="SEALED_STATUS"
+        :pin-hint="PIN_HINT"
+        :can-hand-in="false"
+        :has-rings="false"
+        :touching="false"
+        :color-hex="myColorHex"
       />
-      <RevealCover state="ready" :busy="props.disabled" @start="emit('reveal')">
-        <template #note>
-          <p data-test="echo-locate-sealed-count" class="text-2xl font-bold">
-            {{ scene.clips === 1 ? '1 Spruch' : `${scene.clips} Sprüche` }}
-          </p>
-        </template>
-      </RevealCover>
     </div>
     <EchoLocateBriefing
       :award-rule="props.awardRule"
@@ -157,6 +195,8 @@ const animate = useRevealedLive(solved)
     :live="live"
     :animate="animate"
     :mine-user-id="props.mineUserId"
+    :won="won"
+    :assets="props.assets"
   />
   <EchoLocateBoard
     v-else

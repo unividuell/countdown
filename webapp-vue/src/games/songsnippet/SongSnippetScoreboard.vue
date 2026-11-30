@@ -33,8 +33,6 @@ const props = defineProps<{
   rows: ScoreRow[]
   /** True while the round's rule is `CLOSEST_ONLY` — then a score can still be overtaken. */
   live: boolean
-  /** False when this card was already the reveal on arrival: a reload shows the finished table. */
-  animate: boolean
 }>()
 
 /**
@@ -96,7 +94,6 @@ function isResolving(row: ScoreRow): boolean {
     name-width="25%"
     caption="Alle Tipps der Runde, nach Punkten sortiert"
     :live="props.live"
-    :animate="props.animate"
   >
     <template #cell-tip="{ row }">
       <!-- The button leads, so every playable row starts on the same axis and the titles line up
@@ -123,7 +120,9 @@ function isResolving(row: ScoreRow): boolean {
         >
           <PlayerIcon :name="isPlaying(row) ? 'pause' : 'play'" />
         </button>
-        <span class="truncate" data-test="guess-label">{{ row.guessLabel }}</span>
+        <span class="truncate" data-test="guess-label" :title="row.guessLabel">{{
+          row.guessLabel
+        }}</span>
       </span>
     </template>
 

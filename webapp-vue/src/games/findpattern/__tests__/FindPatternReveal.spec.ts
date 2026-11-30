@@ -2,7 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import FindPatternReveal from '@/games/findpattern/FindPatternReveal.vue'
 import PatternGrid from '@/games/findpattern/PatternGrid.vue'
-import { SOLUTION_DELAY_MS, TIP_COLUMN, cellDelayMs } from '@/games/revealChoreography'
+import {
+  SOLUTION_DELAY_MS,
+  TIP_COLUMN,
+  VERDICT_MS,
+  othersDelayMs,
+} from '@/games/revealChoreography'
 import {
   RECEDED_OPACITY,
   RECEDE_DELAY_MS,
@@ -13,6 +18,15 @@ import {
 } from '@/games/findpattern/preview'
 import type { ScoreRow } from '@/games/findpattern/scoreboard'
 import type { FindPatternPayload, FindPatternSolution } from '@/games/findpattern/types'
+import { ARMED_MS, TIMELINE_TIMERS, VERDICT_AT_MS } from '@/games/__tests__/timelineTiming'
+import { playVerdict } from '@/ui/verdictSound'
+import { soundOnStage } from '@/ui/useSoundAwake'
+import { expectJudgesWithVerdict } from '@/games/__tests__/judgesWithVerdict'
+
+/** The possibilities are told and the board is whole again: Musterung's story ends. */
+const STORY_ENDS_MS = ARMED_MS + RESTORE_AT_MS + RESTORE_MS
+const stopVerdict = vi.fn()
+vi.mock('@/ui/verdictSound', () => ({ playVerdict: vi.fn(() => ({ stop: stopVerdict })) }))
 
 const PAYLOAD: FindPatternPayload = {
   cols: 8,
@@ -60,6 +74,7 @@ function mountReveal(
       mineUserId: 'mine',
       live: false,
       animate: false,
+      won: null,
       ...overrides,
     },
   })
@@ -215,11 +230,11 @@ describe('FindPatternReveal', () => {
       const outlines = wrapper.findAll('[data-test="pattern-outline-5"]')
       expect(outlines[0]!.attributes('style')).toContain('transition-delay: 0ms')
       expect(outlines[1]!.attributes('style')).toContain(
-        `transition-delay: ${cellDelayMs(1, TIP_COLUMN, 2)}ms`,
+        `transition-delay: ${othersDelayMs(1, TIP_COLUMN, 2)}ms`,
       )
     })
 
-    it("keeps every other player's outline hidden until the beats begin, mine never hidden", async () => {
+    it("keeps every other player's outline hidden until my verdict has rung out, mine never hidden", async () => {
       const wrapper = mountReveal(
         [
           row({ userId: 'other', colorHex: '#00ff00', startIndex: 5, tick: 1 }),
@@ -231,6 +246,12 @@ describe('FindPatternReveal', () => {
       const [mine, other] = wrapper.findAll('[data-test="pattern-outline-5"]')
       expect(mine!.classes()).toContain('opacity-100')
       expect(other!.classes()).toContain('opacity-0')
+
+      vi.advanceTimersByTime(STORY_ENDS_MS + VERDICT_MS - 50)
+      await wrapper.vm.$nextTick()
+      expect(wrapper.findAll('[data-test="pattern-outline-5"]')[1]!.classes()).toContain(
+        'opacity-0',
+      )
 
       vi.advanceTimersByTime(50)
       await wrapper.vm.$nextTick()
@@ -359,5 +380,74 @@ describe('FindPatternReveal', () => {
 
       expect(wrapper.get('[data-test="pattern-palette"]').classes()).toContain('opacity-100')
     })
+  })
+
+  describe('verdict', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: TIMELINE_TIMERS })
+      vi.mocked(playVerdict).mockClear()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('plays mine once the possibilities are told and the board is whole again', () => {
+      mountReveal([row({ userId: 'mine' })], { animate: true, won: true })
+      vi.advanceTimersByTime(STORY_ENDS_MS - 50)
+      expect(playVerdict).not.toHaveBeenCalled()
+
+      vi.advanceTimersByTime(50)
+
+      expect(playVerdict).toHaveBeenCalledExactlyOnceWith(true)
+    })
+
+    it('stays silent on a reload into a round already revealed', () => {
+      mountReveal([row({ userId: 'mine' })], { animate: false, won: true })
+      vi.advanceTimersByTime(VERDICT_AT_MS)
+
+      expect(playVerdict).not.toHaveBeenCalled()
+    })
+
+    it('leaving cuts a verdict that is sounding', () => {
+      const wrapper = mountReveal([row({ userId: 'mine' })], { animate: true, won: false })
+      vi.advanceTimersByTime(STORY_ENDS_MS)
+      wrapper.unmount()
+
+      expect(stopVerdict).toHaveBeenCalled()
+    })
+
+    it('leaves the sound switch to the header, and asks it to wake the graph while here', () => {
+      expect(mountReveal([]).find('button[aria-label="Ton"]').exists()).toBe(false)
+      expect(soundOnStage.value).toBe(true)
+    })
+  })
+
+  // The rule every reveal keeps — see `judgesWithVerdict`.
+  it('judges with its verdict: its facts land with my row and its sound', async () => {
+    vi.useFakeTimers({ toFake: [...TIMELINE_TIMERS, 'setInterval', 'clearInterval'] })
+    vi.spyOn(window, 'matchMedia').mockReturnValue({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    } as unknown as MediaQueryList)
+    try {
+      await expectJudgesWithVerdict({
+        mount: () =>
+          mountReveal(
+            [
+              row({ userId: 'other', colorHex: '#00ff00', startIndex: 5, tick: 1 }),
+              row({ userId: 'mine', colorHex: '#ff0000', startIndex: 5, tick: 0 }),
+            ],
+            { animate: true, won: true },
+          ),
+        mineUserId: 'mine',
+        judging: () => false,
+        verdict: 'sound',
+      })
+    } finally {
+      vi.useRealTimers()
+      vi.restoreAllMocks()
+    }
   })
 })

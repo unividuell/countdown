@@ -16,14 +16,13 @@ import IconWarning from '~icons/lucide/triangle-alert'
 import { useAuth } from '@/auth/useAuth'
 import RevealScoreboard from '@/games/RevealScoreboard.vue'
 import type { ScoreboardColumn } from '@/games/scoreboardColumns'
-import DedusterMark from './DedusterMark.vue'
+import RunMark from '@/games/RunMark.vue'
 import type { DedusterRow } from './scoreboard'
 import { MIN_HUMAN_MS, type DedusterImplausible } from './types'
 
 const props = defineProps<{
   rows: DedusterRow[]
   live: boolean
-  animate: boolean
   selectedUserId: string | null
   intervalMs: number
   tiles: number
@@ -79,7 +78,6 @@ const columns = computed<ScoreboardColumn<DedusterRow>[]>(() => [
     :columns="columns"
     caption="Alle Läufe der Runde, nach Punkten sortiert"
     :live="props.live"
-    :animate="props.animate"
   >
     <!-- The marks follow the name and never shrink: a long name truncates, the mark stays. -->
     <template #name="{ row }">
@@ -95,18 +93,18 @@ const columns = computed<ScoreboardColumn<DedusterRow>[]>(() => [
           :class="props.selectedUserId === row.userId ? 'font-semibold underline' : ''"
           >{{ row.name }}</span
         >
-        <DedusterMark
+        <RunMark
           v-if="row.implausible.length > 0"
           :data-test="`mark-implausible-${row.userId}`"
           :hint="implausibleHint(row)"
           ><IconWarning class="size-[1em]" aria-hidden="true"
-        /></DedusterMark>
-        <DedusterMark
+        /></RunMark>
+        <RunMark
           v-if="row.restarted"
           :data-test="`mark-restarted-${row.userId}`"
           :hint="RESTARTED_HINT"
           ><IconRestarted class="size-[1em]" aria-hidden="true"
-        /></DedusterMark>
+        /></RunMark>
       </button>
     </template>
 

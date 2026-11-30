@@ -14,9 +14,11 @@
 import { computed, ref } from 'vue'
 import type { AwardRule } from '@/api/types'
 import RevealCover from '@/ui/RevealCover.vue'
+import { useSoundStage } from '@/ui/useSoundAwake'
 import type { SceneState } from '@/ui/sceneState'
 import FindPatternBriefing from './FindPatternBriefing.vue'
 import PatternGrid from './PatternGrid.vue'
+import { playClear, playMark } from './markSound'
 import { stackedOutlines } from './marks'
 import { isComplete, nextSelection, startIndexOfSelection } from './selection'
 import type { FindPatternPayload, FindPatternScene } from './types'
@@ -48,6 +50,9 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{ guess: [value: { startIndex: number }]; reveal: []; retry: [] }>()
+
+/** Its knocks are governed by the header's sound switch, which wakes the graph while it is here. */
+useSoundStage()
 
 /** What the board is laid out for: the real payload once it arrives, the scene while sealed. */
 const layout = computed(() => props.payload ?? props.scene)
@@ -103,7 +108,11 @@ function onCell(index: number): void {
   if (!playable.value) return
   const patternLength = layout.value?.patternLength ?? 0
   const next = nextSelection(selected.value, index, patternLength)
+  const dropped = next.length === 0 && selected.value.length > 0
   selected.value = next
+  // Tapping a marked block empties the selection.
+  if (dropped) playClear()
+  else playMark(next.length, isComplete(next, patternLength))
   if (!isComplete(next, patternLength)) return
   const startIndex = startIndexOfSelection(next, patternLength)
   // `null` cannot happen under `nextSelection`; leaving the selection standing is the honest

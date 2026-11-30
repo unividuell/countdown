@@ -3,12 +3,8 @@ import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { FIELD_PX, initialPlacements, initialView, type View } from '@/games/matchscale/gestures'
 import ScaleField from '@/games/matchscale/ScaleField.vue'
 import type { Silhouette } from '@/games/matchscale/types'
-import { POP_GAP_MS, POP_MS, unlockSound } from '@/games/matchscale/countSound'
-
-vi.mock('@/games/matchscale/countSound', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/games/matchscale/countSound')>()),
-  unlockSound: vi.fn(),
-}))
+import { POP_GAP_MS, POP_MS } from '@/games/matchscale/countSound'
+import { soundOnStage } from '@/ui/useSoundAwake'
 
 enableAutoUnmount(afterEach)
 
@@ -75,40 +71,13 @@ async function pointer(field: Field, type: string, id: number, at: object) {
 }
 
 describe('ScaleField', () => {
-  describe('sound toggle', () => {
-    afterEach(() => {
-      localStorage.clear()
-      vi.mocked(unlockSound).mockClear()
-    })
+  it('asks the header to wake the graph while it is here, in play and in the reveal', () => {
+    const { wrapper } = mountField()
 
-    it('sits in the top right corner, interactive or not', () => {
-      for (const interactive of [true, false]) {
-        const toggle = mountField({ interactive }).wrapper.get('button[aria-label="Ton"]')
+    expect(soundOnStage.value).toBe(true)
 
-        expect(toggle.classes()).toEqual(expect.arrayContaining(['absolute', 'top-2', 'right-2']))
-      }
-    })
-
-    it('a tap flips the shared mute, wakes the audio and starts no gesture', async () => {
-      const { wrapper } = mountField()
-      const toggle = wrapper.get('button[aria-label="Ton"]')
-
-      await toggle.trigger('pointerdown', { pointerId: 1, button: 0, clientX: 340, clientY: 20 })
-      await toggle.trigger('pointermove', { pointerId: 1, clientX: 100, clientY: 100 })
-      await toggle.trigger('pointerup', { pointerId: 1, clientX: 100, clientY: 100 })
-      await toggle.trigger('click')
-
-      expect(localStorage.getItem('games:sound')).toBe('false')
-      expect(unlockSound).toHaveBeenCalledOnce()
-      expect(wrapper.emitted('update:view')).toBeUndefined()
-      expect(wrapper.emitted('update:placementB')).toBeUndefined()
-    })
-
-    it('is inert while the hold lock runs', () => {
-      const toggle = mountField({ locked: true }).wrapper.get('button[aria-label="Ton"]')
-
-      expect(toggle.attributes('inert')).toBeDefined()
-    })
+    wrapper.unmount()
+    expect(soundOnStage.value).toBe(false)
   })
 
   it('eases B only with grow: CSS transform and transition class', () => {
@@ -151,6 +120,10 @@ describe('ScaleField', () => {
 
   it('takes every touch itself, so the page neither scrolls nor zooms', () => {
     expect(mountField().svg.classes()).toContain('touch-none')
+  })
+
+  it('leaves touches to the page when it takes no input, so a swipe on it scrolls', () => {
+    expect(mountField({ interactive: false }).svg.classes()).not.toContain('touch-none')
   })
 
   it('puts a 32 px handle just outside B’s top right corner', () => {
@@ -216,6 +189,21 @@ describe('ScaleField', () => {
     const still = mountField().wrapper
     expect(still.find('.pop-in').exists()).toBe(false)
     expect(still.find('.pop-in-handle').exists()).toBe(false)
+  })
+
+  it('pauses the pop-in while it is held, and sets no play state otherwise', () => {
+    const held = mountField({ popIn: true, popHeld: true }).wrapper
+    const groupOf = (w: typeof held, id: string) =>
+      w.get(`[data-test="${id}"]`).element.parentElement!
+
+    expect(groupOf(held, 'match-scale-a').style.animationPlayState).toBe('paused')
+    expect(groupOf(held, 'match-scale-b').style.animationPlayState).toBe('paused')
+    expect(
+      held.get<HTMLElement>('[aria-label="Größe ändern"]').element.style.animationPlayState,
+    ).toBe('paused')
+
+    const running = mountField({ popIn: true }).wrapper
+    expect(groupOf(running, 'match-scale-a').style.animationPlayState).toBe('')
   })
 
   it('hides B on request', () => {

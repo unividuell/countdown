@@ -8,16 +8,17 @@
  *    Auswertung …
  *
  * Beats come from `revealChoreography`: my own painting stands as I signed it, then at
- * `SOLUTION_DELAY_MS` the picture fades in under it. The scoreboard carries its own beats.
+ * the verdict the picture fades in under it. The scoreboard carries its own beats.
  *
  *   ┌──────────────────────┐        ┌──────────────────────┐
  *   │  my painting         │  ───▶  │  picture             │
  *   │                      │        │   + my painting      │
  *   └──────────────────────┘        └──────────────────────┘
  */
-import { computed, onBeforeUnmount, ref } from 'vue'
-import { FADE_MS, SOLUTION_DELAY_MS, isStill } from '@/games/revealChoreography'
-import { useRevealArming } from '@/ui/useRevealArming'
+import { computed, ref } from 'vue'
+import { FADE_MS } from '@/games/revealChoreography'
+import { provideRevealTimeline } from '@/games/revealTimeline'
+import { useSoundStage } from '@/ui/useSoundAwake'
 import LayerCanvas from './LayerCanvas.vue'
 import { KOLLEKTIV, openingLayers, toggleLayer } from './layers'
 import PaintRatioScoreboard from './PaintRatioScoreboard.vue'
@@ -35,7 +36,14 @@ const props = defineProps<{
   /** False when this card was already the reveal on arrival: a reload shows the finished table. */
   animate: boolean
   mineUserId: string | null
+  /** Whether my tip earns the success sound (`myWin`); `null` plays nothing. */
+  won: boolean | null
 }>()
+
+const timeline = provideRevealTimeline({ animate: props.animate, won: () => props.won })
+
+// The verdict is governed by the header's sound switch, which wakes the graph while it is here.
+useSoundStage()
 
 /** The paintings that can be laid on the canvas, by user id. */
 const paintings = computed(() => {
@@ -68,21 +76,16 @@ const layers = computed<CanvasLayer[]>(() =>
  * Whether my painting stands alone until the solution beat. Asked once, on arrival: without a
  * painting of mine, or without beats, the reveal shows the finished picture at once.
  */
-const intro = !isStill(props.animate) && own.value !== undefined
+const intro = !timeline.still && own.value !== undefined
 
 const ownLayers = computed<CanvasLayer[]>(() =>
   own.value === undefined ? [] : [{ kind: 'strokes', strokes: own.value }],
 )
 
 const faded = ref(false)
-let solutionTimer: ReturnType<typeof setTimeout> | undefined
 
-// Without an intro there is no beat to arm.
-useRevealArming(!intro, () => {
-  solutionTimer = setTimeout(() => (faded.value = true), SOLUTION_DELAY_MS)
-})
-
-onBeforeUnmount(() => clearTimeout(solutionTimer))
+// The picture judges: it shows with the verdict.
+if (intro) timeline.on('verdict', () => (faded.value = true))
 
 function select(id: string): void {
   selected.value = toggleLayer(selected.value, id)
@@ -122,7 +125,6 @@ function select(id: string): void {
     <PaintRatioScoreboard
       :rows="props.rows"
       :live="props.live"
-      :animate="props.animate"
       :selected="selected"
       :target-ratio="props.solution.targetRatio"
       :tolerance="props.solution.tolerance"

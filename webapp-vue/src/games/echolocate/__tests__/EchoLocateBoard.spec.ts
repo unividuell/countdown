@@ -10,6 +10,7 @@ import type { EchoSounds } from '@/games/echolocate/engine'
 import { dbToGain } from '@/games/echolocate/noise'
 import type { EchoHit, EchoLocatePayload, Point } from '@/games/echolocate/types'
 import HoldButton from '@/ui/HoldButton.vue'
+import { playWhoosh } from '@/ui/whooshSound'
 
 /** A `Storage` over a map, handed to the board through `deviceStorage`. */
 const storage = vi.hoisted(() => {
@@ -57,6 +58,8 @@ const sound = vi.hoisted(() => {
     }),
   }
 })
+
+vi.mock('@/ui/whooshSound', () => ({ playWhoosh: vi.fn() }))
 
 vi.mock('@/games/drafts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/games/drafts')>()),
@@ -216,6 +219,10 @@ describe('EchoLocateBoard', () => {
     expect(field(mountBoard({ payload: { ...PAYLOAD, clips: 2 } })).props('clips')).toBe(2)
   })
 
+  it('lets its hand-in hold knock like every other: sparks and sound', () => {
+    expect(hold(mountBoard()).props('sound')).not.toBe(false)
+  })
+
   it('draws my pins in my colour', () => {
     expect(field(mountBoard({ myColorHex: '#0ea5e9' })).props('pinColorHex')).toBe('#0ea5e9')
   })
@@ -231,23 +238,15 @@ describe('EchoLocateBoard', () => {
 
   // No cover: the release of the first click is the gesture iOS needs, and it pings at once.
   it('starts the sound with the first click and pings in the same click', async () => {
-    const session = { type: 'auto' }
-    Object.defineProperty(navigator, 'audioSession', { value: session, configurable: true })
+    const w = mountBoard()
 
-    try {
-      const w = mountBoard()
+    await tapAt(w, A)
 
-      await tapAt(w, A)
-
-      expect(session.type).toBe('playback')
-      expect(sound.ctx.resume).toHaveBeenCalledOnce()
-      expect(sound.loadSounds).toHaveBeenCalledWith(sound.ctx, [SRC])
-      expect(w.emitted('skip')).toEqual([[0, A]])
-      expect(sound.engines).toHaveLength(1)
-      expect(engine().startBed).toHaveBeenCalledWith(buffer('bed'), dbToGain(-24))
-    } finally {
-      Reflect.deleteProperty(navigator, 'audioSession')
-    }
+    expect(sound.ctx.resume).toHaveBeenCalledOnce()
+    expect(sound.loadSounds).toHaveBeenCalledWith(sound.ctx, [SRC])
+    expect(w.emitted('skip')).toEqual([[0, A]])
+    expect(sound.engines).toHaveLength(1)
+    expect(engine().startBed).toHaveBeenCalledWith(buffer('bed'), dbToGain(-24))
   })
 
   it('loads the sounds once, whatever clicks follow', async () => {
@@ -810,5 +809,46 @@ describe('EchoLocateBoard', () => {
       })
       expect(clear(w).element.disabled).toBe(true)
     })
+
+    it('sweeps the rings off with a „wruusch“', async () => {
+      vi.mocked(playWhoosh).mockClear()
+      saveDraft(storage.fake, KEY, { rings: [[2.5]], pins: [] })
+      const w = mountBoard({ steps: [step(A)], draftKey: KEY })
+
+      await clear(w).trigger('click')
+
+      expect(playWhoosh).toHaveBeenCalledOnce()
+    })
+  })
+})
+
+describe('EchoLocateBoard volume', () => {
+  beforeEach(() => localStorage.clear())
+
+  // A silent first ping costs time in phase two: the volume sits by the hand-in, not only in the menu.
+  it('puts the volume slider left of „Abgeben“', () => {
+    const w = mountBoard()
+
+    const row = w.get('[data-test="echo-locate-hand-in-row"]')
+    expect(row.element.firstElementChild?.querySelector('[data-test="volume"]')).not.toBeNull()
+    // Hidden but there: muting must not move what is below.
+    expect(w.get('[data-test="sound-off"]').classes()).toContain('invisible')
+  })
+
+  it('warns when the sound is off', () => {
+    localStorage.setItem('games:volume', '0')
+    const w = mountBoard()
+
+    expect(w.get('[data-test="sound-off"]').text()).toBe('Ton ist aus')
+    expect(w.get('[data-test="sound-off"]').classes()).not.toContain('invisible')
+  })
+})
+
+describe('EchoLocateBoard volume feedback', () => {
+  // The bed is Peilung's feedback; a ratchet on top would judge the wrong sound.
+  it('sets its slider silent', () => {
+    const w = mountBoard()
+
+    expect(w.findComponent({ name: 'VolumeSlider' }).props('silent')).toBe(true)
   })
 })

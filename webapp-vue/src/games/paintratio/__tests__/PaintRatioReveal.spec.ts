@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { gameEntry } from '@/games/__tests__/gameFixtures'
@@ -9,6 +9,13 @@ import type { CanvasLayer } from '@/games/paintratio/render'
 import { formatShare, scoreRows } from '@/games/paintratio/scoreboard'
 import type { PaintRatioPayload, PaintRatioSolution, Stroke } from '@/games/paintratio/types'
 import { FADE_MS, SOLUTION_DELAY_MS } from '@/games/revealChoreography'
+import { TIMELINE_TIMERS, VERDICT_AT_MS } from '@/games/__tests__/timelineTiming'
+import { playVerdict } from '@/ui/verdictSound'
+import { soundOnStage } from '@/ui/useSoundAwake'
+import { expectJudgesWithVerdict } from '@/games/__tests__/judgesWithVerdict'
+
+const stopVerdict = vi.fn()
+vi.mock('@/ui/verdictSound', () => ({ playVerdict: vi.fn(() => ({ stop: stopVerdict })) }))
 
 enableAutoUnmount(afterEach)
 
@@ -58,6 +65,7 @@ function mountReveal(over: { entries?: GameEntry[] } & Record<string, unknown> =
       live: false,
       animate: false,
       mineUserId,
+      won: null,
       ...props,
     },
   })
@@ -261,5 +269,72 @@ describe('PaintRatioReveal', () => {
     })
 
     expect(layersOf(wrapper, 0)).toEqual([TEMPLATE])
+  })
+
+  describe('verdict', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: TIMELINE_TIMERS })
+      vi.mocked(playVerdict).mockClear()
+      stopVerdict.mockClear()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('plays mine at the verdict', () => {
+      mountReveal({ animate: true, won: true })
+      vi.advanceTimersByTime(VERDICT_AT_MS - 50)
+      expect(playVerdict).not.toHaveBeenCalled()
+
+      vi.advanceTimersByTime(50)
+
+      expect(playVerdict).toHaveBeenCalledExactlyOnceWith(true)
+    })
+
+    it('stays silent on a reload into a round already revealed', () => {
+      mountReveal({ animate: false, won: false })
+      vi.advanceTimersByTime(VERDICT_AT_MS)
+
+      expect(playVerdict).not.toHaveBeenCalled()
+    })
+
+    it('leaving cuts a verdict that is sounding', () => {
+      const wrapper = mountReveal({ animate: true, won: false })
+      vi.advanceTimersByTime(VERDICT_AT_MS)
+      wrapper.unmount()
+
+      expect(stopVerdict).toHaveBeenCalled()
+    })
+
+    it('asks the header to wake the graph while here', () => {
+      mountReveal()
+
+      expect(soundOnStage.value).toBe(true)
+    })
+  })
+
+  // The rule every reveal keeps — see `judgesWithVerdict`.
+  it('judges with its verdict: the picture lands with my row and its sound', async () => {
+    vi.useFakeTimers({ toFake: [...TIMELINE_TIMERS, 'setInterval', 'clearInterval'] })
+    vi.spyOn(window, 'matchMedia').mockReturnValue({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    } as unknown as MediaQueryList)
+    try {
+      await expectJudgesWithVerdict({
+        mount: () => mountReveal({ animate: true, won: true }),
+        mineUserId: 'me',
+        judging: (w) => {
+          const own = w.find<HTMLElement>('[data-test="paint-ratio-own"]')
+          return !own.exists() || own.element.style.opacity === '0'
+        },
+        verdict: 'sound',
+      })
+    } finally {
+      vi.useRealTimers()
+      vi.restoreAllMocks()
+    }
   })
 })

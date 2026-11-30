@@ -6,14 +6,14 @@
  * and replays its water; the same name again lets go, and the solution fills every pipe.
  *
  *   selection ─▶ shownBoard ─▶ turn (TURN_MS) ─▶ water, one cell per step ─▶ end sound + puddles
+ *                                    my first run only: end sound silent ─▶ VERDICT_GAP_MS ─▶ verdict
+ *                                                                                   + the table's rows
  *
- * The very first picture waits for the beat; a reload (`isStill`) lands on the end at once.
+ * The very first picture waits for the story beat; a still timeline lands on the end at once.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { SOLUTION_DELAY_MS, isStill } from '@/games/revealChoreography'
-import SoundToggle from '@/ui/SoundToggle.vue'
-import { useGameSound } from '@/ui/useGameSound'
-import { useRevealArming } from '@/ui/useRevealArming'
+import { provideRevealTimeline } from '@/games/revealTimeline'
+import { useSoundStage } from '@/ui/useSoundAwake'
 import PipeGrid from './PipeGrid.vue'
 import { shownBoard } from './reveal'
 import type { ShownBoard } from './reveal'
@@ -36,12 +36,21 @@ const props = defineProps<{
   myOutcome: TurnPipesOutcome | null
   live: boolean
   animate: boolean
+  /** Whether my tip earns the success sound (`myWin`); `null` plays nothing. */
+  won: boolean | null
 }>()
+
+/** Its knocks are governed by the header's sound switch, which wakes the graph while it is here. */
+useSoundStage()
 
 /** How far a flow fades out when the water ends. */
 const FLOW_FADE_S = 0.3
+/**
+ * The shared verdict follows the game's own end sound, not the solution's beat: the water runs,
+ * the end sound rings out, then a breath, then the verdict — one after the other, never on top.
+ */
+const VERDICT_GAP_MS = 200
 
-const sound = useGameSound()
 const water = useWaterRun()
 
 /** Own tip preselected, as long as there is one to show. */
@@ -86,61 +95,78 @@ function showEnd(board: ShownBoard): void {
 
 let beat: ReturnType<typeof setTimeout> | undefined
 let flow: Playing | undefined
+/** Set by the reveal's own first run; a tip replayed by its name plays no verdict. */
+let verdictDue = false
+let verdictBeat: ReturnType<typeof setTimeout> | undefined
+
+const timeline = provideRevealTimeline({ animate: props.animate, won: () => props.won })
+const still = timeline.still
+
+/** The water is the story: the verdict waits for its end sound. */
+const story = timeline.hold()
 
 function halt(): void {
   clearTimeout(beat)
+  clearTimeout(verdictBeat)
   water.stop()
   flow?.stop(FLOW_FADE_S)
   flow = undefined
 }
 
-/** Turn to [board], then let the water run, with sound while sound is on. */
+/** Turn to [board], then let the water run, with its sound. */
 function present(board: ShownBoard | null): void {
   halt()
   water.fill([])
   puddles.value = NO_PUDDLES
-  if (!board) return
+  if (!board) {
+    if (verdictDue) verdictAfter(0)
+    return
+  }
 
   turns.value = turnedTo(board)
   beat = setTimeout(() => {
-    if (sound.value) flow = startFlow()
+    flow = startFlow()
 
     water.run(
       board.wet,
       () => {
         flow?.stop(FLOW_FADE_S)
         flow = undefined
-        if (sound.value) playSound(board.endSound)
+        const end = playSound(board.endSound)
         puddles.value = new Set(board.puddles)
+        if (verdictDue) verdictAfter(end.endsInS)
       },
       waterStepMs(props.payload.size),
     )
   }, TURN_MS)
 }
 
+/** The verdict and the rows once the end sound, ringing for [endsInS] more, has fallen silent. */
+function verdictAfter(endsInS: number): void {
+  verdictDue = false
+  verdictBeat = setTimeout(story.release, endsInS * 1000 + VERDICT_GAP_MS)
+}
+
 // The board may never have mounted (reload, history, onlooker): decode here, once per page.
 onMounted(preloadSounds)
 
-// Muting silences the water that is already running, not only the next run.
-watch(sound, (on) => {
-  if (on) return
-  flow?.stop(0)
-  flow = undefined
-})
-
-const still = isStill(props.animate)
-
 if (still && shown.value) showEnd(shown.value)
 
-useRevealArming(still, () => {
-  beat = setTimeout(() => present(shown.value), SOLUTION_DELAY_MS)
+if (!still) {
+  timeline.on('story', () => {
+    verdictDue = true
+    present(shown.value)
+  })
+}
+
+// A name tapped before the verdict: the rows come, the verdict stays unsaid.
+watch(selectedUserId, () => {
+  verdictDue = false
+  story.releaseSilently()
+  present(shown.value)
 })
 
-watch(selectedUserId, () => present(shown.value))
-
-onBeforeUnmount(() => {
-  halt()
-})
+onBeforeUnmount(halt)
 </script>
 
 <template>
@@ -159,16 +185,9 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <div class="-mb-3 flex justify-end">
-      <SoundToggle
-        class="flex size-11 cursor-pointer items-center justify-center rounded-full bg-surface-container text-on-surface"
-      />
-    </div>
-
     <TurnPipesScoreboard
       :rows="props.rows"
       :live="props.live"
-      :animate="props.animate"
       :selected-user-id="selectedUserId"
       @select="select"
     />

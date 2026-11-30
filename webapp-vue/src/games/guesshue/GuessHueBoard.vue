@@ -12,6 +12,8 @@ import type { AwardRule } from '@/api/types'
 import GuessHueBriefing from './GuessHueBriefing.vue'
 import HoldButton from '@/ui/HoldButton.vue'
 import HueWheelInput from './HueWheelInput.vue'
+import { playTurn, stepOf } from './turnSound'
+import { useSoundStage } from '@/ui/useSoundAwake'
 
 const props = defineProps<{
   description: string
@@ -25,6 +27,9 @@ const props = defineProps<{
 
 const emit = defineEmits<{ guess: [hue: number] }>()
 
+/** Its knocks are governed by the header's sound switch, which wakes the graph while it is here. */
+useSoundStage()
+
 const hue = ref(props.initHue)
 // A reload hands down a new starting angle — the lab feeds back the angle already guessed.
 watch(
@@ -33,6 +38,15 @@ watch(
     hue.value = next
   },
 )
+
+/** The wheel turned: a knock when the knob enters another degree. */
+function onTurn(next: number): void {
+  const from = stepOf(hue.value)
+  hue.value = next
+
+  const to = stepOf(next)
+  if (to !== from) playTurn()
+}
 
 /** False until the ring has finished drawing itself; the confirm button stays away until then. */
 const ready = ref(false)
@@ -62,12 +76,13 @@ const color = computed(
       </p>
     </blockquote>
 
-    <div class="mt-6">
+    <div class="relative mt-6">
       <HueWheelInput
-        v-model:hue="hue"
+        :hue="hue"
         :saturation="props.saturation"
         :lightness="props.lightness"
         :disabled="props.disabled"
+        @update:hue="onTurn"
         @boot-done="ready = true"
       >
         <template #center>

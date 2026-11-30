@@ -10,10 +10,10 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { AwardRule } from '@/api/types'
 import HoldButton from '@/ui/HoldButton.vue'
 import HoldLock from '@/ui/HoldLock.vue'
+import { useCurtainOpen } from '@/ui/curtain'
 import { readableTextColor } from '@/ui/readableTextColor'
-import { useGameSound } from '@/ui/useGameSound'
 import { useFieldTouch, useHoldLock } from '@/ui/useHoldLock'
-import { playPop, unlockSound, type Counting } from './countSound'
+import { playPop, type Counting } from './countSound'
 import { deviceStorage, loadDraft, saveDraft, sweepDrafts } from './draft'
 import {
   FIELD_PX,
@@ -93,26 +93,28 @@ function onView(next: View): void {
   unsaved = true
 }
 
-const sound = useGameSound()
-
-// The opening knocks with the pop-in; muting or leaving cuts it.
+// The opening knocks with the pop-in; leaving cuts it. Both wait for the ramp's curtain, and the
+// knocks play once however often it flips.
+const curtainOpen = useCurtainOpen()
 let popping: Counting | null = null
+let knocked = false
+
+function knock(): void {
+  if (knocked) return
+
+  knocked = true
+  popping = playPop()
+}
 
 onMounted(() => {
-  if (sound.value) popping = playPop()
+  if (curtainOpen.value) knock()
 })
 
-watch(sound, (on) => {
-  if (!on) popping?.stop()
+watch(curtainOpen, (open) => {
+  if (open) knock()
 })
 
 onBeforeUnmount(() => popping?.stop())
-
-/** A lift also wakes the graph for the reveal's count, which iOS allows inside a `pointerup` only. */
-function onLift(): void {
-  save()
-  if (sound.value) unlockSound()
-}
 
 // A tab sent away mid-gesture may never report the finger's lift.
 useEventListener(document, 'visibilitychange', () => {
@@ -143,7 +145,7 @@ function submit(): void {
         @pointerup.capture="onFieldUp"
         @pointercancel.capture="onFieldUp"
         @lostpointercapture.capture="onFieldUp"
-        @pointerup="onLift"
+        @pointerup="save"
         @pointercancel="save"
         @lostpointercapture="save"
         @wheel="save"
@@ -160,6 +162,7 @@ function submit(): void {
           :interactive="playable"
           :locked="locked"
           pop-in
+          :pop-held="!curtainOpen"
           @update:view="onView"
           @update:placement-b="onPlacement"
         />

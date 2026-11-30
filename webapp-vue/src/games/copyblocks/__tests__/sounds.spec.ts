@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { audioGraph } from '@/ui/audio'
+import { soundGraph } from '@/ui/soundOutput'
 import {
   HIT_COUNT,
   HIT_GAIN,
@@ -9,6 +11,16 @@ import {
   preloadSounds,
   soundPlan,
 } from '@/games/copyblocks/sounds'
+
+vi.mock('@/ui/soundOutput', () => ({
+  soundGraph: vi.fn(() => null),
+  soundOutput: (graph: { destination: unknown }) => graph.destination,
+}))
+vi.mock('@/ui/audio', () => ({
+  audioGraph: vi.fn(() => null),
+  decodingGraph: () => null,
+  START_LOOKAHEAD_SECONDS: 0,
+}))
 
 describe('soundPlan', () => {
   it('places with one sound of the type, pitched to 0.8 ± 5 %', () => {
@@ -53,5 +65,24 @@ describe('without Web Audio', () => {
       preloadSounds()
       playSound('break', 'STONE')
     }).not.toThrow()
+  })
+})
+
+describe('the graph', () => {
+  beforeEach(() => {
+    vi.mocked(audioGraph).mockClear()
+    vi.mocked(soundGraph).mockClear()
+  })
+
+  it('comes from `soundGraph`: muted or asleep, a play stays silent', () => {
+    playSound('break', 'STONE')
+
+    expect(soundGraph).toHaveBeenCalledOnce()
+  })
+
+  it('is not built to preload: one built after a tap may start running', () => {
+    preloadSounds()
+
+    expect(audioGraph).not.toHaveBeenCalled()
   })
 })

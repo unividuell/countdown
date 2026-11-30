@@ -27,11 +27,11 @@ import org.unividuell.countdown.core.community.internal.EditionService
 import org.unividuell.countdown.core.countdown.CountdownEngine
 import org.unividuell.countdown.core.countdown.internal.CountdownService
 import org.unividuell.countdown.core.game.internal.AnnouncementService
-import org.unividuell.countdown.core.game.internal.DifferentFromPreviousRound
 import org.unividuell.countdown.core.game.internal.GameSelection
 import org.unividuell.countdown.core.game.internal.HistoryService
 import org.unividuell.countdown.core.game.internal.MaterialisationSchedule
 import org.unividuell.countdown.core.game.internal.NoGameReason
+import org.unividuell.countdown.core.game.internal.NotRecentlyPlayed
 import org.unividuell.countdown.core.game.internal.PlayService
 import org.unividuell.countdown.core.game.internal.ResolvedRound
 import org.unividuell.countdown.core.game.internal.RoundGame
@@ -151,10 +151,11 @@ class RoundTimelineOracleTest(
         /** The real rule, choosing between the two oracle games only — so they must alternate. */
         @Bean
         @Primary
-        fun oracleSelection() = GameSelection { candidates, history, random ->
-            DifferentFromPreviousRound().pick(
+        fun oracleSelection() = GameSelection { candidates, history, weights, random ->
+            NotRecentlyPlayed().pick(
                 candidates = candidates.filter { it in ORACLE_IDS },
                 history = history,
+                weights = weights,
                 random = random,
             )
         }
@@ -270,19 +271,19 @@ class RoundTimelineOracleTest(
     }
 
     @Test
-    fun `difficulty starts at zero for each game and then climbs with the days to one`() {
+    fun `difficulty starts at zero for each game and then climbs with the days to one at phase two`() {
         val run = aRun("Oracle Difficulty")
         walk(run)
 
         // Each game's first day is 0.0 — the 18th for one, the 19th for the other. From the 20th on:
-        // days since the first game day over the days the window spans.
-        val span = ChronoUnit.DAYS.between(FIRST_GAME_DAY, LAST_GAME_DAY).toDouble()
+        // days since the first game day over the days to phase two (the 22nd), then 1.0.
+        val span = ChronoUnit.DAYS.between(FIRST_GAME_DAY, PHASE_TWO_DAY).toDouble()
         GAME_DAYS.forEach { day ->
             val elapsed = ChronoUnit.DAYS.between(FIRST_GAME_DAY, day)
-            val expected = if (elapsed < 2) 0.0 else elapsed / span
+            val expected = if (elapsed < 2) 0.0 else minOf(1.0, elapsed / span)
             withClue("$day") { drawnDifficulty(run = run, day = day) shouldBe (expected plusOrMinus 1e-9) }
         }
-        drawnDifficulty(run = run, day = LAST_GAME_DAY) shouldBe (1.0 plusOrMinus 1e-9)
+        drawnDifficulty(run = run, day = PHASE_TWO_DAY) shouldBe (1.0 plusOrMinus 1e-9)
     }
 
     @Test

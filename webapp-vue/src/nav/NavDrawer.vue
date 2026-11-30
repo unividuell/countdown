@@ -6,8 +6,19 @@
  * Together in one component on purpose: the avatar drives the drawer like a wheel on a rail,
  * and travel and spin have to share one duration, one curve and one width. Split across two
  * components that agreement would have to be maintained by hand across a seam.
+ *
+ * The sound switch stands left of the avatar and, like it, stays where it is when the menu opens:
+ * one place in every game, in the header rather than on any card.
  */
-import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import {
+  computed,
+  nextTick,
+  onMounted,
+  ref,
+  useTemplateRef,
+  watch,
+  type ComponentPublicInstance,
+} from 'vue'
 import {
   onKeyStroke,
   useEventListener,
@@ -24,13 +35,14 @@ import IconChevronDown from '~icons/lucide/chevron-down'
 import IconPlus from '~icons/lucide/plus'
 import Avatar from '@/ui/Avatar.vue'
 import BrandMark from '@/ui/BrandMark.vue'
+import SoundToggle from '@/ui/SoundToggle.vue'
+import VolumeSlider from '@/ui/VolumeSlider.vue'
 import ColorSchemeSwitch from './ColorSchemeSwitch.vue'
 import { useAuth } from '@/auth/useAuth'
 import { activeCommunity } from '@/communities/context'
 import { communityPath } from '@/communities/routes'
 import { useCommunities } from '@/communities/useCommunities'
 import { communityEntries, spinDegrees } from './drawer'
-import { onDrawerCloseRequested } from './drawerControl'
 import type { MeResponse } from '@/api/types'
 
 const props = defineProps<{ user: MeResponse }>()
@@ -43,8 +55,11 @@ const AVATAR_PX = 32
 
 const open = ref(false)
 /** The toggle's box, read at open time: both the drawer and the dialog are laid out round it. */
-const toggleBox = ref({ top: 0, bottom: 0, left: 0, right: 0, viewportRight: 0 })
+const toggleBox = ref({ top: 0, bottom: 0, left: 0, right: 0, viewportRight: 0, rowLeft: 0 })
 const trigger = useTemplateRef<HTMLButtonElement>('trigger')
+const sound = useTemplateRef<ComponentPublicInstance>('sound')
+/** The sound switch's button; it sits on the toggle's row, outside the frame like the toggle. */
+const soundButton = (): HTMLElement | null => (sound.value?.$el as HTMLElement | undefined) ?? null
 const drawer = useTemplateRef<HTMLElement>('drawer')
 const spinner = useTemplateRef<HTMLElement>('spinner')
 const scrim = useTemplateRef<HTMLElement>('scrim')
@@ -74,7 +89,7 @@ const spin = computed(() =>
     : 0,
 )
 
-/** Room the dialog leaves round the toggle it encloses; also the name's gap to the toggle. */
+/** Room the dialog leaves round the toggle it encloses; also the slider's gap to the toggle. */
 const ENCLOSE_PX = 8
 
 /**
@@ -104,25 +119,20 @@ const frameStyle = computed(() => {
     : { width: `${drawerWidth.value}px`, paddingTop }
 })
 
-/** The viewer's name, on the toggle's row: from the frame's left edge up to the toggle. */
-const nameStyle = computed(() => {
+/** The volume slider, on the toggle's row: from the frame's left edge up to the sound switch. */
+const volumeStyle = computed(() => {
   const t = toggleBox.value
   return {
     top: `${t.top - frame.value.top}px`,
     height: `${t.bottom - t.top}px`,
-    right: `${frame.value.right - t.left + ENCLOSE_PX}px`,
+    right: `${frame.value.right - t.rowLeft + ENCLOSE_PX}px`,
   }
 })
-
-const viewerName = computed(
-  () => activeCommunity.value?.viewerIdentity?.username ?? props.user.username,
-)
 
 /**
  * Crossing md swaps the closed frame's classes — a drawer translated off becomes a dialog faded
  * out — and with transitions on, the browser animates between the two: the menu flashes up. So the
  * switch renders without transitions; a forced style read commits it before they come back.
- * Not a remount (`:key`): the lab teleports its tools into the frame.
  */
 const switchingMode = ref(false)
 
@@ -238,10 +248,9 @@ function updateScrollHint(): void {
   scrollHintVisible.value = el.scrollTop + el.clientHeight <= cutoff
 }
 
-// The rows are not all there when the drawer opens: the community list is still in flight, and a
-// page's tools teleport in whenever that page mounts. Both land as child mutations, and without
-// this the cue would be decided against a list that had not arrived yet — leaving no hint at all
-// on precisely the overflowing drawer it exists for.
+// The rows are not all there when the drawer opens: the community list is still in flight. It
+// lands as child mutations, and without this the cue would be decided against a list that had not
+// arrived yet — leaving no hint at all on precisely the overflowing drawer it exists for.
 useMutationObserver(navScroll, updateScrollHint, { childList: true, subtree: true })
 
 function loadCommunities(): void {
@@ -249,16 +258,7 @@ function loadCommunities(): void {
   refresh().catch((e) => console.error('could not load the community list', e))
 }
 
-let unsubscribeClose: (() => void) | null = null
-onMounted(() => {
-  loadCommunities()
-  unsubscribeClose = onDrawerCloseRequested(() => {
-    if (open.value) void setOpen(false)
-  })
-})
-onUnmounted(() => {
-  unsubscribeClose?.()
-})
+onMounted(loadCommunities)
 
 /**
  * The toggle stays above the open frame, which is laid out round it. Read at open time, because
@@ -278,6 +278,7 @@ function measureToggle(): void {
     left: r?.left ?? 0,
     right: r?.right ?? 0,
     viewportRight: scrim.value?.getBoundingClientRect().right ?? 0,
+    rowLeft: soundButton()?.getBoundingClientRect().left ?? r?.left ?? 0,
   }
 }
 
@@ -343,29 +344,37 @@ onKeyStroke('Escape', () => {
 
 // onClickOutside is not used: happy-dom's event shim does not satisfy it, so a test written
 // against it cannot pass. This listens directly and checks containment itself.
-useEventListener(document, 'click', (e: Event) => {
-  if (!open.value) return
-  const target = e.target as Node
-  if (drawer.value?.contains(target) || trigger.value?.contains(target)) return
-  void setOpen(false)
-})
+// Captured, before the target's own listener: the sound switch's click swaps its icon, and a
+// browser renders that in a microtask before the click bubbles up here — a target already
+// detached is inside nothing, and the menu closed under the finger.
+useEventListener(
+  document,
+  'click',
+  (e: Event) => {
+    if (!open.value) return
+    const target = e.target as Node
+    if ([drawer.value, trigger.value, soundButton()].some((el) => el?.contains(target))) return
+    void setOpen(false)
+  },
+  { capture: true },
+)
 
 // A minimal focus cycle rather than a focus-trap dependency. The toggle is part of the cycle
-// because it is also the close button.
+// because it is also the close button; the sound switch beside it stays reachable too.
 onKeyStroke('Tab', (e) => {
   if (!open.value) return
-  // Contract: this selector must list every focusable element the drawer can contain. Since the
-  // drawer hosts page-published tools (see the #drawer-page-tools container below), its contents
-  // are no longer knowable from this file — so the selector covers the standard focusables rather
-  // than only what today's own markup happens to use. Anything with a non-negative [tabindex] is
-  // included for the same reason. The spec's cage test reuses this selector, so it cannot catch
+  // Contract: this selector must list every focusable element the drawer can contain — the
+  // standard focusables rather than only what today's own markup happens to use, and anything
+  // with a non-negative [tabindex]. The spec's cage test reuses this selector, so it cannot catch
   // an omission here.
   const inDrawer = Array.from(
     drawer.value?.querySelectorAll<HTMLElement>(
       'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
     ) ?? [],
   )
-  const items = [trigger.value, ...inDrawer].filter((el): el is HTMLElement => Boolean(el))
+  const items = [soundButton(), trigger.value, ...inDrawer].filter((el): el is HTMLElement =>
+    Boolean(el),
+  )
   const first = items[0]
   const last = items[items.length - 1]
   if (!first || !last) return
@@ -380,6 +389,12 @@ onKeyStroke('Tab', (e) => {
 </script>
 
 <template>
+  <!-- Above scrim and frame like the toggle, so the open menu shows it where it was. -->
+  <SoundToggle
+    ref="sound"
+    data-test="nav-sound"
+    class="relative z-30 flex size-10 cursor-pointer items-center justify-center rounded-full hover:ring-2 hover:ring-on-surface/20"
+  />
   <button
     ref="trigger"
     data-test="nav-toggle"
@@ -431,14 +446,14 @@ onKeyStroke('Tab', (e) => {
       class="raised fixed z-20 flex flex-col bg-surface-container-high text-on-surface duration-300 ease-[cubic-bezier(.4,0,.2,1)] outline-none motion-reduce:transition-none"
       :class="[asDialog ? dialogClasses : drawerClasses, switchingMode && 'transition-none!']"
     >
-      <!-- Whose menu this is, on the toggle's row; a touch stronger than the rows below. -->
+      <!-- Volume beside the sound switch, on the toggle's row: both halves of sound in one place. -->
       <div
         v-if="toggleBox.bottom > 0"
-        data-test="nav-viewer"
-        class="absolute left-0 flex items-center pl-5 text-sm font-medium"
-        :style="nameStyle"
+        data-test="nav-volume"
+        class="absolute left-0 flex items-center pl-5"
+        :style="volumeStyle"
       >
-        <span class="truncate">{{ viewerName }}</span>
+        <VolumeSlider class="w-full min-w-0" />
       </div>
       <div class="relative flex min-h-0 flex-1 flex-col">
         <div
@@ -532,15 +547,6 @@ onKeyStroke('Tab', (e) => {
               >Einstellungen</RouterLink
             >
           </template>
-
-          <!-- Tools published by whatever page is open, via `<Teleport to="#drawer-page-tools">`.
-               Deliberately empty and deliberately ignorant: the drawer knows a page MAY contribute
-               controls, never which ones, so nothing page-specific reaches this file and a page
-               that contributes none costs a hidden empty div. `empty:hidden` keeps it out of the
-               flex flow until something lands in it — a teleported child is a real DOM child, so
-               :empty flips on its own. Contributors bring their own heading and divider, because
-               only they know whether their block deserves one. -->
-          <div id="drawer-page-tools" data-test="page-tools" class="shrink-0 empty:hidden" />
 
           <!-- grow takes the slack and centres the mark in it; shrink-0 means a long list grows
                the scroll height instead of squeezing the mark away. -->

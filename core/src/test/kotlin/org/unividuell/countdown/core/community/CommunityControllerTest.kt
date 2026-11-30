@@ -28,6 +28,7 @@ import java.util.UUID
 class CommunityControllerTest(@Autowired val mockMvc: MockMvc) {
     @MockkBean lateinit var communityService: CommunityService
     @MockkBean lateinit var editions: EditionService
+    @MockkBean lateinit var archiver: EditionArchiver
     @MockkBean lateinit var query: org.unividuell.countdown.core.community.MembershipQuery
     @MockkBean lateinit var communityQuery: org.unividuell.countdown.core.community.CommunityQuery
     @MockkBean lateinit var access: CommunityAccess
@@ -220,12 +221,19 @@ class CommunityControllerTest(@Autowired val mockMvc: MockMvc) {
     fun `get with an active edition nests it`() {
         val c = community("team")
         asMember(c)
-        val edition = anEdition(communityId = c.id!!, label = "Team 2026", targetTimezone = "America/New_York")
+        val editionId = UUID.randomUUID()
+        val edition = anEdition(
+            communityId = c.id!!,
+            label = "Team 2026",
+            targetTimezone = "America/New_York",
+            id = editionId,
+        )
         every { editions.active(c.id!!) } returns edition
         every { editions.isFrozen(edition) } returns true
 
         mockMvc.get("/api/communities/team") { with(principalFor()) }.andExpect {
             status { isOk() }
+            jsonPath("$.edition.id") { value(editionId.toString()) }
             jsonPath("$.edition.label") { value("Team 2026") }
             jsonPath("$.edition.targetTimezone") { value("America/New_York") }
             jsonPath("$.edition.gamesFromRound") { value(-30) }
@@ -238,7 +246,7 @@ class CommunityControllerTest(@Autowired val mockMvc: MockMvc) {
     fun `get with an active edition reports one that is not frozen`() {
         val c = community("team")
         asMember(c, admin = true)
-        val edition = anEdition(communityId = c.id!!)
+        val edition = anEdition(communityId = c.id!!, id = UUID.randomUUID())
         every { editions.active(c.id!!) } returns edition
         every { editions.isFrozen(edition) } returns false
 
@@ -275,7 +283,7 @@ class CommunityControllerTest(@Autowired val mockMvc: MockMvc) {
             phaseTwoStartRound = null, gamesFromRound = -30,
         )
         every { editions.create(communityId = c.id!!, draft = draft) } returns
-            anEdition(communityId = c.id!!, label = null)
+            anEdition(communityId = c.id!!, label = null, id = UUID.randomUUID())
 
         mockMvc.post("/api/communities/team/editions") {
             with(principalFor()); with(withCsrfToken()); contentType = MediaType.APPLICATION_JSON
@@ -305,7 +313,7 @@ class CommunityControllerTest(@Autowired val mockMvc: MockMvc) {
         val c = community("team")
         asAdmin(c)
         every { editions.replace(communityId = c.id!!, draft = any()) } returns
-            anEdition(communityId = c.id!!, label = "Neu")
+            anEdition(communityId = c.id!!, label = "Neu", id = UUID.randomUUID())
 
         mockMvc.put("/api/communities/team/editions/active") {
             with(principalFor()); with(withCsrfToken()); contentType = MediaType.APPLICATION_JSON
@@ -418,5 +426,43 @@ class CommunityControllerTest(@Autowired val mockMvc: MockMvc) {
             status { isOk() }
             jsonPath("$.viewerIdentity") { value(null) }
         }
+    }
+
+    @Test
+    fun `archive answers the community without an edition`() {
+        val c = community("team")
+        asAdmin(c)
+        every { archiver.archive(c.id!!) } returns
+            anEdition(communityId = c.id!!, id = UUID.randomUUID()).copy(archivedAt = Instant.now())
+        every { editions.active(c.id!!) } returns null
+
+        mockMvc.post("/api/communities/team/editions/active/archive") {
+            with(principalFor()); with(withCsrfToken())
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.edition") { value(null) }
+        }
+    }
+
+    @Test
+    fun `archive answers 404 without an active edition`() {
+        val c = community("team")
+        asAdmin(c)
+        every { archiver.archive(c.id!!) } throws EditionNotFoundException()
+
+        mockMvc.post("/api/communities/team/editions/active/archive") {
+            with(principalFor()); with(withCsrfToken())
+        }.andExpect { status { isNotFound() } }
+    }
+
+    @Test
+    fun `archive is admin only`() {
+        every { access.requireAdmin(userId = uid, isSuperAdmin = false, slug = "team") } throws NotAdminException()
+
+        mockMvc.post("/api/communities/team/editions/active/archive") {
+            with(principalFor()); with(withCsrfToken())
+        }.andExpect { status { isForbidden() } }
+
+        verify(exactly = 0) { archiver.archive(any()) }
     }
 }

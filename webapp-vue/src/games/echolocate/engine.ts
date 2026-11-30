@@ -8,12 +8,23 @@
  */
 import brookUrl from './sounds/brook.mp3?url'
 import cowUrl from './sounds/cow.mp3?url'
+import rainUrl from './sounds/rain.mp3?url'
 
 import { START_LOOKAHEAD_SECONDS } from '@/ui/audio'
+import { masterOutput } from '@/ui/masterOutput'
 import { BURST_SECONDS, bedSamples, burstSamples, dbToGain, levelled } from './noise'
 import type { EchoHit, NoiseKind } from './types'
 
 const MASTER_GAIN = 0.6
+
+/** The noises recorded rather than synthesised. */
+export const RECORDINGS = { BROOK: brookUrl, COW: cowUrl, RAIN: rainUrl } satisfies Partial<
+  Record<NoiseKind, string>
+>
+
+export function isRecorded(kind: NoiseKind): kind is keyof typeof RECORDINGS {
+  return kind in RECORDINGS
+}
 
 export interface Shot {
   buffer: AudioBuffer
@@ -62,7 +73,7 @@ export class EchoEngine {
     this.limiter.ratio.value = 20
     this.limiter.attack.value = 0.003
     this.limiter.release.value = 0.1
-    this.limiter.connect(ctx.destination)
+    this.limiter.connect(masterOutput(ctx))
 
     this.out = ctx.createGain()
     this.out.gain.value = MASTER_GAIN
@@ -148,7 +159,11 @@ export class EchoEngine {
   }
 }
 
-function bufferOf(ctx: AudioContext, data: Float32Array<ArrayBuffer>, rate: number): AudioBuffer {
+export function bufferOf(
+  ctx: AudioContext,
+  data: Float32Array<ArrayBuffer>,
+  rate: number,
+): AudioBuffer {
   const buffer = ctx.createBuffer(1, data.length, rate)
   buffer.copyToChannel(data, 0)
 
@@ -195,9 +210,10 @@ export async function loadSounds(
   clipSrcs: readonly (string | null)[],
 ): Promise<EchoSounds & { bed: AudioBuffer }> {
   const rate = ctx.sampleRate
-  const [brook, cow, clips] = await Promise.all([
-    tryDecode(ctx, brookUrl, 'the brook recording'),
-    tryDecode(ctx, cowUrl, 'the cow recording'),
+  const [brook, cow, rain, clips] = await Promise.all([
+    tryDecode(ctx, RECORDINGS.BROOK, 'the brook recording'),
+    tryDecode(ctx, RECORDINGS.COW, 'the cow recording'),
+    tryDecode(ctx, RECORDINGS.RAIN, 'the rain recording'),
     Promise.all(clipSrcs.map((src) => (src === null ? null : tryDecode(ctx, src, 'a clip')))),
   ])
   const silence = (): AudioBuffer =>
@@ -211,7 +227,7 @@ export async function loadSounds(
       BROOK: brook ?? silence(),
       COW: cow ?? silence(),
       WIND: bufferOf(ctx, burstSamples('WIND', rate), rate),
-      RAIN: bufferOf(ctx, burstSamples('RAIN', rate), rate),
+      RAIN: rain ?? silence(),
     },
   }
 }

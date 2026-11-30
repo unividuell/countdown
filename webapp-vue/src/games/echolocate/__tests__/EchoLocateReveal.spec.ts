@@ -1,6 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Mock } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
+import type { Ref } from 'vue'
+import type { RoundAssets } from '@/api/assets'
 import { gameEntry } from '@/games/__tests__/gameFixtures'
 import EchoLocateReveal from '@/games/echolocate/EchoLocateReveal.vue'
 import { scoreRows } from '@/games/echolocate/scoreboard'
@@ -12,7 +15,39 @@ import type {
   Point,
 } from '@/games/echolocate/types'
 import type { GameEntry } from '@/games/GameEntry'
-import { FADE_MS, SOLUTION_DELAY_MS } from '@/games/revealChoreography'
+import { FADE_MS, SOLUTION_DELAY_MS, VERDICT_MS } from '@/games/revealChoreography'
+import { TIMELINE_TIMERS, VERDICT_AT_MS } from '@/games/__tests__/timelineTiming'
+import { playVerdict } from '@/ui/verdictSound'
+import { soundOnStage } from '@/ui/useSoundAwake'
+import { expectJudgesWithVerdict } from '@/games/__tests__/judgesWithVerdict'
+
+const stopVerdict = vi.fn()
+vi.mock('@/ui/verdictSound', () => ({ playVerdict: vi.fn(() => ({ stop: stopVerdict })) }))
+
+const { loadSealed } = vi.hoisted(() => ({ loadSealed: vi.fn() }))
+vi.mock('@/api/assets', async (original) => ({
+  ...(await original<typeof import('@/api/assets')>()),
+  loadSealed,
+}))
+
+/** The real composable owns an `Audio` element happy-dom cannot sound. */
+const { playback } = vi.hoisted(() => ({
+  playback: {} as { playing: Ref<boolean>; setSource: Mock; resume: Mock; pause: Mock },
+}))
+vi.mock('@/ui/usePlayback', async () => {
+  const { ref } = await import('vue')
+  return {
+    usePlayback: () => {
+      Object.assign(playback, {
+        playing: ref(false),
+        setSource: vi.fn(),
+        resume: vi.fn(),
+        pause: vi.fn(),
+      })
+      return playback
+    },
+  }
+})
 
 enableAutoUnmount(afterEach)
 
@@ -104,6 +139,7 @@ function mountReveal(over: { entries?: GameEntry[] } & Record<string, unknown> =
       live: false,
       animate: false,
       mineUserId,
+      won: null,
       ...props,
     },
     global: { stubs: { SonarField: true } },
@@ -267,6 +303,144 @@ describe('EchoLocateReveal', () => {
     })
   })
 
+  describe('listening', () => {
+    const ASSETS: RoundAssets = {
+      url: (name) => `/assets/${name}`,
+      key: () => ({ key: 'AAAA', mediaType: 'audio/mpeg' }),
+    }
+
+    beforeEach(() => {
+      loadSealed.mockReset()
+      loadSealed.mockImplementation((_assets: RoundAssets, name: string) =>
+        Promise.resolve(new Blob([name])),
+      )
+      let made = 0
+      URL.createObjectURL = vi.fn(() => `blob:clip-${made++}`)
+      URL.revokeObjectURL = vi.fn()
+    })
+
+    const listen = async (w: Reveal, place: number, kind: 'clip' | 'noise' = 'clip') => {
+      map(w).vm.$emit('listen', { kind, place })
+      await flushPromises()
+    }
+
+    it('lets the map hear clips only with their key', () => {
+      expect(map(mountReveal({ assets: ASSETS })).props('listenable')).toBe(true)
+      expect(map(mountReveal({ assets: { ...ASSETS, key: () => null } })).props('listenable')).toBe(
+        false,
+      )
+      expect(map(mountReveal()).props('listenable')).toBe(false)
+    })
+
+    it('opens a clip on its first click and plays it', async () => {
+      const wrapper = mountReveal({ solution: SOLUTION_TWO, payload: TWO, assets: ASSETS })
+      expect(loadSealed).not.toHaveBeenCalled()
+
+      await listen(wrapper, 1)
+
+      expect(loadSealed).toHaveBeenCalledExactlyOnceWith(ASSETS, 'clip-1')
+      expect(playback.setSource).toHaveBeenCalledExactlyOnceWith('blob:clip-0')
+      expect(playback.resume).toHaveBeenCalledOnce()
+    })
+
+    it('pauses the clip sounding on its own click, and lights its circle meanwhile', async () => {
+      const wrapper = mountReveal({ solution: SOLUTION_TWO, payload: TWO, assets: ASSETS })
+      await listen(wrapper, 0)
+      playback.playing.value = true
+      await nextTick()
+      expect(map(wrapper).props('playing')).toEqual({ kind: 'clip', place: 0 })
+
+      await listen(wrapper, 0)
+
+      expect(playback.pause).toHaveBeenCalledOnce()
+      expect(playback.resume).toHaveBeenCalledOnce()
+    })
+
+    it('switches to another clip, opening each only once', async () => {
+      const wrapper = mountReveal({ solution: SOLUTION_TWO, payload: TWO, assets: ASSETS })
+      await listen(wrapper, 0)
+      await listen(wrapper, 1)
+      await listen(wrapper, 0)
+
+      expect(loadSealed).toHaveBeenCalledTimes(2)
+      expect(playback.setSource.mock.calls).toEqual([
+        ['blob:clip-0'],
+        ['blob:clip-1'],
+        ['blob:clip-0'],
+      ])
+    })
+
+    it('starts only the newest click, though an older clip loads later', async () => {
+      let open!: (blob: Blob) => void
+      loadSealed.mockImplementationOnce(() => new Promise((resolve) => (open = resolve)))
+      const wrapper = mountReveal({ solution: SOLUTION_TWO, payload: TWO, assets: ASSETS })
+
+      map(wrapper).vm.$emit('listen', { kind: 'clip', place: 0 })
+      await listen(wrapper, 1)
+      open(new Blob(['late']))
+      await flushPromises()
+
+      expect(playback.setSource.mock.calls).toEqual([['blob:clip-0']])
+      expect(playback.resume).toHaveBeenCalledOnce()
+    })
+
+    it('plays nothing when a clip fails, and tries again on the next click', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      loadSealed.mockRejectedValueOnce(new Error('gone'))
+      const wrapper = mountReveal({ assets: ASSETS })
+
+      await listen(wrapper, 0)
+      expect(playback.resume).not.toHaveBeenCalled()
+      expect(warn).toHaveBeenCalled()
+
+      await listen(wrapper, 0)
+      expect(loadSealed).toHaveBeenCalledTimes(2)
+      expect(playback.resume).toHaveBeenCalledOnce()
+    })
+
+    it('plays a recorded noise from its own file, unsealed', async () => {
+      const wrapper = mountReveal({ assets: ASSETS })
+
+      // SOLUTION's noise 1 is the cow.
+      await listen(wrapper, 1, 'noise')
+
+      expect(loadSealed).not.toHaveBeenCalled()
+      expect(playback.setSource).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/cow\.mp3/))
+      expect(playback.resume).toHaveBeenCalledOnce()
+    })
+
+    it('plays a synthesised noise as a WAV, rendered once per kind', async () => {
+      const blobs: Blob[] = []
+      URL.createObjectURL = vi.fn((blob: Blob) => {
+        blobs.push(blob)
+        return `blob:noise-${blobs.length}`
+      })
+      const wrapper = mountReveal({ assets: ASSETS })
+
+      // SOLUTION's noise 0 is the birds.
+      await listen(wrapper, 0, 'noise')
+      await listen(wrapper, 0, 'clip')
+      await listen(wrapper, 0, 'noise')
+
+      expect(blobs[0]?.type).toBe('audio/wav')
+      expect(playback.setSource.mock.calls).toEqual([
+        ['blob:noise-1'],
+        ['blob:noise-2'],
+        ['blob:noise-1'],
+      ])
+    })
+
+    it('lets go of the opened clips when it leaves', async () => {
+      const wrapper = mountReveal({ assets: ASSETS })
+      await listen(wrapper, 0)
+
+      wrapper.unmount()
+      await flushPromises()
+
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:clip-0')
+    })
+  })
+
   describe('opening', () => {
     it('opens on my own pings, rings and pin after a reload', () => {
       const wrapper = mountReveal({ mineUserId: 'me' })
@@ -334,6 +508,19 @@ describe('EchoLocateReveal', () => {
       expect(own(wrapper).element.style.transitionDuration).toBe(`${FADE_MS}ms`)
     })
 
+    it('puts the others’ pins on the map only once my verdict has rung out', async () => {
+      useBeats()
+      const wrapper = mountReveal({ animate: true, mineUserId: 'me' })
+
+      vi.advanceTimersByTime(VERDICT_AT_MS)
+      await nextTick()
+      expect(map(wrapper).props('otherPins')).toEqual([])
+
+      vi.advanceTimersByTime(VERDICT_MS)
+      await nextTick()
+      expect(map(wrapper).props('otherPins')).toHaveLength(2)
+    })
+
     it('lets a finger through to the map while my field covers it', () => {
       useBeats()
       const wrapper = mountReveal({ animate: true, mineUserId: 'me' })
@@ -390,8 +577,8 @@ describe('EchoLocateReveal', () => {
       const one = mountReveal({ entries: [ENTRIES[2]!, ENTRIES[1]!, ENTRIES[0]!] })
 
       expect(one.findAll('th[scope="row"]').map((th) => th.text())).toEqual(['me', 'anna', 'bert'])
-      expect(one.get('[data-test="cell-distance-me"]').text()).toBe('0,8')
-      expect(one.get('[data-test="cell-distance-bert"]').text()).toBe('7,2')
+      expect(one.get('[data-test="cell-distance-me"]').text()).toBe('0,80')
+      expect(one.get('[data-test="cell-distance-bert"]').text()).toBe('7,20')
 
       const two = mountReveal({
         payload: TWO,
@@ -410,7 +597,7 @@ describe('EchoLocateReveal', () => {
         ],
       })
 
-      expect(two.get('[data-test="cell-distance-anna"]').text()).toBe('Ø 2,3')
+      expect(two.get('[data-test="cell-distance-anna"]').text()).toBe('Ø 2,34')
     })
 
     it('heads the distance with the tolerance in phase one only, never a cell', () => {
@@ -418,7 +605,7 @@ describe('EchoLocateReveal', () => {
       const two = mountReveal({ payload: PHASE_TWO, solution: PHASE_TWO_SOLUTION })
 
       expect(one.get('#distance-fact').text()).toBe('Toleranz')
-      expect(one.get('[data-test="distance-tolerance"]').text()).toBe('≤ 1,5')
+      expect(one.get('[data-test="distance-tolerance"]').text()).toBe('≤ 1,50')
       expect(two.find('#distance-fact').exists()).toBe(false)
       expect(two.find('[data-test="distance-tolerance"]').exists()).toBe(false)
 
@@ -443,7 +630,7 @@ describe('EchoLocateReveal', () => {
         .findAll('col')
         .map((col) => col.attributes('style'))
 
-      expect(widths.slice(1, 3)).toEqual(['width: 3rem;', 'width: 3.5rem;'])
+      expect(widths.slice(1, 3)).toEqual(['width: 3rem;', 'width: 4rem;'])
     })
 
     it('counts every player’s pings', () => {
@@ -491,5 +678,72 @@ describe('EchoLocateReveal', () => {
       expect(mountReveal().find('[data-test="scoreboard-live"]').exists()).toBe(false)
       expect(mountReveal({ live: true }).find('[data-test="scoreboard-live"]').exists()).toBe(true)
     })
+  })
+
+  describe('verdict', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: TIMELINE_TIMERS })
+      vi.mocked(playVerdict).mockClear()
+      stopVerdict.mockClear()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('plays mine at the verdict', () => {
+      mountReveal({ animate: true, won: true })
+      vi.advanceTimersByTime(VERDICT_AT_MS - 50)
+      expect(playVerdict).not.toHaveBeenCalled()
+
+      vi.advanceTimersByTime(50)
+
+      expect(playVerdict).toHaveBeenCalledExactlyOnceWith(true)
+    })
+
+    it('stays silent on a reload into a round already revealed', () => {
+      mountReveal({ animate: false, won: false })
+      vi.advanceTimersByTime(VERDICT_AT_MS)
+
+      expect(playVerdict).not.toHaveBeenCalled()
+    })
+
+    it('leaving cuts a verdict that is sounding', () => {
+      const wrapper = mountReveal({ animate: true, won: false })
+      vi.advanceTimersByTime(VERDICT_AT_MS)
+      wrapper.unmount()
+
+      expect(stopVerdict).toHaveBeenCalled()
+    })
+
+    it('asks the header to wake the graph while here', () => {
+      mountReveal()
+
+      expect(soundOnStage.value).toBe(true)
+    })
+  })
+
+  // The rule every reveal keeps — see `judgesWithVerdict`.
+  it('judges with its verdict: the map lands with my row and its sound', async () => {
+    vi.useFakeTimers({ toFake: [...TIMELINE_TIMERS, 'setInterval', 'clearInterval'] })
+    vi.spyOn(window, 'matchMedia').mockReturnValue({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    } as unknown as MediaQueryList)
+    try {
+      await expectJudgesWithVerdict({
+        mount: () => mountReveal({ animate: true, mineUserId: 'me', won: true }),
+        mineUserId: 'me',
+        judging: (w) => {
+          const own = w.find<HTMLElement>('[data-test="echo-locate-own"]')
+          return !own.exists() || own.element.style.opacity === '0'
+        },
+        verdict: 'sound',
+      })
+    } finally {
+      vi.useRealTimers()
+      vi.restoreAllMocks()
+    }
   })
 })

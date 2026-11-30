@@ -1,16 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { reactive } from 'vue'
 import { ApiError } from '@/api/client'
 import * as api from '@/gamelab/api'
 import { labRoundEnd, labRoundNumber } from '@/gamelab/header'
 import { initialSeed } from '@/gamelab/seed'
 import MemberRow from '@/members/MemberRow.vue'
-import { SPOILER_HOLD_MS } from '@/members/useRoster'
+import { FLARE_MS } from '@/members/streak'
+import { VERDICT_MS } from '@/games/revealChoreography'
+import { playTriangle } from '@/ui/triangleSound'
+import { announceResults } from '@/ui/resultsLanding'
 import GameHeader from '@/ui/GameHeader.vue'
+import RoundRamp from '@/ui/ramp/RoundRamp.vue'
 import { _resetSharedClock } from '@/ui/sharedClock'
-import * as drawerControl from '@/nav/drawerControl'
 import type { RoundAssets } from '@/api/assets'
+import type { IdentityView } from '@/api/types'
 import type { LabRoundResponse } from '@/gamelab/types'
 
 /**
@@ -56,8 +60,9 @@ const { StubGame } = await vi.hoisted(async () => {
   }
 })
 
+vi.mock('@/ui/triangleSound', () => ({ playTriangle: vi.fn() }))
+
 vi.mock('@/gamelab/games', () => ({
-  labGameList: [{ id: 'stub', title: 'Stub' }],
   labGames: { stub: StubGame },
 }))
 
@@ -88,9 +93,15 @@ vi.mock('vue-router', () => ({
     path: '/c/team/lab/stub',
   }),
 }))
+/** How the viewer appears in this community; null leaves the global profile. */
+let viewerIdentity: IdentityView | null = null
 vi.mock('@/communities/context', () => ({
   useCommunityContext: () => ({
-    community: { value: { slug: 'team', name: 'Team' } },
+    community: {
+      get value() {
+        return { slug: 'team', name: 'Team', viewerIdentity }
+      },
+    },
     refresh: vi.fn(),
   }),
 }))
@@ -104,9 +115,11 @@ const authUser = {
   username: 'Auth Me',
   avatar: { shortName: 'AM', bgColorHex: '#123456' },
 }
-vi.mock('@/auth/useAuth', () => ({
-  useAuth: () => ({ user: { value: authUser } }),
-}))
+// A ref, not `{ value }`: the template unwraps it into the row's `meId`.
+vi.mock('@/auth/useAuth', async () => {
+  const { ref } = await import('vue')
+  return { useAuth: () => ({ user: ref(authUser) }) }
+})
 
 const round: LabRoundResponse<{ lowerBound: number; upperBound: number }> = {
   seed: 42,
@@ -143,22 +156,16 @@ const mountedPages: VueWrapper[] = []
 
 async function mountPage() {
   const Page = (await import('@/pages/c/[slug]/lab/[game]/index.vue')).default
-  const wrapper = mount(Page)
+  // Attached, so the document-level shortcuts reach an input inside the page.
+  const wrapper = mount(Page, { attachTo: document.body })
   mountedPages.push(wrapper)
   await flushPromises()
   return wrapper
 }
 
-/**
- * The controls are teleported into the nav drawer, so they are NOT in the wrapper's tree — the
- * page under test renders only what a player would see. This reaches them where they actually
- * land. Mounting without the target is not merely unfindable but fatal: Vue's deferred teleport
- * throws on a missing target and the throw eats the pending render, so the page stays empty.
- */
-function tool(testId: string): DOMWrapper<Element> {
-  const el = document.querySelector(`[data-test="${testId}"]`)
-  if (!el) throw new Error(`no teleported control [data-test="${testId}"] in the drawer container`)
-  return new DOMWrapper(el)
+/** A lab control, from the section under the game card. */
+function tool(testId: string) {
+  return mountedPages.at(-1)!.get(`[data-test="lab-controls"] [data-test="${testId}"]`)
 }
 
 /** The game asks for the reveal the way a real one does once its cover's hold completes. */
@@ -169,12 +176,11 @@ async function revealFromGame(w: VueWrapper): Promise<void> {
 
 describe('lab page', () => {
   beforeEach(() => {
-    // NavDrawer owns this container in the running app; here it stands in for it, because the
-    // page teleports its controls into it and a missing target aborts the render (see `tool`).
-    document.body.innerHTML = '<div id="drawer-page-tools"></div>'
+    document.body.innerHTML = ''
     replace.mockReset()
     setQuery({ seed: '42' })
     currentParams = { slug: 'team', game: 'stub' }
+    viewerIdentity = null
     // vi.spyOn reuses the same mock across tests once a method is already spied, so call counts
     // accumulate across the whole file unless cleared here too — same reasoning as replace above.
     vi.spyOn(api, 'openLabRound')
@@ -195,7 +201,6 @@ describe('lab page', () => {
     vi.spyOn(api, 'castLabVote')
       .mockReset()
       .mockResolvedValue({ ...round } as never)
-    vi.spyOn(drawerControl, 'requestDrawerClose').mockReset()
   })
 
   afterEach(() => {
@@ -262,8 +267,8 @@ describe('lab page', () => {
     expect(members.map((m) => [m.userId, m.points])).toEqual([['auth-me', { stable: 0 }]])
   })
 
-  // Same hold as the community page's `refreshAfterGuess`: the row moves after the reveal.
-  it('holds the member row back after a guess, then shows the new points', async () => {
+  // Same hold as the community page's `refreshAfterGuess`: the row moves with the verdict.
+  it('holds the member row back after a guess, until the reveal’s results land', async () => {
     const w = await mountPage()
     const me = { userId: 'auth-me', username: 'Auth Me', avatar: authUser.avatar, points: 1 }
     vi.mocked(api.submitLabGuess).mockResolvedValueOnce({ ...round, me } as never)
@@ -273,11 +278,59 @@ describe('lab page', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(w.getComponent(MemberRow).props('members')[0]!.points.live).toBeUndefined()
 
-    await vi.advanceTimersByTimeAsync(SPOILER_HOLD_MS)
+    announceResults()
+    await vi.advanceTimersByTimeAsync(0)
     expect(w.getComponent(MemberRow).props('members')[0]!.points.live).toEqual({
       points: 1,
       provisional: false,
     })
+  })
+
+  // A roll is a new round, not a rise: seed 42 seats the tester at 25, seed 47 at 49.
+  it('flares the tester s streak for a guess, not for a roll', async () => {
+    const w = await mountPage()
+    const saved = Object.getOwnPropertyDescriptor(Element.prototype, 'animate')
+    const animate = vi.fn(() => ({ finished: Promise.resolve() }))
+    Object.defineProperty(Element.prototype, 'animate', {
+      value: animate,
+      configurable: true,
+      writable: true,
+    })
+    // Other parts of the page animate too; only the badge's own flare counts.
+    const flares = () =>
+      animate.mock.contexts.filter((el) => (el as Element).matches('[data-test="streak-mark"]'))
+        .length
+    vi.mocked(playTriangle).mockClear()
+    vi.useFakeTimers()
+    try {
+      vi.mocked(api.openLabRound).mockResolvedValueOnce({ ...round, seed: 47 } as never)
+      setQuery({ seed: '47' })
+      await vi.advanceTimersByTimeAsync(VERDICT_MS + FLARE_MS)
+
+      expect(w.getComponent(MemberRow).props('members')[0]!.streak).toBe(49)
+      expect(playTriangle).not.toHaveBeenCalled()
+      expect(flares()).toBe(0)
+
+      const me = { userId: 'auth-me', username: 'Auth Me', avatar: authUser.avatar, points: 1 }
+      vi.mocked(api.submitLabGuess).mockResolvedValueOnce({ ...round, seed: 47, me } as never)
+      await w.get('[data-test="stub-guess"]').trigger('click')
+      await vi.advanceTimersByTimeAsync(0)
+      announceResults()
+      await vi.advanceTimersByTimeAsync(VERDICT_MS)
+
+      expect(playTriangle).toHaveBeenCalledTimes(1)
+      expect(flares()).toBe(1)
+
+      // A reset keeps the seed, so the row stays: the streak drops silently, the next guess flares.
+      const row = w.getComponent(MemberRow).vm.$.uid
+      vi.mocked(api.resetLabRound).mockResolvedValueOnce({ ...round, seed: 47 } as never)
+      await tool('lab-reset').trigger('click')
+      await vi.advanceTimersByTimeAsync(0)
+      expect(w.getComponent(MemberRow).vm.$.uid).toBe(row)
+    } finally {
+      if (saved) Object.defineProperty(Element.prototype, 'animate', saved)
+      else Reflect.deleteProperty(Element.prototype, 'animate')
+    }
   })
 
   // A failed guess brings no round, so nothing may be left waiting for one.
@@ -335,7 +388,7 @@ describe('lab page', () => {
     expect((stub.props('entries') as { steps: unknown[] }[])[0]?.steps).toEqual([])
   })
 
-  it("shows the loaded round's difficulty in the drawer", async () => {
+  it("shows the loaded round's difficulty", async () => {
     await mountPage()
 
     expect(tool('lab-difficulty').text()).toBe('Schwierigkeit 0,7')
@@ -415,6 +468,16 @@ describe('lab page', () => {
     expect(redirect).toBe('/c/team/lab/stub?seed=42&phase=TWO')
   })
 
+  it('carries the ramp into the switch-player return path', async () => {
+    setQuery({ seed: '42', phase: 'ONE', ramp: '1' })
+    await mountPage()
+
+    const href = tool('lab-switch-player').attributes('href')
+    const redirect = new URL(href!, 'https://example.test').searchParams.get('redirect')
+
+    expect(redirect).toBe('/c/team/lab/stub?seed=42&phase=ONE&ramp=1')
+  })
+
   it('switches player on W, back to the same seed and phase', async () => {
     const assign = vi.fn()
     vi.stubGlobal('location', { assign } as unknown as Location)
@@ -489,57 +552,12 @@ describe('lab page', () => {
     expect(document.querySelector('[data-test="lab-takeover"]')).not.toBeNull()
   })
 
-  it('lists the other testers', async () => {
-    vi.spyOn(api, 'openLabRound').mockResolvedValue({
-      ...round,
-      others: [
-        {
-          userId: 'u2',
-          username: 'Bender',
-          avatar: { shortName: 'BEND', bgColorHex: '#123456' },
-          guess: { value: 150 },
-          outcome: { correct: false, distance: 5, direction: 'LOWER' },
-          at: '2026-08-08T12:00:00Z',
-          points: 0,
-        },
-      ],
-    } as never)
+  it('puts the lab controls under the game card', async () => {
     const w = await mountPage()
-    expect(w.get('[data-test="lab-entries"]').text()).toContain('Bender')
-  })
+    const card = w.findComponent(RoundRamp).element
+    const controls = w.get('[data-test="lab-controls"]').element
 
-  it('shows the points each entry scored', async () => {
-    // The number is the whole reason to watch phase two: the closest guess scores, the rest do
-    // not, and the list is where that becomes visible.
-    vi.spyOn(api, 'openLabRound').mockResolvedValue({
-      ...round,
-      others: [
-        {
-          userId: 'u2',
-          username: 'Bender',
-          avatar: { shortName: 'BEND', bgColorHex: '#123456' },
-          guess: { hue: 214.3 },
-          outcome: null,
-          at: '2026-08-08T12:00:00Z',
-          points: 2,
-        },
-      ],
-    } as never)
-
-    const w = await mountPage()
-
-    expect(w.get('[data-test="lab-entry-points"]').text()).toBe('2')
-  })
-
-  it('keeps every lab control out of the content column', async () => {
-    // The reason the controls are teleported at all: a game review judges the look of the page,
-    // so the column must hold nothing a real player would not see. Asserting their absence here
-    // is what stops someone re-adding one inline later.
-    const w = await mountPage()
-    for (const id of ['lab-seed', 'lab-roll', 'lab-refresh', 'lab-reset', 'lab-forget-mine']) {
-      expect(w.find(`[data-test="${id}"]`).exists()).toBe(false)
-      expect(document.querySelector(`[data-test="${id}"]`)).not.toBeNull()
-    }
+    expect(card.compareDocumentPosition(controls) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('keys the game component by seed, so a new round remounts it instead of patching props', async () => {
@@ -585,147 +603,9 @@ describe('lab page', () => {
     expect(w.findComponent(StubGame).props('myGuess')).toEqual({ value: 150 })
   })
 
-  it('prints no arrow for an entry the game did not score', async () => {
-    // Guess Hue stores guesses without judging them, so `outcome` is legitimately null and the
-    // debug line must not read "→ null".
-    vi.spyOn(api, 'openLabRound').mockResolvedValue({
-      ...round,
-      others: [
-        {
-          userId: 'u2',
-          username: 'Bender',
-          avatar: { shortName: 'BEND', bgColorHex: '#123456' },
-          guess: { hue: 214.3 },
-          outcome: null,
-          at: '2026-08-08T12:00:00Z',
-          points: 0,
-        },
-      ],
-    } as never)
-
-    const w = await mountPage()
-
-    expect(w.get('[data-test="lab-entries"]').text()).toContain('214.3')
-    expect(w.get('[data-test="lab-entries"]').text()).not.toContain('→')
-  })
-
-  it('cuts the wire values to one decimal, and keeps them valid JSON', async () => {
-    // A hue comes off the wheel carrying seventeen digits of float noise. The reviewer reads this
-    // line against the game's own result view, which shows one decimal — two roundings of one
-    // number on one screen would be worse than either.
-    vi.spyOn(api, 'openLabRound').mockResolvedValue({
-      ...round,
-      others: [
-        {
-          userId: 'u2',
-          username: 'Bender',
-          avatar: { shortName: 'BEND', bgColorHex: '#123456' },
-          guess: { hue: 319.70451294028976 },
-          outcome: { deviationDeg: 4.7888176227384065, withinTolerance: null },
-          at: '2026-08-08T12:00:00Z',
-          points: 2,
-        },
-      ],
-    } as never)
-
-    const text = (await mountPage()).get('[data-test="lab-entries"]').text()
-
-    expect(text).toContain('{"hue":319.7}')
-    expect(text).toContain('{"deviationDeg":4.8,"withinTolerance":null}')
-    expect(text).not.toContain('319.70451294028976')
-  })
-
-  it('leaves the name to the avatar, and keeps the full one for assistive tech', async () => {
-    // The four characters in the circle are the name here; a second column repeating it cost the
-    // debug line the width it actually needs. `title` and `sr-only` keep the full one reachable —
-    // `Avatar` is a bare div with no accessible name of its own.
-    vi.spyOn(api, 'openLabRound').mockResolvedValue({
-      ...round,
-      others: [
-        {
-          userId: 'u2',
-          username: 'Bender',
-          avatar: { shortName: 'BEND', bgColorHex: '#123456' },
-          guess: { hue: 214.3 },
-          outcome: null,
-          at: '2026-08-08T12:00:00Z',
-          points: 0,
-        },
-      ],
-    } as never)
-
-    const row = (await mountPage()).get('[data-test="lab-entries"]').get('li')
-
-    expect(row.get('.sr-only').text()).toBe('Bender')
-    expect(row.get('[title]').attributes('title')).toBe('Bender')
-    // The only non-sr-only rendering of the name is the avatar's short form.
-    expect(row.get('.rounded-full').text()).toBe('BEND')
-  })
-
-  it('hangs the delete action on the row corner, out of the flow', async () => {
-    // One row carries it and the others do not, so in the flow it made that row lay out
-    // differently from its neighbours. Absolute positioning is what keeps every row identical.
-    vi.spyOn(api, 'openLabRound').mockResolvedValue({
-      ...round,
-      me: {
-        userId: 'u1',
-        username: 'Fry',
-        avatar: { shortName: 'FRY', bgColorHex: '#abcdef' },
-        guess: { hue: 100 },
-        outcome: null,
-        at: '2026-08-08T12:00:00Z',
-        points: 0,
-      },
-    } as never)
-
-    const w = await mountPage()
-    const button = w.get('[data-test="lab-entry-forget-mine"]')
-
-    expect(button.classes()).toEqual(expect.arrayContaining(['absolute', '-top-3.5', '-right-3.5']))
-    expect(button.element.closest('li')!.className).toContain('relative')
-  })
-
-  it('names both actions with their keyboard shortcut, without renaming them for a screen reader', async () => {
-    // The badge and the reset line are the only places these two actions are visible without
-    // opening the drawer, so the shortcut belongs on them. It stays `aria-hidden`, as the
-    // drawer's own hints are: „Klammer auf Befehl Umschalt Z“ is not the name of an action.
-    vi.spyOn(api, 'openLabRound').mockResolvedValue({
-      ...round,
-      me: {
-        userId: 'u1',
-        username: 'Fry',
-        avatar: { shortName: 'FRY', bgColorHex: '#abcdef' },
-        guess: { hue: 100 },
-        outcome: null,
-        at: '2026-08-08T12:00:00Z',
-        points: 0,
-      },
-    } as never)
-
-    const w = await mountPage()
-    const forget = w.get('[data-test="lab-entry-forget-mine"]')
-    const reset = w.get('[data-test="lab-entries-reset"]')
-
-    // `labShortcut` listens for the bare keys z and x — the hints must say exactly that.
-    expect(forget.get('[aria-hidden="true"]').text()).toBe('(Z)')
-    expect(forget.attributes('aria-label')).toBe('Meinen Guess löschen')
-
-    expect(reset.get('[aria-hidden="true"]').text()).toBe('(X)')
-    expect(reset.text()).toContain('Runde zurücksetzen')
-  })
-
-  it('renders no entries list at all before the viewer has guessed', async () => {
-    // The backend withholds `others` until the viewer has guessed, and `me` is null until then
-    // too — so the combined list is legitimately empty, and that must not show as an empty box.
-    const w = await mountPage()
-
-    expect(w.find('[data-test="lab-entries"]').exists()).toBe(false)
-  })
-
   it("gives the game component the viewer's own row before any guess exists, in their own colour", async () => {
-    // The raw wire list stays empty here (nothing was actually stored yet, see the test above) —
-    // this is specifically about what the *game* sees, which is what a real reveal would have
-    // produced: the viewer, revealed and not yet guessed.
+    // Nothing was actually stored yet — this is about what the *game* sees, which is what a real
+    // reveal would have produced: the viewer, revealed and not yet guessed.
     const w = await mountPage()
     const stub = w.findComponent(StubGame)
 
@@ -746,40 +626,24 @@ describe('lab page', () => {
         steps: [],
       },
     ])
-    expect(w.find('[data-test="lab-entries"]').exists()).toBe(false)
   })
 
-  it("puts the viewer's own guess into the entries list, first", async () => {
-    vi.spyOn(api, 'openLabRound').mockResolvedValue({
-      ...round,
-      me: {
-        userId: 'u1',
-        username: 'Fry',
-        avatar: { shortName: 'FRY', bgColorHex: '#abcdef' },
-        guess: { value: 150 },
-        outcome: null,
-        at: '2026-08-08T12:00:00Z',
-        points: 0,
-      },
-      others: [
-        {
-          userId: 'u2',
-          username: 'Bender',
-          avatar: { shortName: 'BEND', bgColorHex: '#123456' },
-          guess: { value: 160 },
-          outcome: null,
-          at: '2026-08-08T12:00:00Z',
-          points: 0,
-        },
-      ],
-    } as never)
-
+  // The server draws every entry in the community's identity; the viewer's own seat before a guess
+  // has to match it, or the avatar changes colour the moment the guess lands.
+  it('seats the viewer before any guess the way this community draws them', async () => {
+    const here = { shortName: 'HERE', bgColorHex: '#9daec7' }
+    viewerIdentity = { username: 'Here Me', avatar: here }
     const w = await mountPage()
-    const rows = w.get('[data-test="lab-entries"]').findAll('li')
 
-    expect(rows).toHaveLength(2)
-    expect(rows[0]!.text()).toContain('Fry')
-    expect(rows[1]!.text()).toContain('Bender')
+    expect(w.findComponent(StubGame).props('entries')).toMatchObject([
+      { username: 'Here Me', avatar: here },
+    ])
+    const seat = w.getComponent(MemberRow).props('members')[0]!
+    expect(seat).toMatchObject({
+      fullName: 'Here Me',
+      shortName: 'HERE',
+      bgColorHex: '#9daec7',
+    })
   })
 
   it('keys the game component on the round the response carries, not the seed in the URL', async () => {
@@ -835,7 +699,7 @@ describe('lab page', () => {
     points: 0,
   }
 
-  it('renders a row delete button only on the row the viewer owns, and a reset below the list', async () => {
+  it('shows no raw guess list, not even once others have guessed', async () => {
     vi.spyOn(api, 'openLabRound').mockResolvedValue({
       ...round,
       me: mine,
@@ -843,94 +707,25 @@ describe('lab page', () => {
     } as never)
 
     const w = await mountPage()
-    const rows = w.get('[data-test="lab-entries"]').findAll('li')
-    expect(rows[0]!.find('[data-test="lab-entry-forget-mine"]').exists()).toBe(true)
-    expect(rows[1]!.find('[data-test="lab-entry-forget-mine"]').exists()).toBe(false)
-    expect(w.find('[data-test="lab-entries-reset"]').exists()).toBe(true)
+
+    expect(w.text()).not.toContain('"value"')
+    expect(w.find('[data-test="lab-entries"]').exists()).toBe(false)
   })
 
-  it('offers no row delete button when the viewer has not guessed but others are revealed', async () => {
-    // Catches a delete action keyed on the row's position instead of on `entry.userId`: if
-    // `others` were ever non-empty while `me` is null, the first row would be a stranger's — and
-    // the button would sit on it offering to delete „meinen Guess“.
-    vi.spyOn(api, 'openLabRound').mockResolvedValue({
-      ...round,
-      me: null,
-      others: [theirs],
-    } as never)
-
-    const w = await mountPage()
-    expect(w.get('[data-test="lab-entries"]').findAll('li')).toHaveLength(1)
-    expect(w.find('[data-test="lab-entry-forget-mine"]').exists()).toBe(false)
-    expect(w.find('[data-test="lab-entries-reset"]').exists()).toBe(true)
-  })
-
-  it('runs the list actions without asking the drawer to close', async () => {
-    const spy = vi.spyOn(drawerControl, 'requestDrawerClose')
-    vi.spyOn(api, 'openLabRound').mockResolvedValue({
-      ...round,
-      me: mine,
-      others: [theirs],
-    } as never)
-    // Deleting my guess leaves the other tester's row standing, so the list — and the reset
-    // button under it — survives for the second half of this test.
-    vi.spyOn(api, 'forgetMyLabEntry').mockResolvedValue({
-      ...round,
-      me: null,
-      others: [theirs],
-    } as never)
-    const w = await mountPage()
-
-    await w.get('[data-test="lab-entry-forget-mine"]').trigger('click')
-    await flushPromises()
-    expect(api.forgetMyLabEntry).toHaveBeenCalledWith('team', 'stub', 42, 'ONE')
-
-    await w.get('[data-test="lab-entries-reset"]').trigger('click')
-    await flushPromises()
-    expect(api.resetLabRound).toHaveBeenCalledWith('team', 'stub', 42, 'ONE')
-
-    expect(spy).not.toHaveBeenCalled()
-  })
-
-  it('renders decorative keycaps on drawer round action buttons', async () => {
+  it('renders decorative keycaps on the round action buttons', async () => {
     await mountPage()
     const resetBtn = tool('lab-reset')
     const forgetBtn = tool('lab-forget-mine')
 
+    expect(tool('lab-roll').find('kbd').text()).toBe('R')
+    expect(tool('lab-switch-player').find('kbd').text()).toBe('W')
     expect(resetBtn.find('kbd').text()).toBe('X')
     expect(forgetBtn.find('kbd').text()).toBe('Z')
     expect(resetBtn.find('[aria-hidden="true"]').exists()).toBe(true)
     expect(forgetBtn.find('[aria-hidden="true"]').exists()).toBe(true)
   })
 
-  it('requests drawer close on successful drawer actions, but not on failure or list actions', async () => {
-    const spy = vi.spyOn(drawerControl, 'requestDrawerClose')
-    await mountPage()
-
-    // Successful drawer refresh
-    await tool('lab-refresh').trigger('click')
-    await flushPromises()
-    expect(spy).toHaveBeenCalledTimes(1)
-
-    // Successful drawer reset
-    await tool('lab-reset').trigger('click')
-    await flushPromises()
-    expect(spy).toHaveBeenCalledTimes(2)
-
-    // Successful drawer forgetMine
-    await tool('lab-forget-mine').trigger('click')
-    await flushPromises()
-    expect(spy).toHaveBeenCalledTimes(3)
-
-    // Failed drawer action does not close drawer
-    vi.spyOn(api, 'resetLabRound').mockRejectedValueOnce(new ApiError(500, 'error'))
-    await tool('lab-reset').trigger('click')
-    await flushPromises()
-    expect(spy).toHaveBeenCalledTimes(3)
-  })
-
   it('executes shortcuts Z and X when not in an editable target and not busy', async () => {
-    const spy = vi.spyOn(drawerControl, 'requestDrawerClose')
     await mountPage()
 
     const eventZ = new KeyboardEvent('keydown', {
@@ -942,7 +737,6 @@ describe('lab page', () => {
     await flushPromises()
     expect(api.forgetMyLabEntry).toHaveBeenCalledWith('team', 'stub', 42, 'ONE')
     expect(eventZ.defaultPrevented).toBe(true)
-    expect(spy).toHaveBeenCalledTimes(1)
 
     const eventX = new KeyboardEvent('keydown', {
       key: 'x',
@@ -953,7 +747,6 @@ describe('lab page', () => {
     await flushPromises()
     expect(api.resetLabRound).toHaveBeenCalledWith('team', 'stub', 42, 'ONE')
     expect(eventX.defaultPrevented).toBe(true)
-    expect(spy).toHaveBeenCalledTimes(2)
   })
 
   it('ignores shortcuts in input fields or when busy', async () => {
@@ -1283,5 +1076,166 @@ describe('lab page', () => {
     await flushPromises()
 
     expect(w.getComponent(GameHeader).props('play')).toBeNull()
+  })
+
+  describe('ramp switch', () => {
+    const unplayed = { ...round, revealed: false, payload: null }
+    const played = {
+      userId: 'auth-me',
+      username: 'Auth Me',
+      avatar: { shortName: 'AM', bgColorHex: '#123456' },
+      guess: { value: 150 },
+      outcome: null,
+      at: '2026-08-08T12:00:00Z',
+      points: 0,
+    }
+
+    it('stands no ramp without ?ramp=1', async () => {
+      vi.spyOn(api, 'openLabRound').mockResolvedValue(unplayed as never)
+
+      const w = await mountPage()
+
+      expect(w.getComponent(RoundRamp).props('scene')).toBeNull()
+      expect(w.find('[data-test="ramp"]').exists()).toBe(false)
+    })
+
+    it('stands the ramp in front of an unplayed round with ?ramp=1', async () => {
+      setQuery({ seed: '42', ramp: '1' })
+      vi.spyOn(api, 'openLabRound').mockResolvedValue(unplayed as never)
+
+      const w = await mountPage()
+
+      expect(w.getComponent(RoundRamp).props('scene')).toEqual({
+        game: 'Stub',
+        roundNumber: labRoundNumber(42),
+        phaseTwo: false,
+        points: null,
+      })
+      expect(w.find('[data-test="ramp"]').exists()).toBe(true)
+    })
+
+    it('names the points on a phase-two round', async () => {
+      setQuery({ seed: '42', ramp: '1', phase: 'TWO' })
+      vi.spyOn(api, 'openLabRound').mockResolvedValue({
+        ...unplayed,
+        phase: 'TWO',
+        awardRule: 'CLOSEST_ONLY',
+        awardPoints: 12,
+      } as never)
+
+      const w = await mountPage()
+
+      expect(w.getComponent(RoundRamp).props('scene')).toMatchObject({
+        phaseTwo: true,
+        points: 12,
+      })
+    })
+
+    it('stands no ramp in front of a round the tester already played', async () => {
+      setQuery({ seed: '42', ramp: '1' })
+      vi.spyOn(api, 'openLabRound').mockResolvedValue({
+        ...round,
+        me: played,
+      } as never)
+
+      const w = await mountPage()
+
+      expect(w.getComponent(RoundRamp).props('scene')).toBeNull()
+      expect(w.find('[data-test="ramp"]').exists()).toBe(false)
+    })
+
+    it('stands the ramp again once a reset clears the tester s entry', async () => {
+      setQuery({ seed: '42', ramp: '1' })
+      vi.spyOn(api, 'openLabRound').mockResolvedValue({
+        ...round,
+        me: played,
+      } as never)
+      vi.spyOn(api, 'resetLabRound').mockResolvedValue(unplayed as never)
+
+      const w = await mountPage()
+      expect(w.find('[data-test="ramp"]').exists()).toBe(false)
+
+      await tool('lab-reset').trigger('click')
+      await flushPromises()
+
+      expect(w.getComponent(RoundRamp).props('scene')).not.toBeNull()
+      expect(w.find('[data-test="ramp"]').exists()).toBe(true)
+    })
+
+    it('keeps the game mounted through a reset while the switch is off', async () => {
+      vi.spyOn(api, 'openLabRound').mockResolvedValue({ ...round, me: played } as never)
+      vi.spyOn(api, 'resetLabRound').mockResolvedValue(unplayed as never)
+
+      const w = await mountPage()
+      const before = w.getComponent(StubGame).element
+
+      await tool('lab-reset').trigger('click')
+      await flushPromises()
+
+      expect(w.getComponent(StubGame).element).toBe(before)
+    })
+
+    it('stands the ramp again after a tap took it away and a reset resealed the round', async () => {
+      setQuery({ seed: '42', ramp: '1' })
+      vi.spyOn(api, 'openLabRound').mockResolvedValue(unplayed as never)
+      vi.spyOn(api, 'revealLabRound').mockResolvedValue({ ...round, revealed: true } as never)
+      vi.spyOn(api, 'resetLabRound').mockResolvedValue(unplayed as never)
+
+      const w = await mountPage()
+      await revealFromGame(w)
+      await tool('lab-reset').trigger('click')
+      await flushPromises()
+
+      expect(w.find('[data-test="ramp"]').exists()).toBe(true)
+    })
+
+    it('stands the ramp again after a roll, and after the switch', async () => {
+      vi.spyOn(api, 'openLabRound').mockResolvedValue(unplayed as never)
+      setQuery({ seed: '42', ramp: '1' })
+
+      const w = await mountPage()
+      const saved = Object.getOwnPropertyDescriptor(Element.prototype, 'animate')
+      Object.defineProperty(Element.prototype, 'animate', {
+        value: undefined,
+        configurable: true,
+        writable: true,
+      })
+      try {
+        await w.get('[data-test="ramp-poster"]').trigger('click')
+        await flushPromises()
+        expect(w.find('[data-test="ramp"]').exists()).toBe(false)
+
+        setQuery({ seed: '43', ramp: '1' })
+        vi.spyOn(api, 'openLabRound').mockResolvedValue({ ...unplayed, seed: 43 } as never)
+        await flushPromises()
+        expect(w.find('[data-test="ramp"]').exists()).toBe(true)
+
+        // Off and on again: the switch alone stands the ramp again on an unplayed round.
+        await w.get('[data-test="ramp-poster"]').trigger('click')
+        await flushPromises()
+        expect(w.find('[data-test="ramp"]').exists()).toBe(false)
+
+        setQuery({ seed: '43' })
+        await flushPromises()
+        setQuery({ seed: '43', ramp: '1' })
+        await flushPromises()
+        expect(w.find('[data-test="ramp"]').exists()).toBe(true)
+      } finally {
+        if (saved) Object.defineProperty(Element.prototype, 'animate', saved)
+        else delete (Element.prototype as { animate?: unknown }).animate
+      }
+    })
+
+    it('writes ramp=1 into the route, and removes it again', async () => {
+      await mountPage()
+
+      await tool('lab-ramp').setValue(true)
+      expect(replace).toHaveBeenLastCalledWith({ query: { seed: '42', ramp: '1' } })
+
+      setQuery({ seed: '42', ramp: '1' })
+      await flushPromises()
+      await tool('lab-ramp').setValue(false)
+      expect(replace).toHaveBeenLastCalledWith({ query: { seed: '42' } })
+    })
   })
 })

@@ -15,11 +15,16 @@
  * order is patched in place, keyed by `userId`, and the rearrangement below measures its own
  * geometry each time. Remounting for that would replay the whole fly-in, hence `useRoster.refresh`.
  */
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { createSwarm, defaultTuning, MAX_TILT_DEG, type Swarm, type Vec } from './swarm'
 import { planReorder, reorderTuning } from './reorder'
-import Avatar from '@/ui/Avatar.vue'
+import { bandLabel, bandOf, FLARE_MS } from './streak'
+import MemberColumn from './MemberColumn.vue'
+import MemberPop from './MemberPop.vue'
+import { inView, popSpot } from './popPlacement'
 import { inBackground, prefersReducedMotion } from '@/ui/motion'
+import { playTriangle } from '@/ui/triangleSound'
+import { VERDICT_MS } from '@/games/revealChoreography'
 import type { RosterMemberResponse } from '@/api/types'
 
 const MAX_TILT_RAD = (MAX_TILT_DEG * Math.PI) / 180
@@ -52,6 +57,8 @@ const props = defineProps<{
 const row = ref<HTMLElement | null>(null)
 const settled = ref(false)
 const rearranging = ref(false)
+/** A streak icon is stretching past the track's top padding, which the scroll container would cut. */
+const flaring = ref(false)
 /** Who is currently travelling, and who is doing the overtaking — the row's stacking order. */
 const lifted = ref<ReadonlySet<string>>(new Set())
 const riserId = ref<string | null>(null)
@@ -64,6 +71,7 @@ let swarm: Swarm | null = null
 let onSettled: () => void = () => {}
 let entering = false
 let heldScrollLeft = 0
+let flareTimer: ReturnType<typeof setTimeout> | undefined
 let raf = 0
 let lastFrame = 0
 
@@ -72,7 +80,13 @@ let lastFrame = 0
 // travels with them: visually it is carried by a colour and a pulse, neither of which a screen
 // reader passes on.
 function ariaLabel(m: RosterMemberResponse): string {
-  return `${m.fullName}, ${m.points.stable} Punkte${liveSuffix(m)}`
+  return `${m.fullName}, ${m.points.stable} Punkte${liveSuffix(m)}${streakSuffix(m)}`
+}
+
+/** Names the icon, not the number — what a sighted reader sees. */
+function streakSuffix(m: RosterMemberResponse): string {
+  const band = bandOf(streakOf(m))
+  return band ? `, Streak: ${bandLabel(band)}` : ''
 }
 
 function liveSuffix(m: RosterMemberResponse): string {
@@ -82,34 +96,6 @@ function liveSuffix(m: RosterMemberResponse): string {
   return live.provisional
     ? `, diese Runde vorläufig +${live.points}`
     : `, diese Runde +${live.points}`
-}
-
-/** Empty for a member who has not played: the chip stays in the flow, holding the row's height. */
-function liveLabel(m: RosterMemberResponse): string {
-  const live = m.points.live
-  if (live === undefined) return ''
-  // A nought beside the stable badge's nought read as one two-digit number; the skull says „played,
-  // came away empty“ without competing with a number. The screen-reader wording lives in
-  // `liveSuffix`, so the emoji never has to carry it.
-  return live.points > 0 ? `+${live.points}` : '💀'
-}
-
-/**
- * Whether the number can still move is the server's answer (`provisional`), not a re-derivation from
- * the award rule here.
- *
- * One colour per meaning, so the state is never carried by punctuation: yellow is the standing total,
- * dark is „this round is done“, rose and pulsing is „still up for grabs“. A settled chip in the
- * badge's own yellow was the obvious reading of „same colour as stable“ and the wrong one — stacked
- * under one avatar, `5` above `+6` reads as one two-line number, with a 12px plus sign as the only
- * thing telling them apart.
- */
-function liveChipClass(m: RosterMemberResponse): string {
-  const live = m.points.live
-  if (live === undefined) return 'invisible'
-  return live.provisional
-    ? 'animate-pulse bg-live text-on-live ring-yellow-400 motion-reduce:animate-none'
-    : 'bg-inverse-surface text-inverse-on-surface ring-surface'
 }
 
 function paint(): void {
@@ -188,17 +174,36 @@ function finish(): void {
 function entered(): void {
   entering = false
   // Only now may the row go `overflow-x: auto` — it computes `overflow-y` to `auto` too, which
-  // would cut flying circles off at the ~72px band. Mid-flight the row must not clip on either
+  // would cut flying circles off at the ~86px band. Mid-flight the row must not clip on either
   // axis at all: the circles travel far outside it, across the whole viewport. Horizontal
   // containment during the flight lives on the app root instead (see App.vue).
   settled.value = true
   void nextTick(scrollToLeader)
 }
 
+/**
+ * Rearrangement and flare both need the row unclipped. The first to start reads the reader's
+ * offset; the last to end hands it back.
+ */
+function holdScroll(): void {
+  if (!rearranging.value && !flaring.value) heldScrollLeft = row.value?.scrollLeft ?? 0
+  trackShift.value = -heldScrollLeft
+}
+
 function rearranged(): void {
   lifted.value = new Set()
   riserId.value = null
   rearranging.value = false
+  handBack()
+}
+
+function flared(): void {
+  flaring.value = false
+  handBack()
+}
+
+function handBack(): void {
+  if (rearranging.value || flaring.value) return
   trackShift.value = 0
   // The row becomes a scroll container again only on the next render, and it comes back at zero.
   void nextTick(() => {
@@ -246,8 +251,7 @@ function rearrange(before: Map<string, Vec>): void {
   painted = plan.entries.map((e) => els.get(e.id)!)
   // Reading it after the row has stopped clipping would read zero, and the reader would be thrown
   // back to the leader for the length of the movement.
-  if (!rearranging.value) heldScrollLeft = host.scrollLeft
-  trackShift.value = -heldScrollLeft
+  holdScroll()
   lifted.value = plan.moving
   riserId.value = plan.riserId
   rearranging.value = true
@@ -278,6 +282,117 @@ watch(
     void nextTick(() => rearrange(before))
   },
 )
+
+/**
+ * The streak each badge shows. A rise lands with the verdict but is held `VERDICT_MS` longer, so the
+ * badge flares — and my own rings — once the verdict has rung out, with the other rows landing:
+ *
+ *   refresh (verdict) ──── VERDICT_MS ──── shown = new  → StreakMark flares, triangle if me
+ *
+ * A refresh inside the hold only updates the value; the deadline stays. Anything else — a fall, a
+ * rise short of a badge, a new member, reduced motion, a background tab, also one the tab went to
+ * during the hold — shows at once, silently.
+ */
+const shownStreaks = ref<Record<string, number>>(
+  Object.fromEntries(props.members.map((m) => [m.userId, m.streak])),
+)
+const heldStreaks = new Map<string, { timer: ReturnType<typeof setTimeout>; streak: number }>()
+
+function streakOf(m: RosterMemberResponse): number {
+  return shownStreaks.value[m.userId] ?? m.streak
+}
+
+watch(
+  () => props.members,
+  (members, old) => {
+    const animated = !prefersReducedMotion() && !inBackground()
+    const present = new Set(members.map((m) => m.userId))
+    // Whoever left takes their badge and its pending flare along; a return mounts afresh.
+    for (const id of Object.keys(shownStreaks.value)) {
+      if (present.has(id)) continue
+      clearTimeout(heldStreaks.get(id)?.timer)
+      heldStreaks.delete(id)
+      Reflect.deleteProperty(shownStreaks.value, id)
+    }
+
+    for (const m of members) {
+      const id = m.userId
+      const shown = shownStreaks.value[id]
+      const held = heldStreaks.get(id)
+      if (shown === undefined || m.streak <= shown || !bandOf(m.streak) || !animated) {
+        clearTimeout(held?.timer)
+        heldStreaks.delete(id)
+        shownStreaks.value[id] = m.streak
+        continue
+      }
+
+      // A second refresh inside the hold: the newest value lands, once, on the first deadline.
+      if (held) {
+        held.streak = m.streak
+        continue
+      }
+
+      const timer = setTimeout(() => {
+        const streak = heldStreaks.get(id)?.streak ?? m.streak
+        heldStreaks.delete(id)
+        shownStreaks.value[id] = streak
+        // StreakMark asks the same at its flare; the triangle and the unclipped row keep in step.
+        if (prefersReducedMotion() || inBackground()) return
+        if (id === props.meId) playTriangle()
+        holdScroll()
+        flaring.value = true
+        clearTimeout(flareTimer)
+        flareTimer = setTimeout(flared, FLARE_MS)
+      }, VERDICT_MS)
+      heldStreaks.set(id, { timer, streak: m.streak })
+    }
+
+    const mine = (list: RosterMemberResponse[]) => list.find((m) => m.userId === props.meId)
+    const before = mine(old)
+    const now = mine(members)
+    if (animated && before && now && standingMoved(before, now)) popIfAway(before)
+  },
+)
+
+/** Points or a grown streak: what a glance at my column would have caught. */
+function standingMoved(before: RosterMemberResponse, now: RosterMemberResponse): boolean {
+  const live = (m: RosterMemberResponse) => JSON.stringify(m.points.live ?? null)
+  return (
+    before.points.stable !== now.points.stable ||
+    live(before) !== live(now) ||
+    (now.streak > before.streak && bandOf(now.streak) !== null)
+  )
+}
+
+/**
+ * My column, shown where I look when my standing moves and the roster is scrolled away — else the
+ * points change unseen and the triangle rings with nothing to see. Measured in the `pre` watcher,
+ * on the row as it stood.
+ */
+const pop = ref<{ key: number; before: RosterMemberResponse; x: number; y: number } | null>(null)
+let pops = 0
+/** The live member, so the pop follows a refresh while it is up; gone with them, gone too. */
+const popAfter = computed(() =>
+  pop.value ? props.members.find((m) => m.userId === pop.value!.before.userId) : undefined,
+)
+
+function popIfAway(before: RosterMemberResponse): void {
+  const host = row.value
+  const circle = itemsById().get(before.userId)?.querySelector('[data-swarm-circle]')
+  if (!host || !circle) return
+  const viewport = {
+    width: document.documentElement.clientWidth,
+    height: document.documentElement.clientHeight,
+  }
+  const rowBox = host.getBoundingClientRect()
+  if (inView(circle.getBoundingClientRect(), rowBox, viewport)) return
+  pop.value = { key: ++pops, before, ...popSpot(rowBox, viewport) }
+}
+
+onBeforeUnmount(() => {
+  for (const { timer } of heldStreaks.values()) clearTimeout(timer)
+  clearTimeout(flareTimer)
+})
 
 onMounted(() => {
   const host = row.value
@@ -329,42 +444,39 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
     ref="row"
     data-test="row"
     class="flex w-full cursor-default select-none"
-    :class="settled && !rearranging ? 'overflow-x-auto' : 'overflow-visible'"
+    :class="settled && !rearranging && !flaring ? 'overflow-x-auto' : 'overflow-visible'"
     style="visibility: hidden"
   >
     <div
       data-test="track"
-      class="flex shrink-0 -space-x-2 p-0.5"
-      :style="{ transform: rearranging ? `translateX(${trackShift}px)` : '' }"
+      class="flex shrink-0 -space-x-2 p-0.5 pt-4"
+      :style="{ transform: rearranging || flaring ? `translateX(${trackShift}px)` : '' }"
     >
-      <div
+      <MemberColumn
         v-for="(m, index) in members"
         :key="m.userId"
         data-swarm-item
         :data-member-id="m.userId"
         role="img"
-        class="flex w-12 shrink-0 flex-col will-change-transform"
+        class="will-change-transform"
         :style="{ zIndex: zIndexOf(m.userId, index) }"
         :aria-label="ariaLabel(m)"
         :title="m.fullName"
-      >
-        <Avatar :short-name="m.shortName" :bg-color-hex="m.bgColorHex" data-swarm-circle />
-        <div
-          class="-mt-1.5 h-4 w-6 place-self-center overflow-hidden rounded-lg bg-yellow-400 text-center text-xs whitespace-nowrap text-neutral-950 ring-1 ring-surface"
-        >
-          {{ m.points.stable }}
-        </div>
-        <!-- Always in the flow, only ever hidden: a chip that comes and goes takes the row's height
-             with it, and the section around it centres what is left — which is the vertical jump the
-             ranking made the moment the first live points landed. `h-4` is what `text-xs` gives the
-             chip anyway, written down so an empty one keeps it. -->
-        <span
-          data-test="live-points"
-          class="z-20 -mt-1.5 h-4 self-end rounded-lg px-1 text-xs whitespace-nowrap ring-1"
-          :class="liveChipClass(m)"
-          >{{ liveLabel(m) }}</span
-        >
-      </div>
+        :member="m"
+        :streak="streakOf(m)"
+      />
     </div>
+    <Teleport to="body">
+      <MemberPop
+        v-if="pop && popAfter"
+        :key="pop.key"
+        :before="pop.before"
+        :after="popAfter"
+        :streak="streakOf(popAfter)"
+        :x="pop.x"
+        :y="pop.y"
+        @done="pop = null"
+      />
+    </Teleport>
   </div>
 </template>

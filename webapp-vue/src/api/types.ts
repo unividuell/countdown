@@ -42,6 +42,8 @@ export interface MemberProfileResponse {
 }
 
 export interface EditionResponse {
+  /** Stable across edits — the seed for presentational picks such as the closing poster. */
+  id: string
   label: string | null
   targetAt: string
   targetTimezone: string
@@ -100,6 +102,8 @@ export interface RosterMemberResponse {
   fullName: string
   bgColorHex: string
   points: RosterPoints
+  /** Consecutive played rounds; the badge shows from 3. */
+  streak: number
 }
 export interface InviteResponse {
   url: string
@@ -303,4 +307,14 @@ export interface RoundResponse {
   roundGameId: string | null
   /** The assets this viewer may open right now, by name. A missing name is one that stays closed. */
   assetKeys: Record<string, AssetKey>
+}
+
+/** How often a community wants a game. A game without a stored weight is `NORMAL`. */
+export type GameWeight = 'OFF' | 'RARE' | 'NORMAL' | 'OFTEN'
+
+/** One game as the community settings list it. */
+export interface GameEntry {
+  id: string
+  displayName: string
+  weight: GameWeight
 }

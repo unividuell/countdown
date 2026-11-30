@@ -29,13 +29,17 @@ import org.unividuell.countdown.core.game.GameRandom
 import org.unividuell.countdown.core.game.InvalidGuessException
 import org.unividuell.countdown.core.game.Phase
 import org.unividuell.countdown.core.game.RoundContext
+import org.unividuell.countdown.core.game.awardFor
 import org.unividuell.countdown.core.game.internal.FindPatternScene
 import org.unividuell.countdown.core.gamelab.internal.AlreadyGuessedException
 import org.unividuell.countdown.core.gamelab.internal.LabAssetNotFoundException
 import org.unividuell.countdown.core.gamelab.internal.LabAccessDeniedException
 import org.unividuell.countdown.core.gamelab.internal.LabNotRevealedException
 import org.unividuell.countdown.core.gamelab.internal.LabService
+import org.unividuell.countdown.core.gamelab.internal.LAB_ROUND_NUMBER
 import org.unividuell.countdown.core.gamelab.internal.labDifficulty
+import org.unividuell.countdown.core.gamelab.internal.labPhaseTwoStart
+import org.unividuell.countdown.core.gamelab.internal.labStake
 import org.unividuell.countdown.core.gamelab.internal.UnknownLabGameException
 import org.unividuell.countdown.core.iam.Avatar
 import org.unividuell.countdown.core.iam.User
@@ -129,6 +133,10 @@ class LabServiceTest(
         "echo-locate" -> mapper.readTree("""{"pins":[{"x":1.5,"y":1.5}],"rings":[]}""")
         // Seed 42 → labDifficulty 0.9 → an 8×8 board.
         "turn-pipes" -> mapper.readTree("""{"rotations":[${List(64) { 0 }.joinToString(",")}]}""")
+        // Its guess counts the stored drops: the loop below takes one first.
+        "mix-color" -> mapper.readTree("""{"drops":1}""")
+        // Start left, start right, start left: two floors, then a miss — valid at every target.
+        "stack-floor" -> mapper.readTree("""{"clicks":[0,0,0]}""")
         else -> error("no lab test guess for game '$gameId' — add one when the game is added")
     }
 
@@ -531,6 +539,14 @@ class LabServiceTest(
                 slug = community.slug, gameId = gameId, seed = 42, phase = Phase.ONE,
                 userId = mine.other, isSuperAdmin = false,
             )
+            // A game that judges from its steps needs one on record first.
+            if (gameId == "mix-color") {
+                service.skip(
+                    slug = community.slug, gameId = gameId, seed = 42, phase = Phase.ONE,
+                    userId = mine.other, isSuperAdmin = false, fromStage = 0,
+                    input = mapper.readTree("""{"base":"c"}"""),
+                )
+            }
             service.guess(
                 slug = community.slug, gameId = gameId, seed = 42, phase = Phase.ONE,
                 userId = mine.other, isSuperAdmin = false, guess = aValidGuessFor(gameId),
@@ -613,10 +629,34 @@ class LabServiceTest(
         one.awardRule shouldBe AwardRule.ALL_QUALIFYING
         one.awardPoints shouldBe 1
         two.awardRule shouldBe AwardRule.CLOSEST_ONLY
-        // The one number the lab invents (via the synthetic LAB_ROUND_NUMBER) rather than reads off a
-        // real grid — worth pinning on its own.
-        two.awardPoints shouldBe 2
+        // The one number the lab invents (via the synthetic threshold) rather than reads off a real
+        // grid — worth pinning on its own. Seed 42: 42 mod 3 = 0 → 2 + 42 mod 8.
+        two.awardPoints shouldBe 4
         two.tookOverRound shouldBe true
+    }
+
+    @Test
+    fun `the phase-two stake rolls through every digit count`() {
+        labStake(0) shouldBe 2
+        labStake(1) shouldBe 11
+        labStake(2) shouldBe 102
+        labStake(-1) shouldBe 999
+        (-3000..3000).map(::labStake).all { it in 2..999 } shouldBe true
+    }
+
+    @Test
+    fun `a lab round in phase two pays the stake its seed rolls`() {
+        val (community, mine) = aCommunityWithTwoMembers()
+
+        val stakes = (0..2).map { seed ->
+            service.open(
+                slug = community.slug, gameId = "guess-hue", seed = seed, phase = Phase.TWO,
+                userId = mine.me, isSuperAdmin = false,
+            ).awardPoints
+        }
+
+        stakes shouldBe listOf(2, 11, 102)
+        awardFor(roundNumber = LAB_ROUND_NUMBER, phaseTwoStartRound = labPhaseTwoStart(2)).points shouldBe 102
     }
 
     @Test

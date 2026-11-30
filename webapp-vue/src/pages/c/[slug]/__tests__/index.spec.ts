@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { computed, defineComponent, ref } from 'vue'
+import type { VNode } from 'vue'
 import * as api from '@/api/communities'
 import type { RoundAssets } from '@/api/assets'
 import * as client from '@/api/client'
@@ -20,7 +21,7 @@ import RoundFallback from '@/communities/fallbacks/RoundFallback.vue'
 import RoundHistory from '@/rounds/RoundHistory.vue'
 import type { RoundReview } from '@/rounds/review'
 import { _resetCountdownState } from '@/communities/useCountdown'
-import { SPOILER_HOLD_MS } from '@/members/useRoster'
+import { SPOILER_HOLD_MS, announceResults } from '@/ui/resultsLanding'
 import { useRound } from '@/rounds/useRound'
 import type { RoundStage } from '@/rounds/useRound'
 
@@ -140,15 +141,16 @@ describe('community home', () => {
         shortName: 'AMY',
         fullName: 'amy',
         bgColorHex: '#8e44ad',
+        streak: 0,
         points: { stable: 3, live: { points: 5, provisional: true } },
       },
     ])
     const w = mountPage()
     const section = w.get('section')
-    expect(section.classes()).toContain('min-h-[72px]')
+    expect(section.classes()).toContain('min-h-[86px]')
     expect(w.get('[data-test="roster-placeholder"]').classes().join(' ')).not.toContain('min-h')
     await flushPromises()
-    expect(w.get('section').classes()).toContain('min-h-[72px]')
+    expect(w.get('section').classes()).toContain('min-h-[86px]')
     expect(w.get('[data-test="row"]').classes().join(' ')).not.toContain('min-h')
   })
 
@@ -176,6 +178,7 @@ describe('community home', () => {
         shortName: 'AMY',
         fullName: 'amy',
         bgColorHex: '#8e44ad',
+        streak: 0,
         points: { stable: 3 },
       },
     ])
@@ -193,6 +196,7 @@ describe('community home', () => {
         shortName: 'AMY',
         fullName: 'amy',
         bgColorHex: '#8e44ad',
+        streak: 0,
         points: { stable: 3 },
       },
     ])
@@ -238,7 +242,26 @@ describe('community home', () => {
     vi.spyOn(api, 'getRoster').mockResolvedValue([])
     const w = mountPage()
     expect(w.findComponent(RoundCard).exists()).toBe(true)
-    expect(w.findComponent(RoundFallback).exists()).toBe(false)
+  })
+
+  // Round card, then the countdown, then the history.
+  it('hangs the countdown alone under the round card', () => {
+    vi.mocked(useRound).mockReturnValue(
+      mockUseRound({ stage: 'playing', round: aRoundResponse({ previousRoundNumber: 13 }) }),
+    )
+    vi.spyOn(api, 'getRoster').mockResolvedValue([])
+    const w = mountPage()
+
+    expect(w.getComponent(RoundFallback).props('countdownOnly')).toBe(true)
+
+    // Sibling order on the page; the fallback renders nothing until the countdown lands.
+    const order = (w.vm.$.subTree.children as VNode[])
+      .map((n) => {
+        const t = n.type as { name?: string; __name?: string }
+        return t.name ?? t.__name
+      })
+      .filter((name) => name !== undefined)
+    expect(order).toEqual(['RoundCard', 'RoundFallback', 'RoundHistory'])
   })
 
   // A game this build has no renderer for, so the card mounts without a real game under it: only
@@ -280,6 +303,7 @@ describe('community home', () => {
     vi.spyOn(api, 'getRoster').mockResolvedValue([])
     const w = mountPage()
     expect(w.findComponent(RoundFallback).exists()).toBe(true)
+    expect(w.findComponent(RoundFallback).props('countdownOnly')).toBe(false)
     expect(w.findComponent(RoundCard).exists()).toBe(false)
   })
 
@@ -342,8 +366,20 @@ describe('community home', () => {
   it('takes the new points and the new order once the game has shown them', async () => {
     vi.useFakeTimers()
     vi.mocked(useRound).mockReturnValue(mockUseRound({ stage: 'playing' }))
-    const amy = { userId: 'u1', shortName: 'AMY', fullName: 'amy', bgColorHex: '#8e44ad' }
-    const fry = { userId: 'u2', shortName: 'FRY', fullName: 'fry', bgColorHex: '#bf40b3' }
+    const amy = {
+      userId: 'u1',
+      shortName: 'AMY',
+      fullName: 'amy',
+      bgColorHex: '#8e44ad',
+      streak: 0,
+    }
+    const fry = {
+      userId: 'u2',
+      shortName: 'FRY',
+      fullName: 'fry',
+      bgColorHex: '#bf40b3',
+      streak: 0,
+    }
     const getRoster = vi.spyOn(api, 'getRoster')
     // Reset, not a queue of `Once`s: spies are installed per test and never restored here, so both
     // the call counter *and* unconsumed queue entries carry over from this file's earlier tests.
@@ -364,16 +400,15 @@ describe('community home', () => {
     ]
 
     await w.findComponent(RoundCard).vm.$emit('guessed')
-    await vi.advanceTimersByTimeAsync(SPOILER_HOLD_MS - 1)
+    await vi.advanceTimersByTimeAsync(0)
 
-    expect(getRoster).not.toHaveBeenCalled()
     expect(w.findAll('[data-swarm-item]').map((el) => el.attributes('aria-label'))).toEqual([
       'fry, 3 Punkte',
       'amy, 0 Punkte',
     ])
 
-    await vi.advanceTimersByTimeAsync(1)
-    // The hold expiring only asks; the answer lands a microtask after that tick.
+    // The reveal's results land: the answer, asked at once, shows now.
+    announceResults()
     await vi.advanceTimersByTimeAsync(0)
 
     expect(getRoster).toHaveBeenCalledTimes(1)
@@ -394,6 +429,7 @@ describe('community home', () => {
         shortName: 'AMY',
         fullName: 'amy',
         bgColorHex: '#8e44ad',
+        streak: 0,
         points: { stable: 0 },
       },
     ])
@@ -418,7 +454,13 @@ describe('community home', () => {
     const round = aRoundResponse({ game: unrendered })
     vi.mocked(useRound).mockReturnValue(mockUseRound({ stage: 'playing', round }))
     vi.spyOn(rounds, 'castVote').mockResolvedValue(round)
-    const amy = { userId: 'u1', shortName: 'AMY', fullName: 'amy', bgColorHex: '#8e44ad' }
+    const amy = {
+      userId: 'u1',
+      shortName: 'AMY',
+      fullName: 'amy',
+      bgColorHex: '#8e44ad',
+      streak: 0,
+    }
     const getRoster = vi.spyOn(api, 'getRoster')
     getRoster.mockReset()
     getRoster.mockResolvedValue([
