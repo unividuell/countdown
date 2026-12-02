@@ -4,7 +4,9 @@ import { reactive, ref } from 'vue'
 import type { Ref } from 'vue'
 import SpotObjectBoard from '../SpotObjectBoard.vue'
 import { useStreetView } from '../useStreetView'
-import type { StreetViewState } from '../useStreetView'
+import type { StreetViewDeps, StreetViewState } from '../useStreetView'
+import { saveDraft } from '../draft'
+import type { SpotDraft } from '../draft'
 
 // happy-dom has no Google Maps: everything Google lives in `useStreetView`, so the board's own
 // spec only ever sees the composable's public shape, never the API it wraps.
@@ -20,6 +22,7 @@ function mockStreetView(overrides: Partial<StreetViewState> = {}): {
   noCoverage: Ref<boolean>
   heading: Ref<number | null>
   currentTip: ReturnType<typeof vi.fn>
+  currentDraft: ReturnType<typeof vi.fn>
   toWorldMap: ReturnType<typeof vi.fn>
   toPanorama: ReturnType<typeof vi.fn>
   openMiniMap: ReturnType<typeof vi.fn>
@@ -33,6 +36,7 @@ function mockStreetView(overrides: Partial<StreetViewState> = {}): {
     noCoverage: ref(false),
     heading: ref<number | null>(null),
     currentTip: vi.fn().mockReturnValue(null),
+    currentDraft: vi.fn().mockReturnValue(null),
     toWorldMap: vi.fn(),
     toPanorama: vi.fn(),
     openMiniMap: vi.fn().mockResolvedValue(undefined),
@@ -42,8 +46,21 @@ function mockStreetView(overrides: Partial<StreetViewState> = {}): {
   return double
 }
 
-function mountBoard(disabled = false) {
-  return mount(SpotObjectBoard, { props: { disabled, trailColor: '#8e44ad' } })
+function mountBoard(disabled = false, draftKey: string | null = null) {
+  return mount(SpotObjectBoard, { props: { disabled, trailColor: '#8e44ad', draftKey } })
+}
+
+const KEY = 'spot-object:draft:u1:1:0badc0de'
+
+const DRAFT: SpotDraft = {
+  view: { panoId: 'pano-42', heading: 212, pitch: -3, zoom: 2 },
+  inside: true,
+  mapZoom: 16,
+}
+
+/** What the board handed the composable: how it is told to resume, and where it hears a move. */
+function streetViewDeps(): StreetViewDeps {
+  return vi.mocked(useStreetView).mock.lastCall![0]
 }
 
 describe('SpotObjectBoard', () => {
@@ -304,5 +321,90 @@ describe('SpotObjectBoard', () => {
 
     expect(w.find('[data-test="spot-mini-open"]').exists()).toBe(false)
     expect(w.find('[data-test="spot-street-view"]').exists()).toBe(false)
+  })
+
+  describe('draft', () => {
+    beforeEach(() => localStorage.clear())
+    afterEach(() => vi.useRealTimers())
+
+    it('resumes from the draft under its key', () => {
+      saveDraft(localStorage, KEY, DRAFT)
+      mountBoard(false, KEY)
+
+      expect(streetViewDeps().resume!()).toEqual(DRAFT)
+    })
+
+    it('resumes nothing without a key', () => {
+      saveDraft(localStorage, KEY, DRAFT)
+      mountBoard()
+
+      expect(streetViewDeps().resume!()).toBeNull()
+    })
+
+    it('writes once per stretch of moves, not per frame', () => {
+      vi.useFakeTimers()
+      const double = mockStreetView({ visible: true, panoId: 'pano-42' })
+      double.currentDraft.mockReturnValue(DRAFT)
+      mountBoard(false, KEY)
+
+      for (let frame = 0; frame < 10; frame++) streetViewDeps().onMove!()
+      expect(localStorage.getItem(KEY)).toBeNull()
+
+      vi.advanceTimersByTime(300)
+      expect(double.currentDraft).toHaveBeenCalledOnce()
+      expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject(DRAFT)
+    })
+
+    it('writes the view before „Gefunden“ hands it on, for a detour through the login', async () => {
+      const double = mockStreetView({ visible: true, panoId: 'pano-42' })
+      double.currentTip.mockReturnValue(DRAFT.view)
+      double.currentDraft.mockReturnValue(DRAFT)
+      const w = mountBoard(false, KEY)
+
+      await w.get('[data-test="spot-guess-button"]').trigger('click')
+
+      expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject(DRAFT)
+      expect(w.emitted('guess')).toEqual([[DRAFT.view]])
+    })
+
+    it('writes what the throttle still holds when the page goes away', () => {
+      vi.useFakeTimers()
+      const double = mockStreetView({ visible: true, panoId: 'pano-42' })
+      double.currentDraft.mockReturnValue(DRAFT)
+      mountBoard(false, KEY)
+
+      streetViewDeps().onMove!()
+      window.dispatchEvent(new Event('pagehide'))
+
+      expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject(DRAFT)
+    })
+
+    it('writes nothing once unmounted — the game has dropped the draft by then', () => {
+      vi.useFakeTimers()
+      const double = mockStreetView({ visible: true, panoId: 'pano-42' })
+      double.currentDraft.mockReturnValue(DRAFT)
+      const w = mountBoard(false, KEY)
+
+      streetViewDeps().onMove!()
+      w.unmount()
+      vi.advanceTimersByTime(300)
+
+      expect(localStorage.getItem(KEY)).toBeNull()
+    })
+
+    /** Google's listeners outlive the board: a detached panorama still fires `pano_changed`. */
+    it('ignores moves Google reports after the board is gone', () => {
+      vi.useFakeTimers()
+      const double = mockStreetView({ visible: true, panoId: 'pano-42' })
+      double.currentDraft.mockReturnValue(DRAFT)
+      const w = mountBoard(false, KEY)
+
+      w.unmount()
+      streetViewDeps().onMove!()
+      window.dispatchEvent(new Event('pagehide'))
+      vi.advanceTimersByTime(300)
+
+      expect(localStorage.getItem(KEY)).toBeNull()
+    })
   })
 })

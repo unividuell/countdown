@@ -9,6 +9,7 @@ import SpotObjectReviewRules from '../SpotObjectReviewRules.vue'
 import SpotObjectRules from '../SpotObjectRules.vue'
 import type { GameProps } from '@/games/GameProps'
 import { gameEntry, gameProps } from '@/games/__tests__/gameFixtures'
+import { draftKey, saveDraft } from '../draft'
 
 // happy-dom has no Google Maps: SpotObjectBoard delegates everything Google to `useStreetView`,
 // so this spec only ever sees the composable's public shape, exactly like `SpotObjectBoard.spec.ts`.
@@ -26,6 +27,7 @@ function mockStreetView(over: Partial<{ ready: Ref<boolean>; error: Ref<string |
     noCoverage: ref(false),
     heading: ref<number | null>(null),
     currentTip: () => ({ panoId: 'pano-42', heading: 12, pitch: -3, zoom: 2 }),
+    currentDraft: () => null,
     toWorldMap: vi.fn(),
     toPanorama: vi.fn(),
     openMiniMap: vi.fn().mockResolvedValue(undefined),
@@ -145,6 +147,38 @@ describe('SpotObjectGame', () => {
     expect(wrapper.emitted('guess')).toEqual([
       [{ panoId: 'pano-42', heading: 12, pitch: -3, zoom: 2 }],
     ])
+  })
+
+  it('keys the board’s draft by player, phase and term', () => {
+    mockStreetView()
+
+    const w = mountGame({ entries: [{ ...MINE, guess: null }], mineUserId: 'mine' })
+
+    expect(w.getComponent(SpotObjectBoard).props('draftKey')).toBe(
+      draftKey({ userId: 'mine', term: PAYLOAD.term, timed: false }),
+    )
+  })
+
+  it('keeps no draft for a viewer without a player', () => {
+    mockStreetView()
+
+    const w = mountGame({ mineUserId: null })
+
+    expect(w.getComponent(SpotObjectBoard).props('draftKey')).toBeNull()
+  })
+
+  it('drops the draft once the tip is in', () => {
+    mockStreetView()
+    const key = draftKey({ userId: 'mine', term: PAYLOAD.term, timed: false })
+    saveDraft(localStorage, key, {
+      view: { panoId: 'pano-1', heading: 0, pitch: 0, zoom: 1 },
+      inside: true,
+      mapZoom: 17,
+    })
+
+    mountGame({ entries: [MINE], mineUserId: 'mine' })
+
+    expect(localStorage.getItem(key)).toBeNull()
   })
 
   it('says so for a payload it cannot read', () => {
