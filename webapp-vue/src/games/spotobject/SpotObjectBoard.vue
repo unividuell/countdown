@@ -10,13 +10,16 @@
  * that walks into a panorama included: it is the map's own click event now, on both maps, rather
  * than a control of ours floating over the map's centre.
  */
-import { computed, onMounted, ref, toRef, useTemplateRef, watch } from 'vue'
+import { useEventListener } from '@vueuse/core'
+import { computed, onBeforeUnmount, onMounted, ref, toRef, useTemplateRef, watch } from 'vue'
 import IconMap from '~icons/lucide/map'
 import IconMinimize from '~icons/lucide/minimize-2'
+import { deviceStorage } from '@/games/drafts'
 import type { SceneState } from '@/ui/sceneState'
 import SpotObjectCompass from './SpotObjectCompass.vue'
 import SpotObjectCrosshair from './SpotObjectCrosshair.vue'
 import SpotObjectMiniMap from './SpotObjectMiniMap.vue'
+import { loadDraft, saveDraft } from './draft'
 import type { SpotObjectTip } from './types'
 import { useStreetView } from './useStreetView'
 
@@ -26,13 +29,16 @@ const props = withDefaults(
     trailColor: string
     /** Sealed: the cover already shows its own failure and retry, so the board's own stays quiet. */
     sealed?: boolean
+    /** Where this search is kept on the device; `null` plays without a draft. */
+    draftKey?: string | null
   }>(),
-  { sealed: false },
+  { sealed: false, draftKey: null },
 )
 
 const emit = defineEmits<{ guess: [tip: SpotObjectTip]; 'scene-state': [state: SceneState] }>()
 
 const {
+  currentDraft,
   currentTip,
   error,
   heading,
@@ -44,7 +50,42 @@ const {
   ready,
   toPanorama,
   toWorldMap,
-} = useStreetView({ trailColor: toRef(props, 'trailColor'), locked: toRef(props, 'disabled') })
+} = useStreetView({
+  trailColor: toRef(props, 'trailColor'),
+  locked: toRef(props, 'disabled'),
+  resume: () => (props.draftKey === null ? null : loadDraft(storage, props.draftKey)),
+  onMove: saveSoon,
+})
+
+const storage = deviceStorage()
+
+/** A drag fires `pov_changed` per frame; one write per stretch of it is enough. */
+const SAVE_EVERY_MS = 300
+
+let pending: ReturnType<typeof setTimeout> | null = null
+
+/** Google's listeners outlive the board — a detached panorama still reports moves. */
+let alive = true
+
+function saveNow(): void {
+  if (pending !== null) clearTimeout(pending)
+  pending = null
+
+  const draft = currentDraft()
+  if (props.draftKey !== null && draft !== null) saveDraft(storage, props.draftKey, draft)
+}
+
+function saveSoon(): void {
+  if (alive) pending ??= setTimeout(saveNow, SAVE_EVERY_MS)
+}
+
+// A reload inside the throttle window still finds the last view. Unmounting only cancels: the board
+// leaves once the tip is in, and the game has dropped the draft by then.
+useEventListener(window, 'pagehide', saveNow)
+onBeforeUnmount(() => {
+  alive = false
+  if (pending !== null) clearTimeout(pending)
+})
 
 const sceneState = computed<SceneState>(() => {
   if (error.value !== null) return 'failed'
@@ -80,7 +121,11 @@ defineExpose({ retry })
 // Asked at the click, not read off state: the direction the player turned to is the tip.
 function submitGuess(): void {
   const tip: SpotObjectTip | null = currentTip()
-  if (tip) emit('guess', tip)
+  if (!tip) return
+
+  // Written before the tip leaves: a 401 detours through the login and lands back on this view.
+  saveNow()
+  emit('guess', tip)
 }
 </script>
 

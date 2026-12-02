@@ -16,6 +16,7 @@ import type { Ref } from 'vue'
 import { apiFetch } from '@/api/client'
 import { onMapPress } from './mapPress'
 import { panoAt } from './panoAt'
+import type { SpotDraft } from './draft'
 import type { SpotObjectTip } from './types'
 import { useWalkMap } from './useWalkMap'
 
@@ -89,6 +90,8 @@ export interface UseStreetView {
   heading: Ref<number | null>
   /** The tip for the view on screen right now, or `null` while no panorama is open. */
   currentTip: () => SpotObjectTip | null
+  /** Where the player stands, open panorama or not; `null` before the first panorama. */
+  currentDraft: () => SpotDraft | null
   toWorldMap: () => void
   /** Back into the panorama that is still loaded, exactly where it was left. */
   toPanorama: () => void
@@ -103,9 +106,18 @@ export interface StreetViewDeps {
   trailColor: Ref<string>
   /** The board is locked — a press must not walk into anything. */
   locked: Ref<boolean>
+  /** Where a reloaded search picks up. Asked once the map stands, not at setup. */
+  resume?: () => SpotDraft | null
+  /** The player walked, turned, zoomed or left the panorama: `currentDraft` has changed. */
+  onMove?: () => void
 }
 
-export function useStreetView({ trailColor, locked }: StreetViewDeps): UseStreetView {
+export function useStreetView({
+  trailColor,
+  locked,
+  resume,
+  onMove,
+}: StreetViewDeps): UseStreetView {
   const error = ref<string | null>(null)
   const ready = ref(false)
   const pano = reactive<StreetViewState>({ visible: false, panoId: null })
@@ -201,7 +213,16 @@ export function useStreetView({ trailColor, locked }: StreetViewDeps): UseStreet
       // click event needs none of the pointer arithmetic that ring did.
       onMapPress(map, (at) => void enterAt(at))
 
+      // Every change a draft would notice; the board decides when to write it.
+      if (onMove) {
+        for (const event of ['pano_changed', 'pov_changed', 'zoom_changed', 'visible_changed']) {
+          panorama.addListener(event, onMove)
+        }
+        map.addListener('zoom_changed', onMove)
+      }
+
       swallowScrollKeys(element)
+      resumeAt(resume?.() ?? null)
       ready.value = true
     } catch (err) {
       // A prior attempt may already have built a map (`new google.maps.Map` succeeded, then a
@@ -235,6 +256,41 @@ export function useStreetView({ trailColor, locked }: StreetViewDeps): UseStreet
     if (!panorama || !panoId) return null
     const pov = panorama.getPov()
     return { panoId, heading: pov.heading, pitch: pov.pitch, zoom: panorama.getZoom() }
+  }
+
+  function currentDraft(): SpotDraft | null {
+    const view = currentTip()
+    if (!map || !panorama || !view) return null
+
+    return { view, inside: panorama.getVisible(), mapZoom: map.getZoom() ?? 2 }
+  }
+
+  /**
+   * Back where a reloaded search stood. `setPano` on a known id needs no lookup, and the map's
+   * centre follows the panorama's position on its own.
+   */
+  function resumeAt(draft: SpotDraft | null): void {
+    if (!map || !panorama || !draft) return
+
+    map.setZoom(draft.mapZoom)
+    panorama.setPano(draft.view.panoId)
+    panorama.setPov({ heading: draft.view.heading, pitch: draft.view.pitch })
+    panorama.setZoom(draft.view.zoom)
+    panorama.setVisible(draft.inside)
+    if (!draft.inside) void centreOn(draft.view.panoId)
+  }
+
+  /**
+   * A hidden panorama never fires `position_changed`, so the map would stay at its opening centre.
+   * The lookup is the one `panoAt` already makes, by id instead of by place.
+   */
+  async function centreOn(panoId: string): Promise<void> {
+    const found = await new google.maps.StreetViewService()
+      .getPanorama({ pano: panoId })
+      .catch(() => null)
+
+    const at = found?.data.location?.latLng
+    if (at) map?.setCenter(at)
   }
 
   /**
@@ -284,6 +340,7 @@ export function useStreetView({ trailColor, locked }: StreetViewDeps): UseStreet
     noCoverage,
     heading,
     currentTip,
+    currentDraft,
     toWorldMap,
     toPanorama,
     openMiniMap: walk.openMiniMap,

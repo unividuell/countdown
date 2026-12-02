@@ -7,7 +7,8 @@
  * While the round runs, my own finished entry opens everyone's tips; once it is closed they are
  * open to everyone, and a closed round must never put a live map on screen again.
  */
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
+import { clearDraft, deviceStorage, sweepDrafts } from '@/games/drafts'
 import type { GameEmits, GameProps } from '@/games/GameProps'
 import { useRevealedLive } from '@/games/useRevealedLive'
 import RevealCover from '@/ui/RevealCover.vue'
@@ -16,6 +17,7 @@ import SpotObjectBriefing from './SpotObjectBriefing.vue'
 import SpotObjectBoard from './SpotObjectBoard.vue'
 import SpotObjectReveal from './SpotObjectReveal.vue'
 import SpotObjectTerm from './SpotObjectTerm.vue'
+import { draftKey, draftPrefix } from './draft'
 import { scoreRows, tipTiles } from './tips'
 import { isSpotObjectPayload } from './types'
 
@@ -40,6 +42,32 @@ const rows = computed(() =>
 )
 
 const live = computed(() => props.awardRule === 'CLOSEST_ONLY')
+
+/** Where my search is kept on this device; without a player or a term there is nothing to key by. */
+const key = computed(() => {
+  if (props.mineUserId === null || payload.value === null) return null
+
+  return draftKey({ userId: props.mineUserId, term: payload.value.term, timed: live.value })
+})
+
+// Opening a round drops my stale drafts of other rounds — once the player and the round are known.
+watch(
+  [() => props.mineUserId, key],
+  ([userId, current]) => {
+    if (userId !== null && current !== null)
+      sweepDrafts(deviceStorage(), draftPrefix(userId), current)
+  },
+  { immediate: true },
+)
+
+// The tip is in: drop the draft. Immediate, so a reload into a played round drops it too.
+watch(
+  [played, key],
+  ([done, current]) => {
+    if (done && current !== null) clearDraft(deviceStorage(), current)
+  },
+  { immediate: true },
+)
 
 /**
  * The colour the walk is drawn in — the player's own, so the trail on the map is recognisably
@@ -85,6 +113,7 @@ const hasRevealedLive = useRevealedLive(played)
             :disabled="props.disabled || props.sealed === true"
             :sealed="props.sealed === true"
             :trail-color="trailColor"
+            :draft-key="key"
             @guess="(value) => emit('guess', value)"
             @scene-state="(state) => (sceneState = state)"
           >

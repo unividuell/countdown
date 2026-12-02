@@ -29,6 +29,10 @@ Siblings: [frontend.md](frontend.md) (stack, HTTP, tooling),
 - **A list that loads more derives its next pointer from its last item** (`useRoundHistory`), so
   `null` is both "nothing more" and what hides the button. The load goes through `useAction`, which
   drops a second call in flight and clears `busy` in a `finally`.
+- **An unsent guess survives a reload as an on-device draft:** `games/drafts.ts` plus the game's
+  own `draft.ts`, keyed `<game>:draft:<userId>:…`. A throttled save also writes before the guess
+  is emitted (a 401 detours through the login) and on `pagehide` — never on unmount: the game's
+  clear-once-played watch runs first, and an unmount save would bring the draft back.
 - **A dismissible explanation is permanent, keyed by game.** `InfoBox` collapses into
   `localStorage` under `` `infobox:${storageKey}` ``. Not account-level: a new device reopens it.
 
