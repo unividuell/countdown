@@ -24,6 +24,8 @@ breakpoints upward (`sm:`/`md:` add, never `md:`-down to fix a desktop layout wr
   are 32px wide (44 tall) and the row never wraps, the colour picker gives way (`PaintRatioBoard`);
   the drawer's pool links are packed likewise (`NavDrawer`); Anspielung's give-up × is 36px, small
   on purpose next to the transport it must not be mistaken for (`SongSnippetBoard`).
+  A control drawn smaller may meet the floor in a hit test computed in code — Augenmaß's 32px
+  handle catches on 44px (`ScaleField`) — never through invisible elements stretched over it.
 - **What changes round to round goes in a box's headline.** `InfoBox` and `AwardBox` fold, and
   folded is their usual state, so a figure only in the body goes unread: the stake, a tolerance
   (`AwardBox`'s `detail`).
