@@ -304,13 +304,13 @@ describe('ScaleField', () => {
     expect(field.wrapper.emitted('update:placementB')!.at(-1)).toEqual([{ x: 6, y: 0, scale: 1 }])
   })
 
-  it('the handle catches a finger within its 16 px radius only', async () => {
+  it('the handle catches a finger on the 44 px tap floor only, though it draws 32 px', async () => {
     const near = mountField()
-    await pointer(near, 'pointerdown', 1, { clientX: 298, clientY: 146 })
+    await pointer(near, 'pointerdown', 1, { clientX: 307, clientY: 146 })
     await pointer(near, 'pointermove', 1, { clientX: 314, clientY: 126 })
 
     const far = mountField()
-    await pointer(far, 'pointerdown', 1, { clientX: 304, clientY: 146 })
+    await pointer(far, 'pointerdown', 1, { clientX: 309, clientY: 146 })
     await pointer(far, 'pointermove', 1, { clientX: 314, clientY: 126 })
 
     expect(near.wrapper.emitted('update:placementB')).toBeDefined()
