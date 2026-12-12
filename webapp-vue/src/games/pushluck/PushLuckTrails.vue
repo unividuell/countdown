@@ -13,9 +13,10 @@
  *        locker ● ● ● ● knapp
  *
  * Head and trails share one column template on one width, so level k stands in the same column
- * everywhere. Columns share the width, so a long run shrinks its dots instead of scrolling. Many
- * players grow the frame taller than the board; it never scrolls.
- * My trail lands with the verdict, the others' with their rows in the table.
+ * everywhere. Columns are 2rem at most and share the width below that, so a short run stays compact
+ * and a long one shrinks its dots instead of scrolling. Many players grow the frame taller than the
+ * board; it never scrolls. My trail lands with the verdict, the others' with their rows in the
+ * table.
  */
 import { computed } from 'vue'
 import { FADE_MS, othersDelayMs } from '@/games/revealChoreography'
@@ -35,8 +36,9 @@ const levels = computed(() =>
   Math.max(1, props.target ?? 0, ...props.rows.map((row) => row.trail.length)),
 )
 
+/** A column is at most 2rem wide, so a short run stays tight at the left instead of stretching. */
 const grid = computed(() => ({
-  gridTemplateColumns: `repeat(${levels.value}, minmax(0, 1fr))`,
+  gridTemplateColumns: `repeat(${levels.value}, minmax(0, 2rem))`,
 }))
 
 /** Every level labelled while they fit; beyond 20 only the first, every fifth and N. */
