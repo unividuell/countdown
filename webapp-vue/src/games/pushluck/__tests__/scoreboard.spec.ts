@@ -63,10 +63,9 @@ describe('scoreRows', () => {
 })
 
 describe('levelOf', () => {
-  it('a secured run cleared every click, a burst one all but the last', () => {
+  it('a secured run keeps its clicks, a burst one nothing', () => {
     expect(levelOf({ clicks: 7, burst: false })).toBe(7)
-    expect(levelOf({ clicks: 26, burst: true })).toBe(25)
-    expect(levelOf({ clicks: 1, burst: true })).toBe(0)
+    expect(levelOf({ clicks: 26, burst: true })).toBeNull()
     expect(levelOf({ clicks: null, burst: false })).toBeNull()
   })
 })

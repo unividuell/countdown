@@ -63,11 +63,11 @@ describe('PushLuckReveal', () => {
     expect(w.find('[data-test="push-luck-target"]').exists()).toBe(false)
   })
 
-  it('the scoreboard shows the highest level cleared', () => {
+  it('the scoreboard shows the level kept, a dash for a burst', () => {
     const w = mountReveal(PHASE_TWO)
 
     expect(w.get('[data-test="cell-level-me"]').text()).toBe('4')
-    expect(w.get('[data-test="cell-level-them"]').text()).toBe('8')
+    expect(w.get('[data-test="cell-level-them"]').text()).toBe('—')
   })
 
   it('no name is a button', () => {

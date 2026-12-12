@@ -49,11 +49,9 @@ export function scoreRows(input: {
 }
 
 /**
- * The highest level a run cleared: every click survived, so a burst run stops one short of its
- * clicks. E.g. secured after 7 → 7, burst on click 26 → 25. `null` when the outcome is unreadable.
+ * The level a run kept: its clicks, secured or reached. A burst run kept nothing — its trail shows
+ * how far it got. `null` for a burst or an unreadable outcome. E.g. secured after 7 → 7.
  */
 export function levelOf(row: Pick<ScoreRow, 'clicks' | 'burst'>): number | null {
-  if (row.clicks === null) return null
-
-  return row.burst ? row.clicks - 1 : row.clicks
+  return row.burst ? null : row.clicks
 }
