@@ -91,13 +91,21 @@ describe('PushLuckTrails', () => {
     expect(text).toMatch(/^locker.*knapp$/su)
   })
 
-  it('a secured run hangs its check on the level it secured', () => {
+  it('a secured run rings the level it secured', () => {
     const w = mountTrails([row('me', [50, 50, 50], { points: 1 })])
 
     const third = w.findAll('[data-test="dot"]')[2]!.element.parentElement!
 
     expect(third.querySelector('[data-test="end"]')).not.toBeNull()
     expect(w.findAll('[data-test="end"]')).toHaveLength(1)
+  })
+
+  it('the ring is green where secured, gold where N was reached', () => {
+    const secured = mountTrails([row('me', [50, 50, 50], { points: 1 })])
+    const reached = mountTrails([row('me', [50, 50, 50], { points: 1 })], 3)
+
+    expect(secured.get('[data-test="end"]').classes()).toContain('trail-secured')
+    expect(reached.get('[data-test="end"]').classes()).toContain('trail-reached')
   })
 
   it('phase one heads at least up to N, without a line or a goal text', () => {
