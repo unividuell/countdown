@@ -83,6 +83,18 @@ describe('PushLuckTrails', () => {
     expect(labels.filter((label) => label !== '')).toEqual(['1', '5', '10', '15', '20'])
   })
 
+  it('the levels run under the trails, the legend above them', () => {
+    const w = mountTrails([row('me', [50, 50]), row('b', [50])])
+    const order = w.findAll('[data-test="legend"], [data-test^="trail-"], [data-test="head"]')
+
+    expect(order.map((el) => el.attributes('data-test'))).toEqual([
+      'legend',
+      'trail-me',
+      'trail-b',
+      'head',
+    ])
+  })
+
   it('a legend runs from safe to close', () => {
     const text = mountTrails([row('me', [50])])
       .get('[data-test="legend"]')

@@ -1,17 +1,18 @@
 <script setup lang="ts">
 /**
- * Every run of the round as a trail: a head of levels, then per player their name and below it the
- * trail across the full width, one dot per click, each dot as hot as the roll was close to the
+ * Every run of the round as a trail, sitting on the board's bottom edge: per player their name and
+ * below it the trail across the full width, one dot per click, each dot as hot as the roll was close to the
  * risk. The last level of a run that did not burst gets a ring: green where it was secured, gold
  * where it reached N. In phase one the head runs at least to N, N in gold: the run ends there
- * anyway. A legend says what hot means.
+ * anyway. The levels run underneath; a legend on top says what hot means.
  *
- *   1  2  3  4
+ *   locker ● ● ● ● knapp
+ *
  *   Ben
  *   ●  ●  ●  ◉
  *   Tom
  *   ●  ●  ✸
- *   locker ● ● ● ● knapp
+ *   1  2  3  4
  *
  * Head and trails share one column template on one width, so level k stands in the same column
  * everywhere. Cells fill the width up to a cap and shrink to a floor; below it the frame scrolls.
@@ -72,75 +73,7 @@ function fade(row: ScoreRow) {
 
 <template>
   <div class="absolute inset-0 flex flex-col gap-3 overflow-auto">
-    <div
-      data-test="head"
-      class="grid text-center text-xs text-on-surface-variant tabular-nums"
-      :style="grid"
-    >
-      <span
-        v-for="level in levels"
-        :key="level"
-        data-test="level"
-        :class="{ 'trail-goal-text font-semibold': level === props.target }"
-        >{{ headOf(level) }}</span
-      >
-    </div>
-
-    <div
-      v-for="row in props.rows"
-      :key="row.userId"
-      :data-test="`trail-${row.userId}`"
-      class="flex flex-col gap-1 transition-opacity"
-      :class="landed(row) ? 'opacity-100' : 'opacity-0'"
-      :style="fade(row)"
-    >
-      <span data-test="name" class="truncate text-sm text-on-surface">{{ row.name }}</span>
-
-      <div class="grid items-center" :style="grid">
-        <span
-          v-for="dot in row.trail"
-          :key="dot.click"
-          class="flex justify-center"
-          :style="{ gridColumn: String(dot.click) }"
-        >
-          <svg
-            v-if="dot.burst"
-            data-test="dot"
-            data-burst
-            viewBox="-10 -10 20 20"
-            aria-hidden="true"
-            class="trail-mark"
-          >
-            <!-- A ragged spark: rays of uneven length at uneven angles around a small core. -->
-            <polygon
-              class="trail-burst"
-              points="1.5,-10 2.5,-3.5 6.5,-8 3.8,-1.2 10,-1.5 4.2,2.2 7.5,8 1.2,4.2 -1.5,9.5 -2.2,3.5 -8,5.5 -4.2,0.4 -9.5,-3.5 -3.2,-2.6 -5,-9 -0.8,-4"
-            />
-          </svg>
-          <span v-else class="trail-mark relative">
-            <span
-              data-test="dot"
-              class="trail-dot absolute inset-0 rounded-full"
-              :style="{ opacity: opacityOf(dot.heat) }"
-            />
-
-            <!-- A ring around the last level: gold where it reached N, green where it was secured. -->
-            <span
-              v-if="dot.click === securedAt(row)"
-              data-test="end"
-              aria-hidden="true"
-              class="absolute -inset-1 rounded-full"
-              :class="props.target === null ? 'trail-secured' : 'trail-reached'"
-            />
-          </span>
-        </span>
-      </div>
-    </div>
-
-    <div
-      data-test="legend"
-      class="mt-auto flex items-center gap-1.5 text-xs text-on-surface-variant"
-    >
+    <div data-test="legend" class="flex items-center gap-1.5 text-xs text-on-surface-variant">
       <span>locker</span>
       <span
         v-for="heat in LEGEND"
@@ -149,6 +82,74 @@ function fade(row: ScoreRow) {
         :style="{ opacity: opacityOf(heat) }"
       />
       <span>knapp</span>
+    </div>
+
+    <!-- Trails sit on the board's bottom edge, the levels under them. -->
+    <div class="mt-auto flex flex-col gap-3">
+      <div
+        v-for="row in props.rows"
+        :key="row.userId"
+        :data-test="`trail-${row.userId}`"
+        class="flex flex-col gap-1 transition-opacity"
+        :class="landed(row) ? 'opacity-100' : 'opacity-0'"
+        :style="fade(row)"
+      >
+        <span data-test="name" class="truncate text-sm text-on-surface">{{ row.name }}</span>
+
+        <div class="grid items-center" :style="grid">
+          <span
+            v-for="dot in row.trail"
+            :key="dot.click"
+            class="flex justify-center"
+            :style="{ gridColumn: String(dot.click) }"
+          >
+            <svg
+              v-if="dot.burst"
+              data-test="dot"
+              data-burst
+              viewBox="-10 -10 20 20"
+              aria-hidden="true"
+              class="trail-mark"
+            >
+              <!-- A ragged spark: rays of uneven length at uneven angles around a small core. -->
+              <polygon
+                class="trail-burst"
+                points="1.5,-10 2.5,-3.5 6.5,-8 3.8,-1.2 10,-1.5 4.2,2.2 7.5,8 1.2,4.2 -1.5,9.5 -2.2,3.5 -8,5.5 -4.2,0.4 -9.5,-3.5 -3.2,-2.6 -5,-9 -0.8,-4"
+              />
+            </svg>
+            <span v-else class="trail-mark relative">
+              <span
+                data-test="dot"
+                class="trail-dot absolute inset-0 rounded-full"
+                :style="{ opacity: opacityOf(dot.heat) }"
+              />
+
+              <!-- A ring around the last level: gold where it reached N, green where it was secured. -->
+              <span
+                v-if="dot.click === securedAt(row)"
+                data-test="end"
+                aria-hidden="true"
+                class="absolute -inset-1 rounded-full"
+                :class="props.target === null ? 'trail-secured' : 'trail-reached'"
+              />
+            </span>
+          </span>
+        </div>
+      </div>
+
+      <div
+        data-test="head"
+        class="grid text-center text-xs text-on-surface-variant tabular-nums"
+        :style="grid"
+      >
+        <span
+          v-for="level in levels"
+          :key="level"
+          data-test="level"
+          :class="{ 'trail-goal-text font-semibold': level === props.target }"
+          >{{ headOf(level) }}</span
+        >
+      </div>
     </div>
   </div>
 </template>
