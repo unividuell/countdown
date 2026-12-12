@@ -86,6 +86,10 @@ let autoSent = false
 function autoSubmit(): void {
   if (autoSent || props.submitted) return
 
+  // Still busy with the click (a slow answer): its end would read as a failed hand-in. Sent when
+  // `disabled` falls instead.
+  if (props.disabled) return
+
   autoSent = true
   emit('guess', {})
 }
@@ -150,7 +154,11 @@ watch(
       rolling.value = false
     }
     if (!props.submitted) securing.value = false
-    if (autoSent && ended.value && !props.submitted) sendFailed.value = true
+
+    // An ended run: a hand-in already out came back without a guess, else the held one goes now.
+    if (!ended.value || props.submitted) return
+    if (autoSent) sendFailed.value = true
+    else autoSubmit()
   },
 )
 

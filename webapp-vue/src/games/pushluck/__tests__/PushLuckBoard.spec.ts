@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { defineComponent, h, ref } from 'vue'
 import type { StepView } from '@/api/types'
 import PushLuckBoard, { MIN_ROLL_MS } from '../PushLuckBoard.vue'
 import { playBurst, playClick, playReached, playSecured } from '../pushSound'
@@ -41,15 +42,66 @@ function mountBoard(over: Partial<InstanceType<typeof PushLuckBoard>['$props']> 
   })
 }
 
-const button = (w: Board) => w.get('[data-test="push-luck-button"]')
-const secure = (w: Board) => w.find('[data-test="push-luck-secure"]')
-const resend = (w: Board) => w.find('[data-test="push-luck-resend"]')
+/** The board's own, or a host's around it. */
+type Mounted = Pick<Board, 'get' | 'find'>
+
+const button = (w: Mounted) => w.get('[data-test="push-luck-button"]')
+const secure = (w: Mounted) => w.find('[data-test="push-luck-secure"]')
+const resend = (w: Mounted) => w.find('[data-test="push-luck-resend"]')
 
 /** The host while a click is out: busy, then the round with the new step, then idle again. */
 async function answer(w: Board, next: StepView[]) {
   await w.setProps({ disabled: true })
   await w.setProps({ steps: next })
   await w.setProps({ disabled: false })
+}
+
+/**
+ * A host shaped like `useRound.run`: busy around each request, the new round set before busy falls.
+ * The click's answer takes `answerMs`, a hand-in `guessMs`, and a hand-in lands as `submitted`.
+ */
+function mountHost(start: StepView[], next: StepView[], answerMs: number, guessMs: number) {
+  const steps = ref(start)
+  const busy = ref(false)
+  const submitted = ref(false)
+  const guesses: unknown[] = []
+
+  const after = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  async function run(action: () => Promise<void>): Promise<void> {
+    busy.value = true
+    try {
+      await action()
+    } finally {
+      busy.value = false
+    }
+  }
+
+  const Host = defineComponent(
+    () => () =>
+      h(PushLuckBoard, {
+        payload: PHASE_ONE,
+        steps: steps.value,
+        disabled: busy.value,
+        submitted: submitted.value,
+        awardRule: null,
+        awardPoints: null,
+        onSkip: () =>
+          run(async () => {
+            await after(answerMs)
+            steps.value = next
+          }),
+        onGuess: (value: unknown) => {
+          guesses.push(value)
+          void run(async () => {
+            await after(guessMs)
+            submitted.value = true
+          })
+        },
+      }),
+  )
+
+  return { w: mount(Host), guesses }
 }
 
 describe('PushLuckBoard', () => {
@@ -215,6 +267,22 @@ describe('PushLuckBoard', () => {
     await w.setProps({ disabled: false })
 
     expect(resend(w).exists()).toBe(true)
+  })
+
+  it('an answer slower than MIN_ROLL_MS hands in once, after the host lets go', async () => {
+    vi.useFakeTimers()
+    const { w, guesses } = mountHost(survived(2), [...survived(2), BURST], MIN_ROLL_MS + 100, 300)
+
+    await button(w).trigger('click')
+    await vi.advanceTimersByTimeAsync(MIN_ROLL_MS + 100)
+
+    expect(guesses).toEqual([{}])
+    expect(resend(w).exists()).toBe(false)
+
+    await vi.advanceTimersByTimeAsync(300)
+
+    expect(guesses).toEqual([{}])
+    expect(resend(w).exists()).toBe(false)
   })
 
   it('no „Erneut senden“ once the guess landed', async () => {
