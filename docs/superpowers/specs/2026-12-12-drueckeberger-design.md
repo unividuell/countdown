@@ -23,6 +23,7 @@ Ein Spiel um Mut, das sich in einem Satz erklärt.
  │        ╭────────╮        │
  │        │        │        │  fetter roter Knopf,
  │        │    7   │        │  darin das Risiko des nächsten Klicks
+ │        │    %   │        │  Zeichen blasser darunter
  │        ╰────────╯        │
  │                          │
  │        [  Abgabe  ]      │  nur Phase zwei
@@ -179,7 +180,7 @@ Klick ──► POST step (Eingabe: keine)
 ## Brett
 
 - Mobil zuerst. **Das Brett ist ein fetter roter Knopf** in der Mitte, rund, mit Tiefe. **Im Knopf steht
-  das Risiko des nächsten Klicks:** 0, 1, 2, … in Prozent, ohne Zeichen. Sonst nichts — keine Klickzahl, keine Skala, kein
+  das Risiko des nächsten Klicks:** 0, 1, 2, … in Prozent; die Zahl mittig, das %-Zeichen eine Zeile darunter, blasser. Sonst nichts — keine Klickzahl, keine Skala, kein
   Wurf zu sehen; das kommt erst in der Auflösung.
 - **Sichern-Knopf** (nur Phase zwei) darunter, zurückhaltend: „Abgabe“, darunter kleiner „Reicht mir“.
   Erst nach dem ersten Klick aktiv.

@@ -12,7 +12,8 @@ export const BURST_MS = 1000
  * button that secures the clicks so far.
  *
  *   ┌──────────────────┐
- *   │      ( 7 % )     │   tap = one server step; trembles until the roll shows
+ *   │      ( 7 )       │   tap = one server step; trembles until the roll shows
+ *   │      ( % )       │
  *   │    [ Abgabe ]    │   phase two only: hands in the clicks so far
  *   │     Reicht mir   │
  *   └──────────────────┘
@@ -203,7 +204,15 @@ const label = computed(() => {
             class="absolute inset-0 flex items-center justify-center text-4xl font-bold text-white tabular-nums"
             :class="{ 'opacity-60': rolling }"
           >
-            {{ risk }}
+            <!-- The number sits dead centre; the sign hangs a line below it. -->
+            <span class="relative">
+              <span data-test="risk">{{ risk }}</span>
+              <span
+                data-test="percent"
+                class="absolute top-full left-1/2 -translate-x-1/2 text-lg leading-none opacity-70"
+                >%</span
+              >
+            </span>
           </span>
         </button>
 
