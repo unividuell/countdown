@@ -75,13 +75,22 @@ const locked = computed(
 /** Only a burst seen live flies apart; one found on mount rests cracked. */
 const shattering = ref(false)
 
-// One automatic hand-in per mount: after a failed one the host's notice speaks, not a loop.
+// One automatic hand-in per mount: after a failed one the player retries by hand, never a loop.
 let autoSent = false
 
 function autoSubmit(): void {
   if (autoSent || props.submitted) return
 
   autoSent = true
+  emit('guess', {})
+}
+
+/** The ended run's hand-in came back without a guess: offer to send it again. */
+const sendFailed = ref(false)
+const resendShown = computed(() => sendFailed.value && !props.disabled && !props.submitted)
+
+function resend(): void {
+  sendFailed.value = false
   emit('guess', {})
 }
 
@@ -135,6 +144,7 @@ watch(
       rolling.value = false
     }
     if (!props.submitted) securing.value = false
+    if (autoSent && ended.value && !props.submitted) sendFailed.value = true
   },
 )
 
@@ -234,6 +244,16 @@ const label = computed(() => {
         </button>
       </div>
     </PushLuckFrame>
+
+    <button
+      v-if="resendShown"
+      type="button"
+      data-test="push-luck-resend"
+      class="h-11 cursor-pointer self-center rounded-md bg-inverse-surface px-6 text-sm font-medium text-inverse-on-surface"
+      @click="resend"
+    >
+      Erneut senden
+    </button>
 
     <PushLuckBriefing
       :award-rule="props.awardRule"

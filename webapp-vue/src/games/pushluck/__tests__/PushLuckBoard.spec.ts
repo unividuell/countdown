@@ -43,6 +43,7 @@ function mountBoard(over: Partial<InstanceType<typeof PushLuckBoard>['$props']> 
 
 const button = (w: Board) => w.get('[data-test="push-luck-button"]')
 const secure = (w: Board) => w.find('[data-test="push-luck-secure"]')
+const resend = (w: Board) => w.find('[data-test="push-luck-resend"]')
 
 /** The host while a click is out: busy, then the round with the new step, then idle again. */
 async function answer(w: Board, next: StepView[]) {
@@ -173,6 +174,55 @@ describe('PushLuckBoard', () => {
     expect(w.emitted('guess')).toEqual([[{}]])
     expect(playBurst).not.toHaveBeenCalled()
     expect(playReached).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['burst', BURST],
+    ['reached', REACHED],
+  ])('a failed auto-submit after %s offers „Erneut senden“', async (_, last) => {
+    const w = mountBoard({ steps: [...survived(3), last] })
+    expect(resend(w).exists()).toBe(false)
+
+    await w.setProps({ disabled: true })
+    expect(resend(w).exists()).toBe(false)
+
+    await w.setProps({ disabled: false })
+    await resend(w).trigger('click')
+
+    expect(w.emitted('guess')).toEqual([[{}], [{}]])
+    expect(resend(w).exists()).toBe(false)
+
+    await w.setProps({ disabled: true })
+    await w.setProps({ disabled: false })
+
+    expect(resend(w).exists()).toBe(true)
+  })
+
+  it('a live burst whose hand-in fails offers „Erneut senden“', async () => {
+    vi.useFakeTimers()
+    const w = mountBoard({ steps: survived(2) })
+
+    await button(w).trigger('click')
+    await answer(w, [...survived(2), BURST])
+    expect(resend(w).exists()).toBe(false)
+
+    await vi.advanceTimersByTimeAsync(MIN_ROLL_MS)
+    expect(w.emitted('guess')).toEqual([[{}]])
+    expect(resend(w).exists()).toBe(false)
+
+    await w.setProps({ disabled: true })
+    await w.setProps({ disabled: false })
+
+    expect(resend(w).exists()).toBe(true)
+  })
+
+  it('no „Erneut senden“ once the guess landed', async () => {
+    const w = mountBoard({ steps: [...survived(3), BURST] })
+
+    await w.setProps({ disabled: true })
+    await w.setProps({ disabled: false, submitted: true })
+
+    expect(resend(w).exists()).toBe(false)
   })
 
   it('a stored burst rests cracked, without flying apart', () => {
