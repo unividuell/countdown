@@ -2,22 +2,22 @@
 /**
  * Every run of the round as a trail: a head of levels, then per player their name and below it the
  * trail across the full width, one dot per click, each dot as hot as the roll was close to the
- * risk. In phase one a gold mark stands after level N. A legend says what hot means.
+ * risk. A secured run hangs its check on the level it secured. In phase one the head runs at least
+ * to N, N in gold: the run ends there anyway. A legend says what hot means.
  *
- *   Ziel: 4 Klicks
- *   1  2  3  4  5
+ *   1  2  3  4
  *   Ben
- *   ●  ●  ●  ●┃ ✓
+ *   ●  ●  ●  ●✓
  *   Tom
- *   ●  ●  ✸   ┃
- *   knapp ● ● ● ● locker
+ *   ●  ●  ✸
+ *   locker ● ● ● ● knapp
  *
  * Head and trails share one column template on one width, so level k stands in the same column
  * everywhere. Cells fill the width up to a cap and shrink to a floor; below it the frame scrolls.
  * My trail lands with the verdict, the others' with their rows in the table.
  */
 import { computed } from 'vue'
-import { CELL_STAGGER_MS, FADE_MS, othersDelayMs } from '@/games/revealChoreography'
+import { FADE_MS, othersDelayMs } from '@/games/revealChoreography'
 import { useRevealTimeline } from '@/games/revealTimeline'
 import type { ScoreRow } from './scoreboard'
 
@@ -28,28 +28,30 @@ const props = defineProps<{
   mineUserId: string | null
 }>()
 
-/** Level columns: the longest run, or N if no run reached it; one more for the end mark. */
+/** Level columns: the longest run, and at least N. */
 const levels = computed(() =>
-  Math.max(props.target ?? 0, ...props.rows.map((row) => row.trail.length)),
+  Math.max(1, props.target ?? 0, ...props.rows.map((row) => row.trail.length)),
 )
 
 const grid = computed(() => ({
-  gridTemplateColumns: `repeat(${levels.value + 1}, minmax(0.5rem, 1fr))`,
+  gridTemplateColumns: `repeat(${levels.value}, minmax(0.5rem, 1fr))`,
 }))
 
-/** Every level labelled while they fit; beyond 20 only the first and every fifth. */
+/** Every level labelled while they fit; beyond 20 only the first, every fifth and N. */
 function headOf(level: number): string {
-  return levels.value <= 20 || level === 1 || level % 5 === 0 ? String(level) : ''
+  const shown = levels.value <= 20 || level === 1 || level % 5 === 0 || level === props.target
+
+  return shown ? String(level) : ''
 }
 
 /** Cool dots stay visible: a floor, then the heat. */
 const opacityOf = (heat: number) => String(0.25 + 0.75 * heat)
 
-/** Secured or reached; a burst run ends in its burst mark, an unreadable one in nothing. */
-const ends = (row: ScoreRow) => row.clicks !== null && !row.burst
+/** The level a secured or reached run hangs its check on; `null` for a burst or unreadable one. */
+const securedAt = (row: ScoreRow) => (row.clicks !== null && !row.burst ? row.trail.length : null)
 
-/** Five steps from hot to cool, for the legend. */
-const LEGEND = [1, 0.75, 0.5, 0.25, 0]
+/** Five steps from cool to hot, for the legend. */
+const LEGEND = [0, 0.25, 0.5, 0.75, 1]
 
 const timeline = useRevealTimeline()
 const verdictReached = timeline.reached('verdict')
@@ -65,24 +67,10 @@ function fade(row: ScoreRow) {
 
   return { transitionDuration: `${FADE_MS}ms`, transitionDelay: `${delayMs}ms` }
 }
-
-/** The target judges: it shows with the verdict, like a head's fact. */
-const goalClass = computed(() => (verdictReached.value ? 'opacity-100' : 'opacity-0'))
-const goalFade = { transitionDuration: `${FADE_MS}ms`, transitionDelay: `${CELL_STAGGER_MS}ms` }
 </script>
 
 <template>
   <div class="absolute inset-0 flex flex-col gap-3 overflow-auto">
-    <p
-      v-if="props.target !== null"
-      data-test="goal"
-      class="text-sm text-on-surface-variant transition-opacity"
-      :class="goalClass"
-      :style="goalFade"
-    >
-      Ziel: {{ props.target }} Klicks
-    </p>
-
     <div
       data-test="head"
       class="grid text-center text-xs text-on-surface-variant tabular-nums"
@@ -108,56 +96,52 @@ const goalFade = { transitionDuration: `${FADE_MS}ms`, transitionDelay: `${CELL_
       <span data-test="name" class="truncate text-sm text-on-surface">{{ row.name }}</span>
 
       <div class="grid items-center" :style="grid">
-        <template v-for="dot in row.trail" :key="dot.click">
+        <span
+          v-for="dot in row.trail"
+          :key="dot.click"
+          class="flex justify-center"
+          :style="{ gridColumn: String(dot.click) }"
+        >
           <svg
             v-if="dot.burst"
             data-test="dot"
             data-burst
             viewBox="-10 -10 20 20"
             aria-hidden="true"
-            class="trail-mark mx-auto"
-            :style="{ gridColumn: String(dot.click) }"
+            class="trail-mark"
           >
-            <!-- An eight-point spark: long and short rays around a small core. -->
+            <!-- A ragged spark: rays of uneven length at uneven angles around a small core. -->
             <polygon
               class="trail-burst"
-              points="0,-10 2,-3.5 7,-7 3.5,-1.5 10,0 3.5,1.5 7,7 2,3.5 0,10 -2,3.5 -7,7 -3.5,1.5 -10,0 -3.5,-1.5 -7,-7 -2,-3.5"
+              points="1.5,-10 2.5,-3.5 6.5,-8 3.8,-1.2 10,-1.5 4.2,2.2 7.5,8 1.2,4.2 -1.5,9.5 -2.2,3.5 -8,5.5 -4.2,0.4 -9.5,-3.5 -3.2,-2.6 -5,-9 -0.8,-4"
             />
           </svg>
-          <span
-            v-else
-            data-test="dot"
-            class="trail-dot trail-mark mx-auto rounded-full"
-            :style="{ gridColumn: String(dot.click), opacity: opacityOf(dot.heat) }"
-          />
-        </template>
+          <span v-else class="trail-mark relative">
+            <span
+              data-test="dot"
+              class="trail-dot absolute inset-0 rounded-full"
+              :style="{ opacity: opacityOf(dot.heat) }"
+            />
 
-        <svg
-          v-if="ends(row)"
-          data-test="end"
-          viewBox="0 0 20 20"
-          aria-hidden="true"
-          class="trail-mark mx-auto"
-          :style="{ gridColumn: String(row.trail.length + 1) }"
-        >
-          <polyline
-            class="trail-check"
-            points="4,10.5 8.5,15 16,5.5"
-            fill="none"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-
-        <span
-          v-if="props.target !== null"
-          data-test="goal-line"
-          aria-hidden="true"
-          class="trail-goal h-full w-0.5 translate-x-1/2 justify-self-end transition-opacity"
-          :class="goalClass"
-          :style="{ gridColumn: String(props.target), gridRow: '1', ...goalFade }"
-        />
+            <!-- The check hangs on the secured level's dot, at its upper right. -->
+            <svg
+              v-if="dot.click === securedAt(row)"
+              data-test="end"
+              viewBox="0 0 20 20"
+              aria-hidden="true"
+              class="trail-check-mark absolute"
+            >
+              <polyline
+                class="trail-check"
+                points="4,10.5 8.5,15 16,5.5"
+                fill="none"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </span>
+        </span>
       </div>
     </div>
 
@@ -165,14 +149,14 @@ const goalFade = { transitionDuration: `${FADE_MS}ms`, transitionDelay: `${CELL_
       data-test="legend"
       class="mt-auto flex items-center gap-1.5 text-xs text-on-surface-variant"
     >
-      <span>knapp</span>
+      <span>locker</span>
       <span
         v-for="heat in LEGEND"
         :key="heat"
         class="trail-dot size-2.5 rounded-full"
         :style="{ opacity: opacityOf(heat) }"
       />
-      <span>locker</span>
+      <span>knapp</span>
     </div>
   </div>
 </template>
@@ -186,6 +170,14 @@ const goalFade = { transitionDuration: `${FADE_MS}ms`, transitionDelay: `${CELL_
   aspect-ratio: 1;
 }
 
+/* Two thirds of a dot, sitting on the dot's upper right edge. */
+.trail-check-mark {
+  width: 65%;
+  aspect-ratio: 1;
+  top: -30%;
+  right: -40%;
+}
+
 .trail-dot {
   background: #ea580c;
 }
@@ -196,10 +188,6 @@ const goalFade = { transitionDuration: `${FADE_MS}ms`, transitionDelay: `${CELL_
 
 .trail-check {
   stroke: #16a34a;
-}
-
-.trail-goal {
-  background: #c9971c;
 }
 
 .trail-goal-text {

@@ -33,6 +33,10 @@ provideRevealTimeline({ animate: props.animate, won: () => null, judged: 'before
       />
     </PushLuckFrame>
 
-    <PushLuckScoreboard :rows="props.rows" :live="props.live" />
+    <PushLuckScoreboard
+      :rows="props.rows"
+      :live="props.live"
+      :target="props.solution?.target ?? null"
+    />
   </div>
 </template>

@@ -83,29 +83,35 @@ describe('PushLuckTrails', () => {
     expect(labels.filter((label) => label !== '')).toEqual(['1', '5', '10', '15', '20'])
   })
 
-  it('a legend runs from close to safe', () => {
+  it('a legend runs from safe to close', () => {
     const text = mountTrails([row('me', [50])])
       .get('[data-test="legend"]')
       .text()
 
-    expect(text).toMatch(/^knapp.*locker$/su)
+    expect(text).toMatch(/^locker.*knapp$/su)
   })
 
-  it('phase one draws the gold column after dot N, and says N', () => {
-    const w = mountTrails([row('me', [50, 50, 50, 50])], 4)
+  it('a secured run hangs its check on the level it secured', () => {
+    const w = mountTrails([row('me', [50, 50, 50], { points: 1 })])
 
-    const line = w.get('[data-test="goal-line"]').element as HTMLElement
-    const fourth = w.findAll('[data-test="dot"]')[3]!.element as HTMLElement
+    const third = w.findAll('[data-test="dot"]')[2]!.element.parentElement!
 
-    expect(line.style.gridColumn).toBe(fourth.style.gridColumn)
-    expect(w.get('[data-test="goal"]').text()).toBe('Ziel: 4 Klicks')
+    expect(third.querySelector('[data-test="end"]')).not.toBeNull()
+    expect(w.findAll('[data-test="end"]')).toHaveLength(1)
   })
 
-  it('phase two draws no gold column', () => {
+  it('phase one heads at least up to N, without a line or a goal text', () => {
+    const w = mountTrails([row('me', [50, 0], { burst: true })], 6)
+
+    expect(w.findAll('[data-test="level"]')).toHaveLength(6)
+    expect(w.text()).not.toContain('Ziel')
+    expect(w.find('[data-test="goal-line"]').exists()).toBe(false)
+  })
+
+  it('phase two marks no level in gold', () => {
     const w = mountTrails([row('me', [50, 50, 50, 50])], null)
 
-    expect(w.find('[data-test="goal-line"]').exists()).toBe(false)
-    expect(w.find('[data-test="goal"]').exists()).toBe(false)
+    expect(w.find('.trail-goal-text').exists()).toBe(false)
   })
 
   it('an unreadable outcome still shows its dots, without an end mark', () => {

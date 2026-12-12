@@ -52,15 +52,15 @@ describe('PushLuckReveal', () => {
     expect(w.getComponent(PushLuckFrame).find('[data-test="trail-me"]').exists()).toBe(true)
   })
 
-  it('phase one names the target', () => {
-    expect(mountReveal(PHASE_ONE).text()).toContain('Ziel: 4 Klicks')
+  it('phase one names the target over the level column', () => {
+    expect(mountReveal(PHASE_ONE).get('[data-test="push-luck-target"]').text()).toBe('4')
   })
 
   it('phase two has no target', () => {
     const w = mountReveal(PHASE_TWO)
 
     expect(w.text()).not.toContain('Ziel')
-    expect(w.find('[data-test="goal-line"]').exists()).toBe(false)
+    expect(w.find('[data-test="push-luck-target"]').exists()).toBe(false)
   })
 
   it('the scoreboard shows the highest level cleared', () => {
@@ -95,9 +95,8 @@ describe('PushLuckReveal', () => {
             },
           }),
         mineUserId: 'me',
-        judging: (w) =>
-          w.get('[data-test="goal"]').classes('opacity-100') ||
-          w.get('[data-test="goal-line"]').classes('opacity-100'),
+        // The target sits in the table's head, which the shared scoreboard times itself.
+        judging: () => false,
         verdict: 'silent',
       })
     } finally {
