@@ -202,7 +202,7 @@ const label = computed(() => {
             class="absolute inset-0 flex items-center justify-center text-4xl font-bold text-white tabular-nums"
             :class="{ 'opacity-60': rolling }"
           >
-            {{ risk }} %
+            {{ risk }}
           </span>
         </button>
 

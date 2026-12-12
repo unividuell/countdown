@@ -111,8 +111,8 @@ describe('PushLuckBoard', () => {
   it("shows the next click's risk", () => {
     const w = mountBoard({ payload: { stepPercent: 2, cashOut: false }, steps: survived(7) })
 
-    expect(button(w).text()).toBe('14 %')
-    expect(w.get('[data-test="push-luck-frame"]').text()).toBe('14 %')
+    expect(button(w).text()).toBe('14')
+    expect(w.get('[data-test="push-luck-frame"]').text()).toBe('14')
   })
 
   it('a tap asks for the next step', async () => {
@@ -151,12 +151,12 @@ describe('PushLuckBoard', () => {
     expect(button(w).classes()).toContain('push-tremble')
 
     await answer(w, survived(4))
-    expect(button(w).text()).toBe('3 %')
+    expect(button(w).text()).toBe('3')
     expect(playClick).not.toHaveBeenCalled()
 
     await vi.advanceTimersByTimeAsync(MIN_ROLL_MS)
 
-    expect(button(w).text()).toBe('4 %')
+    expect(button(w).text()).toBe('4')
     expect(button(w).classes()).not.toContain('push-tremble')
     expect(playClick).toHaveBeenCalledTimes(1)
   })
@@ -167,11 +167,11 @@ describe('PushLuckBoard', () => {
 
     await button(w).trigger('click')
     await vi.advanceTimersByTimeAsync(MIN_ROLL_MS * 2)
-    expect(button(w).text()).toBe('0 %')
+    expect(button(w).text()).toBe('0')
 
     await answer(w, survived(1))
 
-    expect(button(w).text()).toBe('1 %')
+    expect(button(w).text()).toBe('1')
   })
 
   it('a burst empties the board, flashes, bangs and submits once', async () => {
@@ -208,7 +208,7 @@ describe('PushLuckBoard', () => {
   it('resumes from stored steps', () => {
     const w = mountBoard({ payload: PHASE_TWO, steps: survived(5) })
 
-    expect(button(w).text()).toBe('5 %')
+    expect(button(w).text()).toBe('5')
     expect(secure(w).text()).toBe('5 sichern')
     expect(secure(w).attributes('disabled')).toBeUndefined()
   })

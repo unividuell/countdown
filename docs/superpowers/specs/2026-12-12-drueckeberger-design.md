@@ -178,7 +178,7 @@ Klick ──► POST step (Eingabe: keine)
 ## Brett
 
 - Mobil zuerst. **Das Brett ist ein fetter roter Knopf** in der Mitte, rund, mit Tiefe. **Im Knopf steht
-  das Risiko des nächsten Klicks:** 0 %, 1 %, 2 %, … Sonst nichts — keine Klickzahl, keine Skala, kein
+  das Risiko des nächsten Klicks:** 0, 1, 2, … in Prozent, ohne Zeichen. Sonst nichts — keine Klickzahl, keine Skala, kein
   Wurf zu sehen; das kommt erst in der Auflösung.
 - **Sichern-Knopf** (nur Phase zwei) darunter, zurückhaltend, mit der Zahl, die man sichert: „7 sichern“.
   Erst nach dem ersten Klick aktiv.
