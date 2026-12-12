@@ -49,15 +49,46 @@ describe('PushLuckTrails', () => {
     expect(opacity(hot)).toBeGreaterThan(opacity(cool))
   })
 
-  it('a burst run ends in 💥, a secured one in ✓', () => {
+  it('a burst run ends in its burst mark, a secured one in a check', () => {
     const w = mountTrails([
       row('me', [50, 50, 50], { points: 1 }),
       row('b', [50, 0], { burst: true }),
     ])
 
-    expect(w.get('[data-test="trail-b"]').text().trim().endsWith('💥')).toBe(true)
+    const burstDots = w.get('[data-test="trail-b"]').findAll('[data-test="dot"]')
+
+    expect(burstDots.at(-1)!.attributes()).toHaveProperty('data-burst')
     expect(w.get('[data-test="trail-b"]').find('[data-test="end"]').exists()).toBe(false)
-    expect(w.get('[data-test="trail-me"]').text().trim().endsWith('✓')).toBe(true)
+    expect(w.get('[data-test="trail-me"]').find('[data-test="end"]').exists()).toBe(true)
+    expect(w.text()).not.toMatch(/💥|✓/u)
+  })
+
+  it('a head numbers the levels, the target in gold', () => {
+    const w = mountTrails([row('me', [50, 50, 50])], 4)
+
+    expect(w.findAll('[data-test="level"]').map((level) => level.text())).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+    ])
+    expect(w.findAll('[data-test="level"]')[3]!.classes()).toContain('trail-goal-text')
+  })
+
+  it('a long head labels the first and every fifth level', () => {
+    const w = mountTrails([row('me', Array<number>(23).fill(99))])
+
+    const labels = w.findAll('[data-test="level"]').map((level) => level.text())
+
+    expect(labels.filter((label) => label !== '')).toEqual(['1', '5', '10', '15', '20'])
+  })
+
+  it('a legend runs from close to safe', () => {
+    const text = mountTrails([row('me', [50])])
+      .get('[data-test="legend"]')
+      .text()
+
+    expect(text).toMatch(/^knapp.*locker$/su)
   })
 
   it('phase one draws the gold column after dot N, and says N', () => {
@@ -84,12 +115,11 @@ describe('PushLuckTrails', () => {
     expect(w.find('[data-test="end"]').exists()).toBe(false)
   })
 
-  it('my name stands out; no name is a button', () => {
+  it('every name looks the same, none is a button', () => {
     const w = mountTrails([row('me', [50]), row('b', [50])])
 
-    expect(w.get('[data-test="trail-me"] [data-test="name"]').classes()).toContain('font-semibold')
-    expect(w.get('[data-test="trail-b"] [data-test="name"]').classes()).not.toContain(
-      'font-semibold',
+    expect(w.get('[data-test="trail-me"] [data-test="name"]').classes()).toEqual(
+      w.get('[data-test="trail-b"] [data-test="name"]').classes(),
     )
     expect(w.find('button').exists()).toBe(false)
   })

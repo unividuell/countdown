@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
- * „Auswertung“ for Drückeberger: the shared table with one column, how the run ended — „7 Klicks“
- * or „geplatzt bei Klick 9“. Names are plain: every trail is on the frame already.
+ * „Auswertung“ for Drückeberger: the shared table with one column, the highest level the run
+ * cleared. Names are plain: every trail is on the frame already.
  */
 import { computed } from 'vue'
 import RevealScoreboard from '@/games/RevealScoreboard.vue'
 import type { ScoreboardColumn } from '@/games/scoreboardColumns'
+import { levelOf } from './scoreboard'
 import type { ScoreRow } from './scoreboard'
 
 const props = defineProps<{
@@ -15,19 +16,11 @@ const props = defineProps<{
 }>()
 
 /** U+2014 for an unreadable outcome, as the points column says „nothing here“. */
-function runLabel(row: ScoreRow): string {
-  if (row.clicks === null) return '—'
-  if (row.burst) return `geplatzt bei Klick ${row.clicks}`
+const levelLabel = (row: ScoreRow) => String(levelOf(row) ?? '—')
 
-  return row.clicks === 1 ? '1 Klick' : `${row.clicks} Klicks`
-}
-
-/** As wide as the widest text, one `ch` spare, but never narrower than „Lauf“ in the head. */
-const columns = computed<ScoreboardColumn<ScoreRow>[]>(() => {
-  const ch = Math.max(4, ...props.rows.map((row) => runLabel(row).length)) + 1
-
-  return [{ key: 'run', label: 'Lauf', width: `calc(${ch}ch + 0.25rem)` }]
-})
+const columns = computed<ScoreboardColumn<ScoreRow>[]>(() => [
+  { key: 'level', label: 'Level', width: '6ch', align: 'end', numeric: true },
+])
 </script>
 
 <template>
@@ -37,6 +30,6 @@ const columns = computed<ScoreboardColumn<ScoreRow>[]>(() => {
     caption="Alle Läufe der Runde, nach Punkten sortiert"
     :live="props.live"
   >
-    <template #cell-run="{ row }">{{ runLabel(row) }}</template>
+    <template #cell-level="{ row }">{{ levelLabel(row) }}</template>
   </RevealScoreboard>
 </template>

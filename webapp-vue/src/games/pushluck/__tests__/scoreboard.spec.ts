@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { gameEntry } from '@/games/__tests__/gameFixtures'
-import { scoreRows } from '@/games/pushluck/scoreboard'
+import { levelOf, scoreRows } from '@/games/pushluck/scoreboard'
 
 const run = (input: Parameters<typeof gameEntry>[0]) => gameEntry(input)
 
@@ -59,5 +59,14 @@ describe('scoreRows', () => {
     })
 
     expect(rows.map((row) => row.userId)).toEqual(['x', 'me'])
+  })
+})
+
+describe('levelOf', () => {
+  it('a secured run cleared every click, a burst one all but the last', () => {
+    expect(levelOf({ clicks: 7, burst: false })).toBe(7)
+    expect(levelOf({ clicks: 26, burst: true })).toBe(25)
+    expect(levelOf({ clicks: 1, burst: true })).toBe(0)
+    expect(levelOf({ clicks: null, burst: false })).toBeNull()
   })
 })

@@ -216,7 +216,7 @@ const label = computed(() => {
 <template>
   <div data-test="push-luck-board" class="flex flex-col gap-6">
     <PushLuckFrame>
-      <div class="absolute inset-0 flex flex-col items-center justify-center gap-6">
+      <div class="absolute inset-0 flex flex-col items-center justify-center gap-12">
         <button
           type="button"
           data-test="push-luck-button"
@@ -254,7 +254,7 @@ const label = computed(() => {
           type="button"
           data-test="push-luck-secure"
           :disabled="locked || shown < 1"
-          class="h-11 cursor-pointer touch-manipulation rounded-full border border-outline px-6 text-sm font-medium text-on-surface disabled:cursor-not-allowed disabled:text-on-surface/40"
+          class="push-secure h-11 cursor-pointer touch-manipulation rounded-full border px-6 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40"
           @click="secure"
         >
           {{ shown }} sichern
@@ -285,6 +285,13 @@ const label = computed(() => {
 /* Game artwork, not app UI: the same red in light and dark. */
 .push-disc {
   background: radial-gradient(circle at 35% 30%, #f87171, #dc2626 45%, #991b1b);
+}
+
+/* Securing is the safe way out: a light green, the same in light and dark like the button. */
+.push-secure {
+  border-color: #86efac;
+  background: #dcfce7;
+  color: #14532d;
 }
 
 /* Depth: a rim below the face that a press pushes it into. */
