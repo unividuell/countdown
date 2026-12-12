@@ -215,6 +215,12 @@ class LabService(
         val stages = handle.stages(playing.params)
         // No skip off the top: the exits up there are the terminal guess, or giving up.
         if (fromStage < 0 || fromStage >= stages - 1) throw LabStageMovedOnException()
+
+        // As PlayService.skip: no draw against steps of another stage. Stage before steps, so a step
+        // racing in between only lengthens what is read, never hides it.
+        val stage = store.stageOf(communityId = communityId, gameId = gameId, round = playing, userId = userId)
+        if (stage != fromStage) throw LabStageMovedOnException()
+
         // What the game chose to store is validated before the write: an invalid step must not spend
         // the stage. The answer itself is recomputed for the response.
         val earlier = store.stepsOf(communityId = communityId, gameId = gameId, round = playing, userId = userId)

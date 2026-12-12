@@ -399,6 +399,18 @@ class LabStagedFlowTest(
         res.mySteps.size shouldBe 1
     }
 
+    @Test
+    fun `a lab step from a stage the tester is not at draws nothing`(
+        @Autowired dice: RollingStepGame.CountingRandom,
+    ) {
+        aCommunityOfTwo()
+        val drawn = dice.draws.get()
+
+        shouldThrow<LabStageMovedOnException> { step(fromStage = 1, input = null, game = "rolling-step-fake") }
+
+        dice.draws.get() shouldBe drawn
+    }
+
     /** Only the key matters: the store hands back the round it froze first. */
     private fun aRound() = LabRound(
         seed = 7, phase = Phase.ONE, params = json("{}"), award = Award(rule = AwardRule.ALL_QUALIFYING, points = 1),

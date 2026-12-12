@@ -188,6 +188,11 @@ class PlayService(
         val roundGameId = requireNotNull(current.roundGame.id)
         val play = plays.findByRoundGameIdAndUserId(roundGameId = roundGameId, userId = userId)
             ?: throw NotRevealedException()
+
+        // The steps read must be the ones before fromStage: a request for another stage would judge a
+        // snapshot that may lack a burst, and draw a roll the write then throws away.
+        if (play.stage != fromStage) throw StageMovedOnException()
+
         // What the game chose to store is validated before the write: an invalid step must not spend
         // the stage. The answer itself is recomputed for the response.
         val earlier = play.steps.toList()

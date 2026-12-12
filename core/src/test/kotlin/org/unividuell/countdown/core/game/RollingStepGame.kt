@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Primary
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.node.JsonNodeFactory
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * A game whose step stores a server-side roll instead of the client's input. Four stages that do not
@@ -46,9 +47,18 @@ class RollingStepGame : GameType<RollingStepGame.Params> {
         @Bean
         fun rollingStepGame() = RollingStepGame()
 
-        /** Always 0, so a test can name the stored roll. */
         @Bean
         @Primary
-        fun stepRandom() = StepRandom { 0 }
+        fun stepRandom() = CountingRandom()
+    }
+
+    /** Always 0, so a test can name the stored roll; counts its draws, so a test can see none spent. */
+    class CountingRandom : StepRandom {
+        val draws = AtomicInteger()
+
+        override fun nextInt(bound: Int): Int {
+            draws.incrementAndGet()
+            return 0
+        }
     }
 }

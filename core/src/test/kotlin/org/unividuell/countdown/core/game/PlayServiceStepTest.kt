@@ -318,4 +318,19 @@ class PlayServiceStepTest(
         row.stage shouldBe 1
         row.steps.size() shouldBe 1
     }
+
+    @Test
+    fun `a step from a stage the play is not at draws nothing`(@Autowired dice: RollingStepGame.CountingRandom) {
+        val (community, viewer) = aCommunity("Step Stale")
+        val round = announceStep(community = community, gameType = "rolling-step-fake")
+        reveal(community = community, userId = viewer, round = round)
+        val drawn = dice.draws.get()
+
+        shouldThrow<StageMovedOnException> {
+            step(community = community, userId = viewer, round = round, fromStage = 1, input = null)
+        }
+
+        dice.draws.get() shouldBe drawn
+        rowOf(round = round, userId = viewer).stage shouldBe 0
+    }
 }
