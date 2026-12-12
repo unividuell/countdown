@@ -78,8 +78,8 @@ class PushLuckGameType(private val mapper: ObjectMapper) : GameType<PushLuckPara
         if (input != null) throw InvalidStepException("a click carries no input")
 
         // The run is over once a roll burst or reached N: no further click.
-        val over = context.earlier.withIndex().any { (earlier, roll) ->
-            rollAnswer(params = params, stage = earlier, input = roll).let { it.burst || it.reached }
+        val over = context.earlier.withIndex().any { (rolledAt, roll) ->
+            rollAnswer(params = params, stage = rolledAt, input = roll).let { it.burst || it.reached }
         }
         if (over) throw InvalidStepException("the run is over")
 
