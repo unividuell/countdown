@@ -209,7 +209,8 @@ describe('PushLuckBoard', () => {
     const w = mountBoard({ payload: PHASE_TWO, steps: survived(5) })
 
     expect(button(w).text()).toBe('5')
-    expect(secure(w).text()).toBe('5 sichern')
+    expect(secure(w).text()).toContain('Abgabe')
+    expect(secure(w).text()).toContain('Reicht mir')
     expect(secure(w).attributes('disabled')).toBeUndefined()
   })
 
@@ -313,7 +314,7 @@ describe('PushLuckBoard', () => {
     const w = mountBoard({ steps: survived(3) })
 
     expect(secure(w).exists()).toBe(false)
-    expect(w.text()).not.toContain('sichern')
+    expect(w.text()).not.toContain('Abgabe')
   })
 
   it('secure sends the empty guess', async () => {

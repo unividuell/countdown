@@ -22,10 +22,11 @@ Ein Spiel um Mut, das sich in einem Satz erklärt.
  │                          │
  │        ╭────────╮        │
  │        │        │        │  fetter roter Knopf,
- │        │   7 %  │        │  darin das Risiko des nächsten Klicks
+ │        │    7   │        │  darin das Risiko des nächsten Klicks
  │        ╰────────╯        │
  │                          │
- │        [ 7 sichern ]     │  nur Phase zwei
+ │        [  Abgabe  ]      │  nur Phase zwei
+ │         Reicht mir       │
  └──────────────────────────┘
 ```
 
@@ -180,7 +181,7 @@ Klick ──► POST step (Eingabe: keine)
 - Mobil zuerst. **Das Brett ist ein fetter roter Knopf** in der Mitte, rund, mit Tiefe. **Im Knopf steht
   das Risiko des nächsten Klicks:** 0, 1, 2, … in Prozent, ohne Zeichen. Sonst nichts — keine Klickzahl, keine Skala, kein
   Wurf zu sehen; das kommt erst in der Auflösung.
-- **Sichern-Knopf** (nur Phase zwei) darunter, zurückhaltend, mit der Zahl, die man sichert: „7 sichern“.
+- **Sichern-Knopf** (nur Phase zwei) darunter, zurückhaltend: „Abgabe“, darunter kleiner „Reicht mir“.
   Erst nach dem ersten Klick aktiv.
 - **Erreicht** (Phase eins): Jubel statt Knall, Abgabe geht von selbst raus.
 - **Der Wurf braucht Spannung:** Während der Anfrage zittert der Knopf; die Latenz ist Teil der

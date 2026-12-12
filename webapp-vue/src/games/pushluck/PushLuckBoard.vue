@@ -13,7 +13,8 @@ export const BURST_MS = 1000
  *
  *   ┌──────────────────┐
  *   │      ( 7 % )     │   tap = one server step; trembles until the roll shows
- *   │   [ 7 sichern ]  │   phase two only
+ *   │    [ Abgabe ]    │   phase two only: hands in the clicks so far
+ *   │     Reicht mir   │
  *   └──────────────────┘
  *
  * A burst empties the board at once; seen live, the board flashes three times to a short circuit.
@@ -72,7 +73,7 @@ const rolling = ref(false)
 let suspenseOver = true
 let suspense: ReturnType<typeof setTimeout> | undefined
 
-/** Set by „sichern“; a failed hand-in clears it. */
+/** Set by „Abgabe“; a failed hand-in clears it. */
 const securing = ref(false)
 
 const locked = computed(
@@ -211,10 +212,11 @@ const label = computed(() => {
           type="button"
           data-test="push-luck-secure"
           :disabled="locked || shown < 1"
-          class="push-secure h-11 cursor-pointer touch-manipulation rounded-full border px-6 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40"
+          class="push-secure min-h-11 cursor-pointer touch-manipulation rounded-full border px-6 py-1.5 leading-tight disabled:cursor-not-allowed disabled:opacity-40"
           @click="secure"
         >
-          {{ shown }} sichern
+          <span class="block text-sm font-medium">Abgabe</span>
+          <span class="block text-xs">Reicht mir</span>
         </button>
       </div>
 
