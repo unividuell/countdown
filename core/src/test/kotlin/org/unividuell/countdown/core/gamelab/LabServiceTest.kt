@@ -31,6 +31,8 @@ import org.unividuell.countdown.core.game.Phase
 import org.unividuell.countdown.core.game.RoundContext
 import org.unividuell.countdown.core.game.awardFor
 import org.unividuell.countdown.core.game.internal.FindPatternScene
+import org.unividuell.countdown.core.game.internal.PushLuckGameType
+import org.unividuell.countdown.core.game.internal.PushLuckRoll
 import org.unividuell.countdown.core.gamelab.internal.AlreadyGuessedException
 import org.unividuell.countdown.core.gamelab.internal.LabAssetNotFoundException
 import org.unividuell.countdown.core.gamelab.internal.LabAccessDeniedException
@@ -137,6 +139,8 @@ class LabServiceTest(
         "mix-color" -> mapper.readTree("""{"drops":1}""")
         // Start left, start right, start left: two floors, then a miss — valid at every target.
         "stack-floor" -> mapper.readTree("""{"clicks":[0,0,0]}""")
+        // Its guess is empty: the loop below clicks until the run ends.
+        "push-luck" -> mapper.readTree("{}")
         else -> error("no lab test guess for game '$gameId' — add one when the game is added")
     }
 
@@ -546,6 +550,16 @@ class LabServiceTest(
                     userId = mine.other, isSuperAdmin = false, fromStage = 0,
                     input = mapper.readTree("""{"base":"c"}"""),
                 )
+            }
+            // Phase one only guesses once the run has burst or reached N; the rolls are random.
+            if (gameId == "push-luck") {
+                for (stage in 0 until PushLuckGameType.STAGES - 1) {
+                    val answer = service.skip(
+                        slug = community.slug, gameId = gameId, seed = 42, phase = Phase.ONE,
+                        userId = mine.other, isSuperAdmin = false, fromStage = stage, input = null,
+                    ).mySteps.last().answer as PushLuckRoll
+                    if (answer.burst || answer.reached) break
+                }
             }
             service.guess(
                 slug = community.slug, gameId = gameId, seed = 42, phase = Phase.ONE,

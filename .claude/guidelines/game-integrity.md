@@ -55,3 +55,12 @@ player their only attempt.
   the picture hides that.
 - What stands in: the lower bound `Σ clicks + (n − 1) × pauseMs` — a run submitted earlier than
   it can last is marked `SUBMITTED_BEFORE_RUN_END`. **Mark, never reject.**
+
+## A game without a ceiling — Drückeberger
+
+- **The randomness is born on the server, at the click.** `storedStep` rolls once per step with
+  `StepRandom` (a CSPRNG) and stores the roll; `step` and `judge` only read stored rolls.
+- **Nothing the client holds narrows the next roll or N.** A click carries no input, N sits in
+  the solution stream and leaves only through `solution()` after the guess, and the payload says
+  `cashOut`, not N.
+- No click after a burst or after reaching N — refused before anything is written.
