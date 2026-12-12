@@ -141,11 +141,17 @@ describe('PushLuckTrails', () => {
     expect(w.find('[data-test="end"]').exists()).toBe(false)
   })
 
-  it('every name looks the same, none is a button', () => {
-    const w = mountTrails([row('me', [50]), row('b', [50])])
+  it('names no one on screen; each trail and the legend take a player colour', () => {
+    const w = mountTrails([
+      row('b', [50], { colorHex: '#aa0000' }),
+      row('me', [50], { colorHex: '#00aa00' }),
+    ])
+    const hexOf = (el: { element: Element }) => (el.element as HTMLElement).style.backgroundColor
 
-    expect(w.get('[data-test="trail-me"] [data-test="name"]').classes()).toEqual(
-      w.get('[data-test="trail-b"] [data-test="name"]').classes(),
+    expect(w.get('[data-test="trail-b"] [data-test="name"]').classes()).toContain('sr-only')
+    expect(hexOf(w.get('[data-test="trail-b"] [data-test="dot"]'))).toBe('#aa0000')
+    expect(w.get('[data-test="legend"]').findAll('span[style]').map(hexOf)).toEqual(
+      Array(5).fill('#00aa00'),
     )
     expect(w.find('button').exists()).toBe(false)
   })

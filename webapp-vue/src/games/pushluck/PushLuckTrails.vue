@@ -1,15 +1,13 @@
 <script setup lang="ts">
 /**
- * Every run of the round as a trail, sitting on the board's bottom edge: per player their name and
- * below it the trail across the full width, one dot per click, each dot as hot as the roll was
+ * Every run of the round as a trail, sitting on the board's bottom edge: per player one line across
+ * the full width in their colour, no name, one dot per click, each dot as hot as the roll was
  * close to the risk. The last level of a run that did not burst gets a ring: green where it was
  * secured, gold where it reached N. In phase one the head runs at least to N, N in gold: the run
  * ends there anyway. The levels run underneath; a legend at the bottom right says what hot means.
  *
- *   Ben
- *   ●  ●  ●  ◉
- *   Tom
- *   ●  ●  ✸
+ *   ●  ●  ●  ◉      Ben's colour
+ *   ●  ●  ✸         Tom's colour
  *   1  2  3  4
  *        locker ● ● ● ● knapp
  *
@@ -55,6 +53,11 @@ const securedAt = (row: ScoreRow) => (row.clicks !== null && !row.burst ? row.tr
 /** Five steps from cool to hot, for the legend. */
 const LEGEND = [0, 0.25, 0.5, 0.75, 1]
 
+/** The legend in my colour; grey for a viewer without a run, as `useMyColorHex`. */
+const legendHex = computed(
+  () => props.rows.find((row) => row.userId === props.mineUserId)?.colorHex ?? '#525252',
+)
+
 const timeline = useRevealTimeline()
 const verdictReached = timeline.reached('verdict')
 const othersReached = timeline.reached('others')
@@ -79,11 +82,12 @@ function fade(row: ScoreRow) {
         v-for="row in props.rows"
         :key="row.userId"
         :data-test="`trail-${row.userId}`"
-        class="flex flex-col gap-1 transition-opacity"
+        class="transition-opacity"
         :class="landed(row) ? 'opacity-100' : 'opacity-0'"
         :style="fade(row)"
       >
-        <span data-test="name" class="truncate text-sm text-on-surface">{{ row.name }}</span>
+        <!-- No name on screen: the player's colour says whose run it is; the table names them. -->
+        <span data-test="name" class="sr-only">{{ row.name }}</span>
 
         <div class="grid items-center" :style="grid">
           <span
@@ -109,8 +113,8 @@ function fade(row: ScoreRow) {
             <span v-else class="trail-mark relative">
               <span
                 data-test="dot"
-                class="trail-dot absolute inset-0 rounded-full"
-                :style="{ opacity: opacityOf(dot.heat) }"
+                class="absolute inset-0 rounded-full"
+                :style="{ backgroundColor: row.colorHex, opacity: opacityOf(dot.heat) }"
               />
 
               <!-- A ring around the last level: gold where it reached N, green where it was secured. -->
@@ -149,8 +153,8 @@ function fade(row: ScoreRow) {
       <span
         v-for="heat in LEGEND"
         :key="heat"
-        class="trail-dot size-2.5 rounded-full"
-        :style="{ opacity: opacityOf(heat) }"
+        class="size-2.5 rounded-full"
+        :style="{ backgroundColor: legendHex, opacity: opacityOf(heat) }"
       />
       <span>knapp</span>
     </div>
@@ -158,16 +162,12 @@ function fade(row: ScoreRow) {
 </template>
 
 <style scoped>
-/* Game artwork, the same in light and dark: orange reads on both grounds, and a close call is no
-   error, so not red. Gold as Hochstapler's target floor; red for the burst, as the button. */
+/* Dots take their player's colour. Gold as Hochstapler's target floor; red for the burst, as the
+   button; the same in light and dark. */
 .trail-mark {
   width: 70%;
   max-width: 1.5rem;
   aspect-ratio: 1;
-}
-
-.trail-dot {
-  background: #ea580c;
 }
 
 .trail-burst {
