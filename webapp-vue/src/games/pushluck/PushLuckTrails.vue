@@ -8,8 +8,9 @@
  *   Tom  ● ● 💥  ┃
  *
  * One grid for all rows, its rows a subgrid, so dot k stands in the same column in every row and
- * the gold line crosses them all. The dot columns shrink to fit the frame; below their floor the
- * frame scrolls. My trail lands with the verdict, the others' with their rows in the table.
+ * the gold line crosses them all. Cells fill the frame up to a cap and shrink to fit it; below
+ * their floor the frame scrolls. My trail lands with the verdict, the others' with their rows in
+ * the table.
  */
 import { computed } from 'vue'
 import { CELL_STAGGER_MS, FADE_MS, othersDelayMs } from '@/games/revealChoreography'
@@ -28,9 +29,12 @@ const columns = computed(() =>
   Math.max(props.target ?? 0, ...props.rows.map((row) => row.trail.length)),
 )
 
+// Cells grow into the frame's free space up to a cap (few clicks, few players: big dots) and shrink
+// to their floor before the frame scrolls (many). `min-h-0` lets the rows shrink: the grid's own
+// minimum would hold them at the cap.
 const grid = computed(() => ({
-  gridTemplateColumns: `4.5rem repeat(${columns.value + 1}, minmax(0.375rem, 0.875rem))`,
-  gridTemplateRows: `repeat(${Math.max(1, props.rows.length)}, 1.5rem)`,
+  gridTemplateColumns: `4.5rem repeat(${columns.value + 1}, minmax(0.375rem, 2rem))`,
+  gridTemplateRows: `repeat(${Math.max(1, props.rows.length)}, minmax(1.5rem, 2.5rem))`,
 }))
 
 /** Column of click k: the name takes the first. */
@@ -63,7 +67,7 @@ const goalFade = { transitionDuration: `${FADE_MS}ms`, transitionDelay: `${CELL_
 </script>
 
 <template>
-  <div class="absolute inset-0 overflow-auto">
+  <div class="absolute inset-0 flex flex-col overflow-auto">
     <p
       v-if="props.target !== null"
       data-test="goal"
@@ -74,7 +78,7 @@ const goalFade = { transitionDuration: `${FADE_MS}ms`, transitionDelay: `${CELL_
       Ziel: {{ props.target }} Klicks
     </p>
 
-    <div class="grid" :style="grid">
+    <div class="grid min-h-0 flex-1" :style="grid">
       <div
         v-for="(row, index) in props.rows"
         :key="row.userId"
