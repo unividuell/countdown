@@ -142,8 +142,13 @@ class PushLuckGameType(private val mapper: ObjectMapper) : GameType<PushLuckPara
         /** Stage 0..101: from stage 100 on a click always bursts. */
         const val STAGES = 102
 
-        /** N around: difficulty 0.0 -> 4..8, 1.0 -> 10..16. */
-        fun targetRange(difficulty: Double): IntRange =
-            (4 + Math.floor(6 * difficulty).toInt())..(8 + Math.floor(8 * difficulty).toInt())
+        /**
+         * N from a window three wide that moves with difficulty: 0.0 -> 6..8, 1.0 -> 14..16.
+         * Narrow, so difficulty sets N more than luck does. At 14..16 one of five gets there ~86 %.
+         */
+        fun targetRange(difficulty: Double): IntRange {
+            val low = 6 + Math.floor(8 * difficulty).toInt()
+            return low..(low + 2)
+        }
     }
 }

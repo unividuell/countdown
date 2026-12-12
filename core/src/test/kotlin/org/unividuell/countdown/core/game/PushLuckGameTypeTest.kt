@@ -77,10 +77,10 @@ class PushLuckGameTypeTest {
         val low = (0 until 1000).map { draw(random = random(solution = it), difficulty = 0.0).target!! }
         val high = (0 until 1000).map { draw(random = random(solution = it), difficulty = 1.0).target!! }
 
-        low.all { it in 4..8 } shouldBe true
-        high.all { it in 10..16 } shouldBe true
-        low.toSet() shouldBe (4..8).toSet()
-        high.toSet() shouldBe (10..16).toSet()
+        low.all { it in 6..8 } shouldBe true
+        high.all { it in 14..16 } shouldBe true
+        low.toSet() shouldBe (6..8).toSet()
+        high.toSet() shouldBe (14..16).toSet()
         (0 until 50).all { draw(random = random(solution = it), phase = Phase.TWO).target == null } shouldBe true
     }
 

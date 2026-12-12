@@ -135,8 +135,11 @@ Klick ──► POST step (Eingabe: keine)
 - **N ist das Rundengeheimnis.** Gezogen aus `GameRandom.solution`, nie in der Payload, erst über
   `solution()` nach der eigenen Abgabe. Verdeckt, damit jeder Klick der letzte sein kann — im Guten wie
   im Schlechten. Entscheidung gibt es in Phase eins keine; gezeigt wird N vorher nicht, auch kein Bereich.
-- **N hängt an der Schwierigkeit**, vorläufig: leichteste Runde aus 4–8, schwerste aus 10–16, im Labor
-  eingestellt. Erfolgschance: N = 4 ≈ 94 %, N = 8 ≈ 75 %, N = 12 ≈ 50 %, N = 16 ≈ 30 %.
+- **N hängt an der Schwierigkeit:** ein Fenster, drei breit, das mit ihr wandert — leichteste Runde aus
+  6–8, schwerste aus 14–16. Schmal, damit eine schwere Runde nicht leichter ausfällt als eine leichte.
+  Erfolgschance einer Person: N = 8 ≈ 75 %, N = 12 ≈ 50 %, N = 14 ≈ 39 %, N = 16 ≈ 28 %. Bei fünf
+  Spielern schafft es in der schwersten Runde mindestens einer zu ≈ 86 % (1 − (1 − P)⁵, über 14–16
+  gemittelt). 16–18 (≈ 74 %) ließ bei sechs Spielern etwa jede fünfte Runde alle leer ausgehen — zu oft.
 - **Erreicht:** Der Klick, der die N. Stufe übersteht, antwortet `reached`. Danach kein weiterer Zug
   (Haken wirft wie nach dem Platzen, vor dem Schreiben).
 - **Gleichstand teilt** (`deviation ==`), wie überall.
