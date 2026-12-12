@@ -117,13 +117,21 @@ function fade(row: ScoreRow) {
                 :style="{ backgroundColor: row.colorHex, opacity: opacityOf(dot.heat) }"
               />
 
-              <!-- A ring around the last level: gold where it reached N, green where it was secured. -->
+              <!-- A ring around the last level: gold where it reached N, green where it was secured.
+                   Every other dot gets a thin outline in the theme's ink, so a pale dot in a dark
+                   colour still shows on the dark board. -->
               <span
                 v-if="dot.click === securedAt(row)"
                 data-test="end"
                 aria-hidden="true"
                 class="absolute -inset-1 rounded-full"
                 :class="props.target === null ? 'trail-secured' : 'trail-reached'"
+              />
+              <span
+                v-else
+                data-test="outline"
+                aria-hidden="true"
+                class="trail-outline absolute inset-0 rounded-full"
               />
             </span>
           </span>
@@ -150,12 +158,13 @@ function fade(row: ScoreRow) {
       class="flex items-center justify-end gap-1.5 text-xs text-on-surface-variant"
     >
       <span>locker</span>
-      <span
-        v-for="heat in LEGEND"
-        :key="heat"
-        class="size-2.5 rounded-full"
-        :style="{ backgroundColor: legendHex, opacity: opacityOf(heat) }"
-      />
+      <span v-for="heat in LEGEND" :key="heat" class="relative size-2.5">
+        <span
+          class="absolute inset-0 rounded-full"
+          :style="{ backgroundColor: legendHex, opacity: opacityOf(heat) }"
+        />
+        <span class="trail-outline absolute inset-0 rounded-full" />
+      </span>
       <span>knapp</span>
     </div>
   </div>
@@ -168,6 +177,10 @@ function fade(row: ScoreRow) {
   width: 70%;
   max-width: 1.5rem;
   aspect-ratio: 1;
+}
+
+.trail-outline {
+  border: 1px solid var(--color-on-surface-variant);
 }
 
 .trail-burst {

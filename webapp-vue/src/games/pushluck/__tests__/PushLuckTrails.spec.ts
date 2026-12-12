@@ -141,6 +141,13 @@ describe('PushLuckTrails', () => {
     expect(w.find('[data-test="end"]').exists()).toBe(false)
   })
 
+  it('outlines every dot but the ringed one', () => {
+    const w = mountTrails([row('me', [50, 50, 50], { points: 1 })])
+
+    expect(w.findAll('[data-test="outline"]')).toHaveLength(2)
+    expect(w.findAll('[data-test="end"]')).toHaveLength(1)
+  })
+
   it('names no one on screen; each trail and the legend take a player colour', () => {
     const w = mountTrails([
       row('b', [50], { colorHex: '#aa0000' }),
