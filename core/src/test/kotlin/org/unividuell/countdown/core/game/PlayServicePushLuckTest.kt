@@ -86,7 +86,7 @@ class PlayServicePushLuckTest(
         return store.announce(
             edition = edition, roundNumber = roundNumber,
             gameType = "push-luck", params = mapper.readTree("""{"stepPercent":1,"target":null}"""),
-            award = Award(rule = AwardRule.ALL_QUALIFYING, points = 1), announcedAt = clock.instant(),
+            award = Award(rule = AwardRule.CLOSEST_ONLY, points = 1), announcedAt = clock.instant(),
         )
     }
 
