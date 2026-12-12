@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional
 import org.unividuell.countdown.core.game.AssetViewer
 import org.unividuell.countdown.core.game.GuessAction
 import org.unividuell.countdown.core.game.GuessContext
+import org.unividuell.countdown.core.game.StepRandom
 import org.unividuell.countdown.core.game.StoredAsset
 import org.unividuell.countdown.core.game.guessActionFor
 import org.unividuell.countdown.core.game.mayFetch
@@ -30,6 +31,7 @@ class PlayService(
     private val clock: Clock,
     private val history: HistoryService,
     private val assets: RoundAssetStore,
+    private val stepRandom: StepRandom,
 ) {
     private val logger = KotlinLogging.logger {}
 
@@ -186,14 +188,16 @@ class PlayService(
         val roundGameId = requireNotNull(current.roundGame.id)
         val play = plays.findByRoundGameIdAndUserId(roundGameId = roundGameId, userId = userId)
             ?: throw NotRevealedException()
-        // Validated before the write: an invalid input must not spend the stage. The answer itself
-        // is recomputed for the response.
-        current.handle.step(
-            params = current.roundGame.params, stage = fromStage, input = input, earlier = play.steps.toList(),
+        // What the game chose to store is validated before the write: an invalid step must not spend
+        // the stage. The answer itself is recomputed for the response.
+        val earlier = play.steps.toList()
+        val stored = current.handle.storedStep(
+            params = current.roundGame.params, stage = fromStage, input = input, earlier = earlier,
+            random = stepRandom,
         )
+        current.handle.step(params = current.roundGame.params, stage = fromStage, input = stored, earlier = earlier)
         val advanced = plays.advanceStage(
-            roundGameId = roundGameId, userId = userId, expectedStage = fromStage,
-            input = input ?: NullNode.instance,
+            roundGameId = roundGameId, userId = userId, expectedStage = fromStage, input = stored,
         )
         if (advanced == 0) {
             plays.findByRoundGameIdAndUserId(roundGameId = roundGameId, userId = userId)

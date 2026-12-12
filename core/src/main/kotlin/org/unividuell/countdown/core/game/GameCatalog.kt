@@ -3,6 +3,7 @@ package org.unividuell.countdown.core.game
 import org.springframework.stereotype.Component
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.node.NullNode
 
 /**
  * One game, with its generic parameter captured, so the rest of the module can hold
@@ -63,6 +64,19 @@ class GameTypeHandle<P : Any>(
             params = paramsOf(params), stage = stage, input = input?.takeUnless { it.isNull },
             context = StepContext(earlier = earlier.map { it.takeUnless(JsonNode::isNull) }),
         )
+
+    /**
+     * What a step stores, from a stored `params` blob. `NullNode` is no input going in, and no stored
+     * input coming out — like [step].
+     */
+    fun storedStep(
+        params: JsonNode, stage: Int, input: JsonNode?, earlier: List<JsonNode>, random: StepRandom,
+    ): JsonNode =
+        type.storedStep(
+            params = paramsOf(params), stage = stage, input = input?.takeUnless { it.isNull },
+            context = StepContext(earlier = earlier.map { it.takeUnless(JsonNode::isNull) }),
+            random = random,
+        ) ?: NullNode.instance
 
     /** Compute (expensively) the round's assets, from a stored `params` blob. Names are unique per round. */
     fun produceAssets(params: JsonNode): List<RoundAsset> =
