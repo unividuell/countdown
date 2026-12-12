@@ -135,6 +135,7 @@ describe('PushLuckBoard', () => {
     expect(w.find('.push-shard-fly').exists()).toBe(true)
     expect(button(w).attributes('disabled')).toBeDefined()
     expect(w.emitted('guess')).toEqual([[{}]])
+    expect(w.emitted('shatter')).toHaveLength(1)
   })
 
   it('reaching the target cheers and submits once', async () => {
@@ -230,6 +231,7 @@ describe('PushLuckBoard', () => {
 
     expect(w.findAll('[data-test="push-luck-shard"]').length).toBeGreaterThan(0)
     expect(w.find('.push-shard-fly').exists()).toBe(false)
+    expect(w.emitted('shatter')).toBeUndefined()
   })
 
   it('no auto-submit with a guess already in', () => {

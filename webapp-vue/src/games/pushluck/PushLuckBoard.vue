@@ -1,6 +1,9 @@
 <script lang="ts">
 /** The roll's suspense: no result shows sooner after the tap. Provisional, tuned in the lab. */
 export const MIN_ROLL_MS = 600
+
+/** How long a live burst's pieces fly; the game keeps the board until they have. */
+export const SHATTER_MS = 650
 </script>
 
 <script setup lang="ts">
@@ -42,6 +45,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   skip: [stage: number]
   guess: [value: Record<string, never>]
+  /** A burst seen live started flying apart. */
+  shatter: []
 }>()
 
 // Its sounds are governed by the header's sound switch, which wakes the graph while it is here.
@@ -120,6 +125,7 @@ function settle(): void {
 
   if (burst.value) {
     shattering.value = true
+    emit('shatter')
     playBurst()
   } else if (reached.value) {
     playReached()
@@ -155,6 +161,9 @@ function secure(): void {
   playSecured()
   emit('guess', {})
 }
+
+/** For the stylesheet's `v-bind`. */
+const shatterDuration = `${SHATTER_MS}ms`
 
 /** Radial cracks, in degrees clockwise from 3 o'clock: uneven, so the pieces differ. */
 const CRACKS_DEG = [0, 52, 98, 148, 197, 243, 292, 334]
@@ -296,7 +305,7 @@ button:active:not(:disabled) .push-face {
   }
 
   .push-shard-fly {
-    animation: push-shard-fly 650ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+    animation: push-shard-fly v-bind(shatterDuration) cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
   }
 }
 

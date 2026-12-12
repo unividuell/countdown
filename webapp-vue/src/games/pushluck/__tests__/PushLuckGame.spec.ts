@@ -1,9 +1,12 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { gameProps } from '@/games/__tests__/gameFixtures'
+import { gameEntry, gameProps } from '@/games/__tests__/gameFixtures'
 import type { GameProps } from '@/games/GameProps'
-import PushLuckBoard from '../PushLuckBoard.vue'
+import { gameComponents } from '@/games/registry'
+import PushLuckBoard, { SHATTER_MS } from '../PushLuckBoard.vue'
 import PushLuckGame from '../PushLuckGame.vue'
+import PushLuckReveal from '../PushLuckReveal.vue'
+import type { ScoreRow } from '../scoreboard'
 
 enableAutoUnmount(afterEach)
 
@@ -20,7 +23,7 @@ function mountGame(over: Partial<GameProps> = {}) {
       steps: STEPS,
       ...over,
     }),
-    global: { stubs: { PushLuckBoard: true } },
+    global: { stubs: { PushLuckBoard: true, PushLuckReveal: true } },
   })
 }
 
@@ -39,12 +42,62 @@ describe('PushLuckGame', () => {
     expect(board.props('submitted')).toBe(false)
   })
 
-  it('a guess of mine takes the board away', () => {
-    expect(mountGame({ myGuess: {} }).findComponent(PushLuckBoard).exists()).toBe(false)
+  it('a guess of mine shows the reveal instead of the board', () => {
+    const w = mountGame({ myGuess: {} })
+
+    expect(w.findComponent(PushLuckBoard).exists()).toBe(false)
+    expect(w.findComponent(PushLuckReveal).exists()).toBe(true)
   })
 
-  it('a closed round takes the board away', () => {
-    expect(mountGame({ closed: true }).findComponent(PushLuckBoard).exists()).toBe(false)
+  it('a closed round shows the reveal instead of the board', () => {
+    const w = mountGame({ closed: true })
+
+    expect(w.findComponent(PushLuckBoard).exists()).toBe(false)
+    expect(w.findComponent(PushLuckReveal).exists()).toBe(true)
+  })
+
+  it('the reveal gets the rows, the target, and is live only under CLOSEST_ONLY', () => {
+    const entry = gameEntry({
+      userId: 'me',
+      outcome: { clicks: 2, burst: false },
+      steps: [{ roll: 50 }, { roll: 50 }],
+      points: 1,
+    })
+    const reveal = mountGame({
+      closed: true,
+      entries: [entry],
+      mineUserId: 'me',
+      solution: { target: 4 },
+      awardRule: 'CLOSEST_ONLY',
+    }).getComponent(PushLuckReveal)
+
+    expect(reveal.props('solution')).toEqual({ target: 4 })
+    expect(reveal.props('rows').map((row: ScoreRow) => row.clicks)).toEqual([2])
+    expect(reveal.props('live')).toBe(true)
+    expect(reveal.props('animate')).toBe(false)
+  })
+
+  it('a live burst keeps the board until it has shattered', async () => {
+    vi.useFakeTimers()
+    try {
+      const w = mountGame()
+
+      w.getComponent(PushLuckBoard).vm.$emit('shatter')
+      await w.setProps({ myGuess: {} })
+      await vi.advanceTimersByTimeAsync(SHATTER_MS - 1)
+      expect(w.findComponent(PushLuckBoard).exists()).toBe(true)
+      expect(w.findComponent(PushLuckReveal).exists()).toBe(false)
+
+      await vi.advanceTimersByTimeAsync(1)
+      expect(w.findComponent(PushLuckBoard).exists()).toBe(false)
+      expect(w.getComponent(PushLuckReveal).props('animate')).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('is in the registry', () => {
+    expect(gameComponents['push-luck']).toBe(PushLuckGame)
   })
 
   it("the board's step and guess are passed up", () => {
