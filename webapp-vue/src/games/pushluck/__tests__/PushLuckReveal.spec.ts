@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { expectJudgesWithVerdict } from '@/games/__tests__/judgesWithVerdict'
 import { TIMELINE_TIMERS } from '@/games/__tests__/timelineTiming'
-import PushLuckFrame from '../PushLuckFrame.vue'
 import PushLuckReveal from '../PushLuckReveal.vue'
 import type { ScoreRow } from '../scoreboard'
 import { trailOf } from '../trail'
@@ -46,10 +45,11 @@ function mountReveal(solution: PushLuckSolution | null) {
 }
 
 describe('PushLuckReveal', () => {
-  it('draws the trails into the board’s frame', () => {
+  it('draws the trails without the board’s square frame', () => {
     const w = mountReveal(PHASE_ONE)
 
-    expect(w.getComponent(PushLuckFrame).find('[data-test="trail-me"]').exists()).toBe(true)
+    expect(w.find('[data-test="trail-me"]').exists()).toBe(true)
+    expect(w.find('[data-test="push-luck-frame"]').exists()).toBe(false)
   })
 
   it('phase one names the target over the level column', () => {

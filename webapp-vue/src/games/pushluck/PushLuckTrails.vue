@@ -1,16 +1,16 @@
 <script setup lang="ts">
 /**
- * Every run of the round as a trail, sitting on the board's bottom edge: per player one line across
+ * Every run of the round as a trail: per player one line across
  * the full width in their colour, no name, one dot per click, each dot as hot as the roll was close
  * to the risk, and hatched closer in the theme's ink. The last level of a run that did not burst
  * gets a ring: green where it was secured — thick for the winner, thin for the rest — gold where
  * it reached N. In phase one the head runs at least to N, N in gold: the run ends there anyway. The
- * levels run underneath; a legend at the bottom right says what hot means.
+ * levels run on top, under a legend at the top right that says what hot means.
  *
+ *        locker ● ● ● ● knapp
+ *   1  2  3  4
  *   ●  ●  ●  ◉      Ben's colour
  *   ●  ●  ✸         Tom's colour
- *   1  2  3  4
- *        locker ● ● ● ● knapp
  *
  * Head and trails share one column template on one width, so level k stands in the same column
  * everywhere. Columns are 2rem at most and share the width below that, so a short run stays compact
@@ -86,9 +86,39 @@ function fade(row: ScoreRow) {
 </script>
 
 <template>
-  <div class="flex flex-1 flex-col gap-3">
-    <!-- Trails sit on the board's bottom edge, the levels under them, the legend last. -->
-    <div class="mt-auto flex flex-col gap-3">
+  <div class="flex flex-col gap-3">
+    <div
+      data-test="legend"
+      class="flex items-center justify-end gap-1.5 text-xs text-on-surface-variant"
+    >
+      <span>locker</span>
+      <span v-for="heat in LEGEND" :key="heat" class="relative size-2.5">
+        <span
+          class="absolute inset-0 rounded-full"
+          :style="{ backgroundColor: legendHex, opacity: opacityOf(heat) }"
+        />
+        <span class="absolute inset-0 rounded-full" :style="hatchOf(heat)" />
+        <span class="trail-outline absolute inset-0 rounded-full" />
+      </span>
+      <span>knapp</span>
+    </div>
+
+    <!-- The levels, the trails under them. -->
+    <div class="flex flex-col gap-3">
+      <div
+        data-test="head"
+        class="grid text-center text-xs text-on-surface-variant tabular-nums"
+        :style="grid"
+      >
+        <span
+          v-for="level in levels"
+          :key="level"
+          data-test="level"
+          :class="{ 'trail-goal-text font-semibold': level === props.target }"
+          >{{ headOf(level) }}</span
+        >
+      </div>
+
       <div
         v-for="row in props.rows"
         :key="row.userId"
@@ -154,36 +184,6 @@ function fade(row: ScoreRow) {
           </span>
         </div>
       </div>
-
-      <div
-        data-test="head"
-        class="grid text-center text-xs text-on-surface-variant tabular-nums"
-        :style="grid"
-      >
-        <span
-          v-for="level in levels"
-          :key="level"
-          data-test="level"
-          :class="{ 'trail-goal-text font-semibold': level === props.target }"
-          >{{ headOf(level) }}</span
-        >
-      </div>
-    </div>
-
-    <div
-      data-test="legend"
-      class="flex items-center justify-end gap-1.5 text-xs text-on-surface-variant"
-    >
-      <span>locker</span>
-      <span v-for="heat in LEGEND" :key="heat" class="relative size-2.5">
-        <span
-          class="absolute inset-0 rounded-full"
-          :style="{ backgroundColor: legendHex, opacity: opacityOf(heat) }"
-        />
-        <span class="absolute inset-0 rounded-full" :style="hatchOf(heat)" />
-        <span class="trail-outline absolute inset-0 rounded-full" />
-      </span>
-      <span>knapp</span>
     </div>
   </div>
 </template>

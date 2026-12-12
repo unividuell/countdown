@@ -1,10 +1,9 @@
 <script setup lang="ts">
 /**
- * The card after the round: every run as a trail, in the board's frame so the switch does not
- * jump, and the table below.
+ * The card after the round: every run as a trail, and the table below. The trails take only the
+ * height they need, not the board's square: an empty square read as something missing.
  */
 import { provideRevealTimeline } from '@/games/revealTimeline'
-import PushLuckFrame from './PushLuckFrame.vue'
 import PushLuckScoreboard from './PushLuckScoreboard.vue'
 import PushLuckTrails from './PushLuckTrails.vue'
 import type { ScoreRow } from './scoreboard'
@@ -25,13 +24,11 @@ provideRevealTimeline({ animate: props.animate, won: () => null, judged: 'before
 
 <template>
   <div data-test="push-luck-reveal" class="flex flex-col gap-6">
-    <PushLuckFrame>
-      <PushLuckTrails
-        :rows="props.rows"
-        :target="props.solution?.target ?? null"
-        :mine-user-id="props.mineUserId"
-      />
-    </PushLuckFrame>
+    <PushLuckTrails
+      :rows="props.rows"
+      :target="props.solution?.target ?? null"
+      :mine-user-id="props.mineUserId"
+    />
 
     <PushLuckScoreboard
       :rows="props.rows"

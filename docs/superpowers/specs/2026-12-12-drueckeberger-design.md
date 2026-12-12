@@ -200,7 +200,7 @@ Klick ──► POST step (Eingabe: keine)
 ## Auflösung
 
 Wie Hochstapler und Verrohrung: Takt, Zwischenstand; in Phase zwei der Sieger vorn, in Phase eins im
-Kopf „Ziel: N Klicks“. **Die Fläche behält die Maße des Bretts**, damit beim Wechsel nichts springt.
+Kopf „Ziel: N Klicks“. **Die Fläche ist so hoch wie die Spuren**, nicht quadratisch wie das Brett: ein leeres Quadrat wirkte, als fehle etwas. Oben rechts die Legende, darunter die Klickzahlen, dann die Spuren.
 Darauf die **Klickspuren**: eine Zeile je Spieler, ein Punkt je Klick.
 
 ```
