@@ -1,18 +1,17 @@
 <script setup lang="ts">
 /**
  * Every run of the round as a trail, sitting on the board's bottom edge: per player their name and
- * below it the trail across the full width, one dot per click, each dot as hot as the roll was close to the
- * risk. The last level of a run that did not burst gets a ring: green where it was secured, gold
- * where it reached N. In phase one the head runs at least to N, N in gold: the run ends there
- * anyway. The levels run underneath; a legend on top says what hot means.
- *
- *   locker ● ● ● ● knapp
+ * below it the trail across the full width, one dot per click, each dot as hot as the roll was
+ * close to the risk. The last level of a run that did not burst gets a ring: green where it was
+ * secured, gold where it reached N. In phase one the head runs at least to N, N in gold: the run
+ * ends there anyway. The levels run underneath; a legend at the bottom right says what hot means.
  *
  *   Ben
  *   ●  ●  ●  ◉
  *   Tom
  *   ●  ●  ✸
  *   1  2  3  4
+ *        locker ● ● ● ● knapp
  *
  * Head and trails share one column template on one width, so level k stands in the same column
  * everywhere. Cells fill the width up to a cap and shrink to a floor; below it the frame scrolls.
@@ -73,18 +72,7 @@ function fade(row: ScoreRow) {
 
 <template>
   <div class="absolute inset-0 flex flex-col gap-3 overflow-auto">
-    <div data-test="legend" class="flex items-center gap-1.5 text-xs text-on-surface-variant">
-      <span>locker</span>
-      <span
-        v-for="heat in LEGEND"
-        :key="heat"
-        class="trail-dot size-2.5 rounded-full"
-        :style="{ opacity: opacityOf(heat) }"
-      />
-      <span>knapp</span>
-    </div>
-
-    <!-- Trails sit on the board's bottom edge, the levels under them. -->
+    <!-- Trails sit on the board's bottom edge, the levels under them, the legend last. -->
     <div class="mt-auto flex flex-col gap-3">
       <div
         v-for="row in props.rows"
@@ -150,6 +138,20 @@ function fade(row: ScoreRow) {
           >{{ headOf(level) }}</span
         >
       </div>
+    </div>
+
+    <div
+      data-test="legend"
+      class="flex items-center justify-end gap-1.5 text-xs text-on-surface-variant"
+    >
+      <span>locker</span>
+      <span
+        v-for="heat in LEGEND"
+        :key="heat"
+        class="trail-dot size-2.5 rounded-full"
+        :style="{ opacity: opacityOf(heat) }"
+      />
+      <span>knapp</span>
     </div>
   </div>
 </template>
