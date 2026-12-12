@@ -186,7 +186,8 @@ Klick ──► POST step (Eingabe: keine)
 - **Der Wurf braucht Spannung:** Während der Anfrage zittert der Knopf; die Latenz ist Teil der
   Spannung, nicht Wartezeit. Eine Mindestdauer stellt der Bauende im Labor ein.
 - **Überstanden:** kurzer Klack, die Prozentzahl im Knopf steigt.
-- **Geplatzt:** Knall, der Knopf zerbirst; reduzierte Bewegung beachten
+- **Geplatzt:** alles verschwindet vom Brett; das Brett blitzt dreimal in einer Sekunde in der
+  Schriftfarbe (mehr erlaubt WCAG nicht), dazu ein Kurzschluss; bei reduzierter Bewegung kein Blitz
   ([frontend-ui.md](../../../.claude/guidelines/frontend-ui.md)). Danach geht die Abgabe von selbst raus.
 - **Gesichert:** Kasse klingelt, Abgabe geht raus.
 - Ton über `useSoundStage()` wie bei den anderen Brettern.
@@ -229,6 +230,6 @@ werden im Code eingestellt und im Labor geprüft.
 ## Dem Bauenden überlassen
 
 - Name und Signatur des neuen Hakens; wie die Zufallsquelle hineingereicht wird.
-- Mindestdauer des Wurfs, Zittern, Zerbersten, Klänge.
+- Mindestdauer des Wurfs, Zittern, Klänge.
 - Farbskala der Heatmap (hell und dunkel lesbar).
 - N-Bereich — vorläufig, im Labor eingestellt.

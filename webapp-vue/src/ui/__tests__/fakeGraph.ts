@@ -51,8 +51,10 @@ export const graph = {
     filters.push(filter)
     return filter
   },
+  createWaveShaper: () => ({ curve: null, oversample: 'none', connect: (to: unknown) => to }),
   createOscillator: () => {
     const node = {
+      type: 'sine',
       frequency: param(),
       connect: (to: unknown) => to,
       start: (at: number) =>

@@ -3,7 +3,7 @@ import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { gameEntry, gameProps } from '@/games/__tests__/gameFixtures'
 import type { GameProps } from '@/games/GameProps'
 import { gameComponents } from '@/games/registry'
-import PushLuckBoard, { SHATTER_MS } from '../PushLuckBoard.vue'
+import PushLuckBoard, { BURST_MS } from '../PushLuckBoard.vue'
 import PushLuckGame from '../PushLuckGame.vue'
 import PushLuckReveal from '../PushLuckReveal.vue'
 import type { ScoreRow } from '../scoreboard'
@@ -77,14 +77,14 @@ describe('PushLuckGame', () => {
     expect(reveal.props('animate')).toBe(false)
   })
 
-  it('a live burst keeps the board until it has shattered', async () => {
+  it('a live burst keeps the board until it has flashed', async () => {
     vi.useFakeTimers()
     try {
       const w = mountGame()
 
-      w.getComponent(PushLuckBoard).vm.$emit('shatter')
+      w.getComponent(PushLuckBoard).vm.$emit('burst')
       await w.setProps({ myGuess: {} })
-      await vi.advanceTimersByTimeAsync(SHATTER_MS - 1)
+      await vi.advanceTimersByTimeAsync(BURST_MS - 1)
       expect(w.findComponent(PushLuckBoard).exists()).toBe(true)
       expect(w.findComponent(PushLuckReveal).exists()).toBe(false)
 

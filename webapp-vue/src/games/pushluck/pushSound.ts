@@ -2,7 +2,8 @@
  * Drückeberger's voice, synthesised into `soundOutput` like the knock: nothing to load.
  *
  *   click     one short knock: survived, the risk climbs
- *   burst     a noise crack over a falling thump
+ *   burst     a short circuit: a clipped mains buzz on a bad contact, crackling sparks, three
+ *             bangs on the board's three flashes, then the buzz sags and dies
  *   reached   four knocks rising, the last rings
  *   secured   „ka-ching“: a drawer tick, then two bells a third apart
  */
@@ -77,13 +78,91 @@ function noise(
   source.stop(at + seconds)
 }
 
-const BURST_NOISE_S = 0.35
-const BURST_NOISE_HZ = 2500
-/** The thump under the crack: 110 Hz falling to 40 Hz. */
-export const BURST_THUMP_HZ = 110
-const BURST_THUMP_TO_HZ = 40
+/** When the bangs fall after the burst shows: on the board's three flashes. */
+export const BURST_BANGS_S = [0, 0.35, 0.7]
+const BURST_BANG_PEAKS = [0.6, 0.5, 0.4]
+/** The arc: mains hum and its octave. */
+export const BURST_BUZZ_HZ = [100, 50]
+/** Each bang's thud, falling to 35 Hz. */
+export const BURST_THUD_HZ = 90
+const BURST_S = 1.0
+/** From here the buzz sags in pitch until it dies. */
+const BURST_SAG_S = 0.7
 
-/** The button bursts. */
+/** A hard clip: turns the clean hum into a snarling arc. */
+function clip(graph: AudioContext): WaveShaperNode {
+  const curve = new Float32Array(1024)
+  for (let i = 0; i < curve.length; i++) {
+    curve[i] = Math.tanh(((i / (curve.length - 1)) * 2 - 1) * 12)
+  }
+
+  const shaper = graph.createWaveShaper()
+  shaper.curve = curve
+  shaper.oversample = '4x'
+  return shaper
+}
+
+/** The arc: saw + square, clipped, gated on and off at random like a bad contact. */
+function buzz(graph: AudioContext, bus: AudioNode, at: number): void {
+  const gate = graph.createGain()
+  gate.gain.setValueAtTime(0, at)
+
+  // The contact flutters: 8–30 ms on, 5–40 ms off; louder around each bang.
+  let t = at
+  while (t < at + BURST_S) {
+    const near = BURST_BANGS_S.some((bang) => Math.abs(t - at - bang) < 0.08)
+    gate.gain.setValueAtTime(near ? 0.35 : 0.12 + Math.random() * 0.12, t)
+    t += 0.008 + Math.random() * 0.022
+    gate.gain.setValueAtTime(0, t)
+    t += 0.005 + Math.random() * 0.035
+  }
+  gate.gain.setValueAtTime(0, at + BURST_S)
+
+  const highpass = graph.createBiquadFilter()
+  highpass.type = 'highpass'
+  highpass.frequency.value = 80
+
+  const mix = graph.createGain()
+  mix.gain.value = 0.5
+  mix.connect(clip(graph)).connect(highpass).connect(gate).connect(bus)
+
+  BURST_BUZZ_HZ.forEach((hz, i) => {
+    const oscillator = graph.createOscillator()
+    oscillator.type = i === 0 ? 'sawtooth' : 'square'
+    oscillator.frequency.setValueAtTime(hz, at)
+    oscillator.frequency.setValueAtTime(hz, at + BURST_SAG_S)
+    oscillator.frequency.exponentialRampToValueAtTime(hz * 0.38, at + BURST_S)
+    oscillator.connect(mix)
+    oscillator.start(at)
+    oscillator.stop(at + BURST_S + STOP_FADE_S)
+  })
+}
+
+/** Sparks: sparse clicks of bright noise over the whole burst, thinning out. */
+function sparks(graph: AudioContext, bus: AudioNode, at: number): void {
+  const length = Math.ceil(graph.sampleRate * BURST_S)
+  const buffer = graph.createBuffer(1, length, graph.sampleRate)
+  const samples = buffer.getChannelData(0)
+  for (let i = 0; i < length; i++) {
+    samples[i] = Math.random() < 0.004 ? (Math.random() * 2 - 1) * (1 - (0.5 * i) / length) : 0
+  }
+
+  const source = graph.createBufferSource()
+  source.buffer = buffer
+
+  const band = graph.createBiquadFilter()
+  band.type = 'bandpass'
+  band.frequency.value = 3500
+  band.Q.value = 0.8
+
+  const level = graph.createGain()
+  level.gain.value = 3
+
+  source.connect(band).connect(level).connect(bus)
+  source.start(at)
+}
+
+/** The button bursts: a short circuit. */
 export function playBurst(): void {
   const graph = soundGraph()
   if (!graph) return
@@ -91,8 +170,19 @@ export function playBurst(): void {
   const at = graph.currentTime + START_LOOKAHEAD_SECONDS
   const bus = soundOutput(graph)
 
-  noise(graph, bus, { at, seconds: BURST_NOISE_S, type: 'lowpass', hz: BURST_NOISE_HZ, peak: 0.5 })
-  tone(graph, bus, { at, hz: BURST_THUMP_HZ, toHz: BURST_THUMP_TO_HZ, peak: 0.4, decayS: 0.25 })
+  buzz(graph, bus, at)
+  sparks(graph, bus, at)
+  BURST_BANGS_S.forEach((offset, i) => {
+    const peak = BURST_BANG_PEAKS[i]!
+    noise(graph, bus, { at: at + offset, seconds: 0.06, type: 'highpass', hz: 200, peak })
+    tone(graph, bus, {
+      at: at + offset,
+      hz: BURST_THUD_HZ,
+      toHz: 35,
+      peak: peak * 0.8,
+      decayS: 0.12,
+    })
+  })
 }
 
 /** G5 C6 E6 G6: a major chord climbing, an octave above the reveal's verdict. */

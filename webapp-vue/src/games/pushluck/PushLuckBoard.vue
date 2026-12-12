@@ -2,8 +2,8 @@
 /** The roll's suspense: no result shows sooner after the tap. Provisional, tuned in the lab. */
 export const MIN_ROLL_MS = 600
 
-/** How long a live burst's pieces fly; the game keeps the board until they have. */
-export const SHATTER_MS = 650
+/** How long a live burst flashes; the game keeps the board until it has. */
+export const BURST_MS = 1000
 </script>
 
 <script setup lang="ts">
@@ -15,6 +15,8 @@ export const SHATTER_MS = 650
  *   │      ( 7 % )     │   tap = one server step; trembles until the roll shows
  *   │   [ 7 sichern ]  │   phase two only
  *   └──────────────────┘
+ *
+ * A burst empties the board at once; seen live, the board flashes three times to a short circuit.
  *
  *   tap ── skip(n) ── steps grow ──┐
  *       └── MIN_ROLL_MS ───────────┴── shown: click · burst · reached
@@ -45,8 +47,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   skip: [stage: number]
   guess: [value: Record<string, never>]
-  /** A burst seen live started flying apart. */
-  shatter: []
+  /** A burst seen live started flashing. */
+  burst: []
 }>()
 
 // Its sounds are governed by the header's sound switch, which wakes the graph while it is here.
@@ -77,8 +79,8 @@ const locked = computed(
   () => props.disabled || props.submitted || rolling.value || ended.value || securing.value,
 )
 
-/** Only a burst seen live flies apart; one found on mount rests cracked. */
-const shattering = ref(false)
+/** Only a burst seen live flashes; one found on mount is just an empty board. */
+const flashing = ref(false)
 
 // One automatic hand-in per mount: after a failed one the player retries by hand, never a loop.
 let autoSent = false
@@ -128,8 +130,8 @@ function settle(): void {
   rolling.value = false
 
   if (burst.value) {
-    shattering.value = true
-    emit('shatter')
+    flashing.value = true
+    emit('burst')
     playBurst()
   } else if (reached.value) {
     playReached()
@@ -170,43 +172,7 @@ function secure(): void {
   emit('guess', {})
 }
 
-/** For the stylesheet's `v-bind`. */
-const shatterDuration = `${SHATTER_MS}ms`
-
-/** Radial cracks, in degrees clockwise from 3 o'clock: uneven, so the pieces differ. */
-const CRACKS_DEG = [0, 52, 98, 148, 197, 243, 292, 334]
-/** Half a crack's width, in degrees: the gap between two pieces at rest. */
-const GAP_DEG = 1
-/** Polygon corners lie outside the disc (radius 50 %), so each wedge keeps its round edge. */
-const REACH = 75
-/** How far a piece flies, in % of the button. */
-const FLY = 70
-
-function corner(deg: number): string {
-  const rad = (deg * Math.PI) / 180
-
-  return `${(50 + REACH * Math.cos(rad)).toFixed(1)}% ${(50 + REACH * Math.sin(rad)).toFixed(1)}%`
-}
-
-/** One wedge per pair of cracks: its clip, and where it flies. */
-const SHARDS = CRACKS_DEG.map((from, i) => {
-  const next = CRACKS_DEG[(i + 1) % CRACKS_DEG.length]!
-  const to = next > from ? next : next + 360
-  const a = from + GAP_DEG
-  const b = to - GAP_DEG
-  const mid = (a + b) / 2
-  const rad = (mid * Math.PI) / 180
-
-  return {
-    clipPath: `polygon(50% 50%, ${corner(a)}, ${corner(mid)}, ${corner(b)})`,
-    '--dx': `${(FLY * Math.cos(rad)).toFixed(1)}%`,
-    '--dy': `${(FLY * Math.sin(rad)).toFixed(1)}%`,
-    '--rot': `${(i % 2 === 0 ? 1 : -1) * (30 + 15 * (i % 3))}deg`,
-  }
-})
-
 const label = computed(() => {
-  if (burst.value) return 'Geplatzt'
   if (reached.value) return 'Ziel erreicht'
 
   return `Drücken, ${risk.value} % Risiko`
@@ -216,7 +182,11 @@ const label = computed(() => {
 <template>
   <div data-test="push-luck-board" class="flex flex-col gap-6">
     <PushLuckFrame>
-      <div class="absolute inset-0 flex flex-col items-center justify-center gap-12">
+      <!-- A burst takes everything off the board at once. -->
+      <div
+        class="absolute inset-0 flex flex-col items-center justify-center gap-12"
+        :class="{ invisible: burst }"
+      >
         <button
           type="button"
           data-test="push-luck-button"
@@ -226,27 +196,14 @@ const label = computed(() => {
           :class="{ 'push-tremble': rolling }"
           @click="press"
         >
-          <template v-if="burst">
-            <span
-              v-for="(shard, i) in SHARDS"
-              :key="i"
-              data-test="push-luck-shard"
-              aria-hidden="true"
-              class="push-disc absolute inset-0 rounded-full"
-              :class="{ 'push-shard-fly': shattering }"
-              :style="shard"
-            />
-          </template>
-          <template v-else>
-            <span aria-hidden="true" class="push-face push-disc absolute inset-0 rounded-full" />
-            <span
-              aria-hidden="true"
-              class="absolute inset-0 flex items-center justify-center text-4xl font-bold text-white tabular-nums"
-              :class="{ 'opacity-60': rolling }"
-            >
-              {{ risk }} %
-            </span>
-          </template>
+          <span aria-hidden="true" class="push-face push-disc absolute inset-0 rounded-full" />
+          <span
+            aria-hidden="true"
+            class="absolute inset-0 flex items-center justify-center text-4xl font-bold text-white tabular-nums"
+            :class="{ 'opacity-60': rolling }"
+          >
+            {{ risk }} %
+          </span>
         </button>
 
         <button
@@ -260,6 +217,14 @@ const label = computed(() => {
           {{ shown }} sichern
         </button>
       </div>
+
+      <p v-if="burst" data-test="push-luck-burst" role="status" class="sr-only">Geplatzt</p>
+      <span
+        v-if="flashing"
+        data-test="push-luck-flash"
+        aria-hidden="true"
+        class="push-flash pointer-events-none absolute inset-0"
+      />
     </PushLuckFrame>
 
     <button
@@ -313,14 +278,14 @@ button:active:not(:disabled) .push-face {
     0 6px 12px rgb(0 0 0 / 0.3);
 }
 
-/* Reduced motion: no tremble (the label dims instead), and the pieces rest cracked in place. */
+/* Reduced motion: no tremble (the label dims instead), and no flash — the board just empties. */
 @media (prefers-reduced-motion: no-preference) {
   .push-tremble {
     animation: push-tremble 90ms linear infinite;
   }
 
-  .push-shard-fly {
-    animation: push-shard-fly v-bind(shatterDuration) cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+  .push-flash {
+    animation: push-flash 1000ms linear forwards;
   }
 }
 
@@ -336,9 +301,37 @@ button:active:not(:disabled) .push-face {
   }
 }
 
-@keyframes push-shard-fly {
-  to {
-    transform: translate(var(--dx), var(--dy)) rotate(var(--rot));
+/* The theme's ink, so it flashes against the ground: dark on light, light on dark. */
+.push-flash {
+  background: var(--color-on-surface);
+  opacity: 0;
+}
+
+/* Three flashes in one second, the most WCAG 2.3.1 allows; each up in 40 ms, then fading, each
+   weaker. Peaks at 0, 350 and 700 ms: on pushSound's BURST_BANGS_S. Lasts BURST_MS. */
+@keyframes push-flash {
+  0% {
+    opacity: 0;
+  }
+  4% {
+    opacity: 0.95;
+  }
+  22%,
+  35% {
+    opacity: 0;
+  }
+  39% {
+    opacity: 0.75;
+  }
+  57%,
+  70% {
+    opacity: 0;
+  }
+  74% {
+    opacity: 0.55;
+  }
+  95%,
+  100% {
     opacity: 0;
   }
 }

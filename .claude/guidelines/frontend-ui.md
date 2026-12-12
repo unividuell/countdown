@@ -238,6 +238,9 @@ the ancestor chain answers all three. `HueWheel`.
   wraps stays self-describing.
 - **A panel that stays in the DOM needs `inert`, not just `aria-hidden`** — the latter leaves it
   focusable. `:inert="!open || undefined"`, as above. `NavDrawer`.
+- **A flash stays at three per second at most (WCAG 2.3.1), and none under reduced motion.** Count
+  any second of it, not the average. Flash in `on-surface`, so it reads against either ground.
+  Drückeberger's burst.
 - **Every `<button>` states `cursor-pointer`.** Tailwind v4's preflight resets buttons to
   `cursor: default`; add `disabled:cursor-not-allowed` where it can be disabled.
 

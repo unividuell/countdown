@@ -8,7 +8,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import type { GameEmits, GameProps } from '@/games/GameProps'
 import { useRevealedLive } from '@/games/useRevealedLive'
-import PushLuckBoard, { SHATTER_MS } from './PushLuckBoard.vue'
+import PushLuckBoard, { BURST_MS } from './PushLuckBoard.vue'
 import PushLuckReveal from './PushLuckReveal.vue'
 import { scoreRows } from './scoreboard'
 import { asPushLuckPayload, asPushLuckSolution } from './types'
@@ -22,18 +22,18 @@ const solution = computed(() => asPushLuckSolution(props.solution))
 const submitted = computed(() => props.myGuess !== null && props.myGuess !== undefined)
 const done = computed(() => props.closed === true || submitted.value)
 
-// A live burst hands in at once; the board stays until its pieces have flown, or the reveal
-// would cut the shatter short.
-const shattering = ref(false)
-let shatterTimer: ReturnType<typeof setTimeout> | undefined
+// A live burst hands in at once; the board stays until it has flashed, or the reveal would cut
+// the flash short.
+const bursting = ref(false)
+let burstTimer: ReturnType<typeof setTimeout> | undefined
 
-function onShatter(): void {
-  shattering.value = true
-  clearTimeout(shatterTimer)
-  shatterTimer = setTimeout(() => (shattering.value = false), SHATTER_MS)
+function onBurst(): void {
+  bursting.value = true
+  clearTimeout(burstTimer)
+  burstTimer = setTimeout(() => (bursting.value = false), BURST_MS)
 }
 
-onBeforeUnmount(() => clearTimeout(shatterTimer))
+onBeforeUnmount(() => clearTimeout(burstTimer))
 
 const rows = computed(() =>
   scoreRows({
@@ -54,7 +54,7 @@ const hasRevealedLive = useRevealedLive(done)
     Diese Runde lässt sich hier nicht anzeigen.
   </p>
   <PushLuckBoard
-    v-else-if="!done || shattering"
+    v-else-if="!done || bursting"
     :payload="payload"
     :steps="props.steps ?? []"
     :disabled="props.disabled"
@@ -63,7 +63,7 @@ const hasRevealedLive = useRevealedLive(done)
     :award-points="props.awardPoints"
     @skip="(stage) => emit('skip', stage)"
     @guess="(value) => emit('guess', value)"
-    @shatter="onShatter"
+    @burst="onBurst"
   />
   <PushLuckReveal
     v-else

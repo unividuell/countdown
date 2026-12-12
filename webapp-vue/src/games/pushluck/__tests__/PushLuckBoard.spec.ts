@@ -174,7 +174,7 @@ describe('PushLuckBoard', () => {
     expect(button(w).text()).toBe('1 %')
   })
 
-  it('a burst shatters, bangs and submits once', async () => {
+  it('a burst empties the board, flashes, bangs and submits once', async () => {
     vi.useFakeTimers()
     const w = mountBoard({ steps: survived(2) })
 
@@ -183,11 +183,12 @@ describe('PushLuckBoard', () => {
     await vi.advanceTimersByTimeAsync(MIN_ROLL_MS)
 
     expect(playBurst).toHaveBeenCalledTimes(1)
-    expect(w.findAll('[data-test="push-luck-shard"]').length).toBeGreaterThan(0)
-    expect(w.find('.push-shard-fly').exists()).toBe(true)
+    expect(button(w).element.parentElement!.classList).toContain('invisible')
+    expect(w.find('[data-test="push-luck-flash"]').exists()).toBe(true)
+    expect(w.get('[data-test="push-luck-burst"]').text()).toBe('Geplatzt')
     expect(button(w).attributes('disabled')).toBeDefined()
     expect(w.emitted('guess')).toEqual([[{}]])
-    expect(w.emitted('shatter')).toHaveLength(1)
+    expect(w.emitted('burst')).toHaveLength(1)
   })
 
   it('reaching the target cheers and submits once', async () => {
@@ -294,12 +295,12 @@ describe('PushLuckBoard', () => {
     expect(resend(w).exists()).toBe(false)
   })
 
-  it('a stored burst rests cracked, without flying apart', () => {
+  it('a stored burst is an empty board, without a flash', () => {
     const w = mountBoard({ steps: [...survived(3), BURST] })
 
-    expect(w.findAll('[data-test="push-luck-shard"]').length).toBeGreaterThan(0)
-    expect(w.find('.push-shard-fly').exists()).toBe(false)
-    expect(w.emitted('shatter')).toBeUndefined()
+    expect(button(w).element.parentElement!.classList).toContain('invisible')
+    expect(w.find('[data-test="push-luck-flash"]').exists()).toBe(false)
+    expect(w.emitted('burst')).toBeUndefined()
   })
 
   it('no auto-submit with a guess already in', () => {

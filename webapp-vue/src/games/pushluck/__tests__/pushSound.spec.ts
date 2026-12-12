@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  BURST_THUMP_HZ,
+  BURST_BANGS_S,
+  BURST_BUZZ_HZ,
+  BURST_THUD_HZ,
   CLICK_HZ,
   REACHED_HZ,
   SECURED_HZ,
@@ -23,11 +25,16 @@ describe('pushSound', () => {
     expect(bodies().map(({ hz }) => hz)).toEqual([CLICK_HZ])
   })
 
-  it('a burst is noise over a thump', () => {
+  it('a burst is a short circuit: a buzz, sparks, and a bang on each flash', () => {
     playBurst()
 
-    expect(noises).toHaveLength(1)
-    expect(started.map(({ hz }) => hz)).toEqual([BURST_THUMP_HZ])
+    expect(started.map(({ hz }) => hz)).toEqual([
+      ...BURST_BUZZ_HZ,
+      ...BURST_BANGS_S.map(() => BURST_THUD_HZ),
+    ])
+    expect(started.slice(2).map(({ at }) => at)).toEqual(BURST_BANGS_S)
+    // The sparks, then one crack per bang.
+    expect(noises.map(({ at }) => at)).toEqual([0, ...BURST_BANGS_S])
   })
 
   it('reaching knocks a rising chord', () => {
