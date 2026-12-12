@@ -208,6 +208,9 @@ the ancestor chain answers all three. `HueWheel`.
   guard in `app-header.spec.ts`.
 - **`<main>` owns the side gutter; a page's column sets width and rhythm only:**
   `mx-auto max-w-* py-8`, nothing sideways (`page-gutter.spec.ts`).
+- **`aspect-ratio` is a floor for content in the flow, not a cap.** A square box grows taller
+  when an in-flow child needs it; `absolute` children keep it square. Any `overflow` but
+  `visible` on the box or its flex child turns that off and scrolls instead. `PushLuckFrame`.
 - **Two screens that must not jump share one measurement, not two matching numbers.** Where a
   board and its reveal show the same thing in the same place, the size is one named class both
   spell out (`song-cover.css`, `hue-wheel.css`); a slot one fills with a control and the other with

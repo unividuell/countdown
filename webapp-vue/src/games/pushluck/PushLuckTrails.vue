@@ -14,7 +14,8 @@
  *        locker ● ● ● ● knapp
  *
  * Head and trails share one column template on one width, so level k stands in the same column
- * everywhere. Cells fill the width up to a cap and shrink to a floor; below it the frame scrolls.
+ * everywhere. Columns share the width, so a long run shrinks its dots instead of scrolling. Many
+ * players grow the frame taller than the board; it never scrolls.
  * My trail lands with the verdict, the others' with their rows in the table.
  */
 import { computed } from 'vue'
@@ -35,7 +36,7 @@ const levels = computed(() =>
 )
 
 const grid = computed(() => ({
-  gridTemplateColumns: `repeat(${levels.value}, minmax(0.5rem, 1fr))`,
+  gridTemplateColumns: `repeat(${levels.value}, minmax(0, 1fr))`,
 }))
 
 /** Every level labelled while they fit; beyond 20 only the first, every fifth and N. */
@@ -71,7 +72,7 @@ function fade(row: ScoreRow) {
 </script>
 
 <template>
-  <div class="absolute inset-0 flex flex-col gap-3 overflow-auto">
+  <div class="flex flex-1 flex-col gap-3">
     <!-- Trails sit on the board's bottom edge, the levels under them, the legend last. -->
     <div class="mt-auto flex flex-col gap-3">
       <div
