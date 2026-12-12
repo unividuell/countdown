@@ -32,6 +32,7 @@ import org.unividuell.countdown.core.game.GameType
 import org.unividuell.countdown.core.game.InvalidStepException
 import org.unividuell.countdown.core.game.Judgement
 import org.unividuell.countdown.core.game.Phase
+import org.unividuell.countdown.core.game.RollingStepGame
 import org.unividuell.countdown.core.game.RoundContext
 import org.unividuell.countdown.core.gamelab.internal.LabAssetForbiddenException
 import org.unividuell.countdown.core.gamelab.internal.LabRound
@@ -60,6 +61,7 @@ import java.util.UUID
 @Import(
     TestcontainersConfiguration::class, SongSnippetTestCatalogConfiguration::class,
     LabStagedFlowTest.StepGame::class, EarlierStepsGame.Configuration::class,
+    RollingStepGame.Configuration::class,
 )
 @SpringBootTest
 class LabStagedFlowTest(
@@ -369,6 +371,44 @@ class LabStagedFlowTest(
         store.open(
             communityId = communityId, gameId = "earlier-steps-fake", round = aRound(),
         ).entries.single().deviation shouldBe 2.0
+    }
+
+    @Test
+    fun `a lab step stores what the game chose`() {
+        aCommunityOfTwo()
+
+        val res = step(fromStage = 0, input = null, game = "rolling-step-fake")
+
+        res.mySteps shouldBe listOf(
+            LabStepDto(input = json("""{"roll":0}"""), answer = RollingStepGame.RollAnswer(roll = 0)),
+        )
+    }
+
+    @Test
+    fun `a refused lab stored step writes nothing`() {
+        aCommunityOfTwo()
+        step(fromStage = 0, input = null, game = "rolling-step-fake")
+
+        shouldThrow<InvalidStepException> { step(fromStage = 1, input = null, game = "rolling-step-fake") }
+
+        val res = service.open(
+            slug = slug, gameId = "rolling-step-fake", seed = 7, phase = Phase.ONE,
+            userId = tester, isSuperAdmin = false,
+        )
+        res.myStage shouldBe 1
+        res.mySteps.size shouldBe 1
+    }
+
+    @Test
+    fun `a lab step from a stage the tester is not at draws nothing`(
+        @Autowired dice: RollingStepGame.CountingRandom,
+    ) {
+        aCommunityOfTwo()
+        val drawn = dice.draws.get()
+
+        shouldThrow<LabStageMovedOnException> { step(fromStage = 1, input = null, game = "rolling-step-fake") }
+
+        dice.draws.get() shouldBe drawn
     }
 
     /** Only the key matters: the store hands back the round it froze first. */

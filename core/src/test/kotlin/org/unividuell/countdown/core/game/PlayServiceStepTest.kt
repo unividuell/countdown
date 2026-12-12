@@ -41,7 +41,7 @@ import java.util.UUID
  * [StepGame] is the smallest game of that shape — four stages, a step answers with the `n` it was
  * sent.
  */
-@Import(TestcontainersConfiguration::class, PlayServiceStepTest.StepGame::class, EarlierStepsGame.Configuration::class)
+@Import(TestcontainersConfiguration::class, PlayServiceStepTest.StepGame::class, EarlierStepsGame.Configuration::class, RollingStepGame.Configuration::class)
 @SpringBootTest
 @Transactional
 class PlayServiceStepTest(
@@ -289,5 +289,48 @@ class PlayServiceStepTest(
         guess(community = community, userId = viewer, round = round, answer = "42")
 
         rowOf(round = round, userId = viewer).deviation shouldBe 2.0
+    }
+
+    @Test
+    fun `a step stores what the game chose`() {
+        val (community, viewer) = aCommunity("Step Chosen")
+        val round = announceStep(community = community, gameType = "rolling-step-fake")
+        reveal(community = community, userId = viewer, round = round)
+
+        val res = step(community = community, userId = viewer, round = round, fromStage = 0, input = null)
+
+        rowOf(round = round, userId = viewer).steps.toList() shouldBe listOf(json("""{"roll":0}"""))
+        res.me.shouldNotBeNull().steps[0].answer shouldBe RollingStepGame.RollAnswer(roll = 0)
+    }
+
+    @Test
+    fun `a refused stored step writes nothing`() {
+        val (community, viewer) = aCommunity("Step Refused")
+        val round = announceStep(community = community, gameType = "rolling-step-fake")
+        reveal(community = community, userId = viewer, round = round)
+        step(community = community, userId = viewer, round = round, fromStage = 0, input = null)
+
+        shouldThrow<InvalidStepException> {
+            step(community = community, userId = viewer, round = round, fromStage = 1, input = null)
+        }
+
+        val row = rowOf(round = round, userId = viewer)
+        row.stage shouldBe 1
+        row.steps.size() shouldBe 1
+    }
+
+    @Test
+    fun `a step from a stage the play is not at draws nothing`(@Autowired dice: RollingStepGame.CountingRandom) {
+        val (community, viewer) = aCommunity("Step Stale")
+        val round = announceStep(community = community, gameType = "rolling-step-fake")
+        reveal(community = community, userId = viewer, round = round)
+        val drawn = dice.draws.get()
+
+        shouldThrow<StageMovedOnException> {
+            step(community = community, userId = viewer, round = round, fromStage = 1, input = null)
+        }
+
+        dice.draws.get() shouldBe drawn
+        rowOf(round = round, userId = viewer).stage shouldBe 0
     }
 }

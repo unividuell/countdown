@@ -26,6 +26,9 @@ Siblings: [frontend.md](frontend.md) (stack, HTTP, tooling),
   without membership).
 - **A 409 on guess or reveal is a reload, not an error.** The server has moved past what the UI
   assumed: fetch that state and render it with one explanatory line.
+- **A board emits nothing while `disabled` is up.** A step's answer lands before the host's
+  `finally` drops `busy`; a guess emitted then is lost, and the release reads as a failed hand-in.
+  Hold an automatic emit until `disabled` falls (Drückeberger's auto hand-in after a burst).
 - **A list that loads more derives its next pointer from its last item** (`useRoundHistory`), so
   `null` is both "nothing more" and what hides the button. The load goes through `useAction`, which
   drops a second call in flight and clears `busy` in a `finally`.
@@ -114,7 +117,8 @@ per instance and reacts via `watch(nowMs, tick)`.
   expectations move. Each helper is opt-in and decides nothing about how a game plays or looks.
 - **The switch from board to reveal crossfades only where both cards show the same surface in the
   same place** (a picture, Anspielung's bar and transport): one grid cell, no `mode`. Otherwise it
-  is hard. The cover never fades ([frontend-ui.md](frontend-ui.md)). A card with a sideways strip
+  is hard — unless the cards differ much in height, where a cut jumps the page: then crossfade and
+  ease the cell's height along (Drückeberger, `pushluck/heightTween.ts`). The cover never fades ([frontend-ui.md](frontend-ui.md)). A card with a sideways strip
   needs `grid-cols-1`: a bare `grid` widens its column to the whole strip.
 - **`games/RevealScoreboard.vue` owns the table's frame** — heading and live chip inside the
   `thead`, „Name“ first, „Pkt“ last, the clock before it when a row has a duration, band, gutters,
