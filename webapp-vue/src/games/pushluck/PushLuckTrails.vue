@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
  * Every run of the round as a trail, sitting on the board's bottom edge: per player one line across
- * the full width in their colour, no name, one dot per click, each dot as hot as the roll was
- * close to the risk. The last level of a run that did not burst gets a ring: green where it was
- * secured, gold where it reached N. In phase one the head runs at least to N, N in gold: the run
- * ends there anyway. The levels run underneath; a legend at the bottom right says what hot means.
+ * the full width in their colour, no name, one dot per click, each dot as hot as the roll was close
+ * to the risk, and hatched closer in the theme's ink. The last level of a run that did not burst
+ * gets a ring: green where it was secured — thick for the winner, thin for the rest — gold where
+ * it reached N. In phase one the head runs at least to N, N in gold: the run ends there anyway. The
+ * levels run underneath; a legend at the bottom right says what hot means.
  *
  *   ●  ●  ●  ◉      Ben's colour
  *   ●  ●  ✸         Tom's colour
@@ -20,6 +21,7 @@ import { computed } from 'vue'
 import { FADE_MS, othersDelayMs } from '@/games/revealChoreography'
 import { useRevealTimeline } from '@/games/revealTimeline'
 import type { ScoreRow } from './scoreboard'
+import { hatchOf } from './trail'
 
 const props = defineProps<{
   rows: ScoreRow[]
@@ -46,6 +48,13 @@ function headOf(level: number): string {
 
 /** Cool dots stay visible: a floor, then the heat. */
 const opacityOf = (heat: number) => String(0.25 + 0.75 * heat)
+
+/** The ring's look: gold where N was reached, green where secured — thick for the winner. */
+function ringOf(row: ScoreRow): string {
+  if (props.target !== null) return 'trail-reached'
+
+  return (row.points ?? 0) > 0 ? 'trail-secured-winner' : 'trail-secured'
+}
 
 /** The level a secured or reached run rings; `null` for a burst or unreadable one. */
 const securedAt = (row: ScoreRow) => (row.clicks !== null && !row.burst ? row.trail.length : null)
@@ -116,6 +125,12 @@ function fade(row: ScoreRow) {
                 class="absolute inset-0 rounded-full"
                 :style="{ backgroundColor: row.colorHex, opacity: opacityOf(dot.heat) }"
               />
+              <span
+                data-test="hatch"
+                aria-hidden="true"
+                class="absolute inset-0 rounded-full"
+                :style="hatchOf(dot.heat)"
+              />
 
               <!-- A ring around the last level: gold where it reached N, green where it was secured.
                    Every other dot gets a thin outline in the theme's ink, so a pale dot in a dark
@@ -125,7 +140,7 @@ function fade(row: ScoreRow) {
                 data-test="end"
                 aria-hidden="true"
                 class="absolute -inset-1 rounded-full"
-                :class="props.target === null ? 'trail-secured' : 'trail-reached'"
+                :class="ringOf(row)"
               />
               <span
                 v-else
@@ -163,6 +178,7 @@ function fade(row: ScoreRow) {
           class="absolute inset-0 rounded-full"
           :style="{ backgroundColor: legendHex, opacity: opacityOf(heat) }"
         />
+        <span class="absolute inset-0 rounded-full" :style="hatchOf(heat)" />
         <span class="trail-outline absolute inset-0 rounded-full" />
       </span>
       <span>knapp</span>
@@ -187,8 +203,13 @@ function fade(row: ScoreRow) {
   fill: #dc2626;
 }
 
+/* One green; only the width tells the winner from a beaten secured run. */
 .trail-secured {
-  border: 2px solid #16a34a;
+  border: 1.5px solid #16a34a;
+}
+
+.trail-secured-winner {
+  border: 3px solid #16a34a;
 }
 
 .trail-reached {

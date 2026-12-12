@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HEAT_SPAN, trailOf } from '@/games/pushluck/trail'
+import { HEAT_SPAN, hatchOf, trailOf } from '@/games/pushluck/trail'
 
 describe('trailOf', () => {
   it('derives risk, margin and the burst per click', () => {
@@ -28,5 +28,16 @@ describe('trailOf', () => {
 
   it('has no dots without rolls', () => {
     expect(trailOf([], 3)).toEqual([])
+  })
+})
+
+describe('hatchOf', () => {
+  it('leaves cool dots bare and closes the lines in as the heat rises', () => {
+    const period = (heat: number) =>
+      Number(/transparent 1px ([\d.]+)px/u.exec(hatchOf(heat).backgroundImage ?? '')?.[1])
+
+    expect(hatchOf(0)).toEqual({})
+    expect(period(0.25)).toBe(6.6)
+    expect(period(1)).toBe(2.5)
   })
 })

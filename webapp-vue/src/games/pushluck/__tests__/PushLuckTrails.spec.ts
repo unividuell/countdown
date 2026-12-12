@@ -113,7 +113,7 @@ describe('PushLuckTrails', () => {
   })
 
   it('the ring is green where secured, gold where N was reached', () => {
-    const secured = mountTrails([row('me', [50, 50, 50], { points: 1 })])
+    const secured = mountTrails([row('me', [50, 50, 50], { points: 0 })])
     const reached = mountTrails([row('me', [50, 50, 50], { points: 1 })], 3)
 
     expect(secured.get('[data-test="end"]').classes()).toContain('trail-secured')
@@ -139,6 +139,15 @@ describe('PushLuckTrails', () => {
 
     expect(w.findAll('[data-test="dot"]')).toHaveLength(2)
     expect(w.find('[data-test="end"]').exists()).toBe(false)
+  })
+
+  it('rings the phase-two winner strong, the beaten secured ones light', () => {
+    const w = mountTrails([row('me', [50, 50, 50], { points: 1 }), row('b', [50], { points: 0 })])
+
+    expect(w.get('[data-test="trail-me"] [data-test="end"]').classes()).toContain(
+      'trail-secured-winner',
+    )
+    expect(w.get('[data-test="trail-b"] [data-test="end"]').classes()).toContain('trail-secured')
   })
 
   it('outlines every dot but the ringed one', () => {

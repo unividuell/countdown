@@ -26,3 +26,18 @@ export function trailOf(rolls: readonly number[], stepPercent: number): TrailDot
     return { click, risk, margin, heat, burst }
   })
 }
+
+/**
+ * The heat once more, as hatching in the theme's ink: it reads where the player's colour does not
+ * (white on the light board). Cool is bare; hotter, the lines close in from 6.6 px to 2.5 px apart.
+ */
+export function hatchOf(heat: number): Record<string, string> {
+  if (heat < 0.125) return {}
+
+  const period = (8 - 5.5 * heat).toFixed(1)
+  const ink = 'color-mix(in oklab, var(--color-on-surface) 55%, transparent)'
+
+  return {
+    backgroundImage: `repeating-linear-gradient(-45deg, ${ink} 0 1px, transparent 1px ${period}px)`,
+  }
+}
