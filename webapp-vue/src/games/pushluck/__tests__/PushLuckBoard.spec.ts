@@ -1,0 +1,229 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import type { StepView } from '@/api/types'
+import PushLuckBoard, { MIN_ROLL_MS } from '../PushLuckBoard.vue'
+import { playBurst, playClick, playReached, playSecured } from '../pushSound'
+import type { PushLuckPayload } from '../types'
+
+vi.mock('../pushSound', () => ({
+  playClick: vi.fn(),
+  playBurst: vi.fn(),
+  playReached: vi.fn(),
+  playSecured: vi.fn(),
+}))
+
+enableAutoUnmount(afterEach)
+
+const PHASE_ONE: PushLuckPayload = { stepPercent: 1, cashOut: false }
+const PHASE_TWO: PushLuckPayload = { stepPercent: 1, cashOut: true }
+
+const SURVIVED: StepView = { input: null, answer: { burst: false, reached: false } }
+const BURST: StepView = { input: null, answer: { burst: true, reached: false } }
+const REACHED: StepView = { input: null, answer: { burst: false, reached: true } }
+
+function survived(n: number): StepView[] {
+  return Array.from({ length: n }, () => SURVIVED)
+}
+
+type Board = ReturnType<typeof mountBoard>
+
+function mountBoard(over: Partial<InstanceType<typeof PushLuckBoard>['$props']> = {}) {
+  return mount(PushLuckBoard, {
+    props: {
+      payload: PHASE_ONE,
+      steps: [] as StepView[],
+      disabled: false,
+      submitted: false,
+      awardRule: null,
+      awardPoints: null,
+      ...over,
+    },
+  })
+}
+
+const button = (w: Board) => w.get('[data-test="push-luck-button"]')
+const secure = (w: Board) => w.find('[data-test="push-luck-secure"]')
+
+/** The host while a click is out: busy, then the round with the new step, then idle again. */
+async function answer(w: Board, next: StepView[]) {
+  await w.setProps({ disabled: true })
+  await w.setProps({ steps: next })
+  await w.setProps({ disabled: false })
+}
+
+describe('PushLuckBoard', () => {
+  beforeEach(() => vi.clearAllMocks())
+  afterEach(() => vi.useRealTimers())
+
+  it("shows the next click's risk", () => {
+    const w = mountBoard({ payload: { stepPercent: 2, cashOut: false }, steps: survived(7) })
+
+    expect(button(w).text()).toBe('14 %')
+    expect(w.get('[data-test="push-luck-frame"]').text()).toBe('14 %')
+  })
+
+  it('a tap asks for the next step', async () => {
+    const w = mountBoard({ steps: survived(4) })
+
+    await button(w).trigger('click')
+
+    expect(w.emitted('skip')).toEqual([[4]])
+  })
+
+  it('one click in flight', async () => {
+    const w = mountBoard()
+
+    await button(w).trigger('click')
+    await button(w).trigger('click')
+
+    expect(w.emitted('skip')).toEqual([[0]])
+  })
+
+  it('a refused click frees the button again', async () => {
+    const w = mountBoard()
+
+    await button(w).trigger('click')
+    await w.setProps({ disabled: true })
+    await w.setProps({ disabled: false })
+    await button(w).trigger('click')
+
+    expect(w.emitted('skip')).toEqual([[0], [0]])
+  })
+
+  it('the result shows no earlier than MIN_ROLL_MS after the tap', async () => {
+    vi.useFakeTimers()
+    const w = mountBoard({ steps: survived(3) })
+
+    await button(w).trigger('click')
+    expect(button(w).classes()).toContain('push-tremble')
+
+    await answer(w, survived(4))
+    expect(button(w).text()).toBe('3 %')
+    expect(playClick).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(MIN_ROLL_MS)
+
+    expect(button(w).text()).toBe('4 %')
+    expect(button(w).classes()).not.toContain('push-tremble')
+    expect(playClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('an answer slower than MIN_ROLL_MS shows at once', async () => {
+    vi.useFakeTimers()
+    const w = mountBoard()
+
+    await button(w).trigger('click')
+    await vi.advanceTimersByTimeAsync(MIN_ROLL_MS * 2)
+    expect(button(w).text()).toBe('0 %')
+
+    await answer(w, survived(1))
+
+    expect(button(w).text()).toBe('1 %')
+  })
+
+  it('a burst shatters, bangs and submits once', async () => {
+    vi.useFakeTimers()
+    const w = mountBoard({ steps: survived(2) })
+
+    await button(w).trigger('click')
+    await answer(w, [...survived(2), BURST])
+    await vi.advanceTimersByTimeAsync(MIN_ROLL_MS)
+
+    expect(playBurst).toHaveBeenCalledTimes(1)
+    expect(w.findAll('[data-test="push-luck-shard"]').length).toBeGreaterThan(0)
+    expect(w.find('.push-shard-fly').exists()).toBe(true)
+    expect(button(w).attributes('disabled')).toBeDefined()
+    expect(w.emitted('guess')).toEqual([[{}]])
+  })
+
+  it('reaching the target cheers and submits once', async () => {
+    vi.useFakeTimers()
+    const w = mountBoard({ steps: survived(2) })
+
+    await button(w).trigger('click')
+    await answer(w, [...survived(2), REACHED])
+    await vi.advanceTimersByTimeAsync(MIN_ROLL_MS)
+
+    expect(playReached).toHaveBeenCalledTimes(1)
+    expect(playBurst).not.toHaveBeenCalled()
+    expect(button(w).attributes('disabled')).toBeDefined()
+    expect(w.emitted('guess')).toEqual([[{}]])
+  })
+
+  it('resumes from stored steps', () => {
+    const w = mountBoard({ payload: PHASE_TWO, steps: survived(5) })
+
+    expect(button(w).text()).toBe('5 %')
+    expect(secure(w).text()).toBe('5 sichern')
+    expect(secure(w).attributes('disabled')).toBeUndefined()
+  })
+
+  it.each([
+    ['burst', BURST],
+    ['reached', REACHED],
+  ])('auto-submit once after %s', async (_, last) => {
+    const w = mountBoard({ steps: [...survived(3), last] })
+
+    expect(w.emitted('guess')).toEqual([[{}]])
+
+    await w.setProps({ disabled: true })
+    await w.setProps({ disabled: false })
+    await w.setProps({ steps: [...survived(3), last] })
+
+    expect(w.emitted('guess')).toEqual([[{}]])
+    expect(playBurst).not.toHaveBeenCalled()
+    expect(playReached).not.toHaveBeenCalled()
+  })
+
+  it('a stored burst rests cracked, without flying apart', () => {
+    const w = mountBoard({ steps: [...survived(3), BURST] })
+
+    expect(w.findAll('[data-test="push-luck-shard"]').length).toBeGreaterThan(0)
+    expect(w.find('.push-shard-fly').exists()).toBe(false)
+  })
+
+  it('no auto-submit with a guess already in', () => {
+    const w = mountBoard({ steps: [...survived(3), BURST], submitted: true })
+
+    expect(w.emitted('guess')).toBeUndefined()
+  })
+
+  it('no secure button in phase one', () => {
+    const w = mountBoard({ steps: survived(3) })
+
+    expect(secure(w).exists()).toBe(false)
+    expect(w.text()).not.toContain('sichern')
+  })
+
+  it('secure sends the empty guess', async () => {
+    const w = mountBoard({ payload: PHASE_TWO, steps: survived(3) })
+
+    await secure(w).trigger('click')
+
+    expect(playSecured).toHaveBeenCalledTimes(1)
+    expect(w.emitted('guess')).toEqual([[{}]])
+    expect(button(w).attributes('disabled')).toBeDefined()
+  })
+
+  it('secure is disabled before the first click and while one is in flight', async () => {
+    const w = mountBoard({ payload: PHASE_TWO })
+    expect(secure(w).attributes('disabled')).toBeDefined()
+
+    await w.setProps({ steps: survived(1) })
+    expect(secure(w).attributes('disabled')).toBeUndefined()
+
+    await button(w).trigger('click')
+    expect(secure(w).attributes('disabled')).toBeDefined()
+  })
+
+  it('a failed secure can be sent again', async () => {
+    const w = mountBoard({ payload: PHASE_TWO, steps: survived(3) })
+
+    await secure(w).trigger('click')
+    await w.setProps({ disabled: true })
+    await w.setProps({ disabled: false })
+    await secure(w).trigger('click')
+
+    expect(w.emitted('guess')).toEqual([[{}], [{}]])
+  })
+})
