@@ -1,6 +1,6 @@
 // The terminal shot: Firebase out, the own stack booting. Log lines are cut from a real restart of
 // the staging stack (docker compose logs, all services), trimmed to fit the frame; no hosts, paths,
-// datasets or game content. A progress bar rides under the last line and is full at the end.
+// datasets or game content.
 // `at` = seconds into the shot.
 ;(() => {
   const QUARTER = 0.5453 / 4
@@ -27,16 +27,19 @@
     'core     | Tomcat started on port 8080 (http)',
   ]
   // The shot starts on hit 6, two bars before the drop: Firebase goes, then the prompt waits with a
-  // blinking cursor. On the drop `docker compose up -d` types in and the stack comes up.
+  // blinking cursor. On the drop `ssh meine-kiste` types in; on the own box the stack comes up (apt's
+  // bar pinned to the bottom while the containers start) and its logs follow in the same command.
   const DROP = 2 * 2.1812
-  const HALF = 0.5453 / 2
+  const UP = DROP + 1.9
   window.TERMINAL_LINES = [
     { at: 0.3, text: 'firebase hosting:sites:delete huettehuette', kind: 'cmd' },
-    { at: 2.0, text: 'rm firebase.json', kind: 'cmd' },
-    { at: 2.8, typeAt: DROP, cps: 45, text: 'docker compose up -d', kind: 'cmd' },
-    ...started.map((name, i) => ({ at: DROP + 0.55 + i * QUARTER, text: ` ✔ Container ${name.padEnd(27)} Started`, kind: 'log' })),
-    { at: DROP + 1.4, cps: 45, text: 'docker compose logs -f', kind: 'cmd' },
-    { at: DROP + 2.0, kind: 'progress', until: DROP + 7.6, width: 30 },
-    ...logs.map((text, i) => ({ at: DROP + 2.0 + i * HALF * 1.1, text, kind: 'log' })),
+    { at: 1.95, text: '✔ Site huettehuette deleted. Bye bye 👋', kind: 'log' },
+    { at: 2.5, text: 'rm firebase.json', kind: 'cmd' },
+    { at: 3.3, typeAt: DROP, cps: 40, text: 'ssh meine-kiste', kind: 'cmd' },
+    { at: DROP + 0.55, text: 'Welcome to Ubuntu 24.04 LTS (GNU/Linux aarch64)', kind: 'log' },
+    { at: DROP + 0.85, cps: 48, text: 'docker compose up -d && docker compose logs -f', kind: 'cmd' },
+    { at: UP, kind: 'progress', until: UP + 1.6 },
+    ...started.map((name, i) => ({ at: UP + 0.25 + i * 0.3, text: ` ✔ Container ${name.padEnd(27)} Started`, kind: 'log' })),
+    ...logs.map((text, i) => ({ at: UP + 1.9 + i * 0.27, text, kind: 'log' })),
   ]
 })()

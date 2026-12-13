@@ -26,13 +26,15 @@ test('the spinner turns at 10 Hz', () => assert.match(terminalState(B, 2.15).row
 test('a finished bar shows its check and time', () =>
   assert.deepEqual(terminalState(B, 3).rows, [' ✔ countdown-web    Started  2.0s']))
 
-// One progress bar riding under the last row, apt style, filling from `at` to `until`.
-const P = [{ at: 0, kind: 'progress', until: 4, width: 10 }, { at: 1, text: 'log a', kind: 'log' }, { at: 3, text: 'log b', kind: 'log' }]
-test('the progress bar sits under the last row', () =>
-  assert.deepEqual(terminalState(P, 1).rows, ['log a', '[==        ]  25%']))
-test('the progress bar moves down with new rows', () =>
-  assert.deepEqual(terminalState(P, 3).rows, ['log a', 'log b', '[=======   ]  75%']))
-test('the progress bar ends full', () => assert.equal(terminalState(P, 9).rows.at(-1), '[==========] 100%'))
+// One progress bar, apt style: pinned to the bottom (not a row), `cols` wide, gone once done.
+const P = [{ at: 0, kind: 'progress', until: 4 }, { at: 1, text: 'log a', kind: 'log' }]
+test('the progress bar is not a row', () => assert.deepEqual(terminalState(P, 1, { cols: 31 }).rows, ['log a']))
+test('the progress bar fills apt style, cols wide', () =>
+  assert.equal(terminalState(P, 1, { cols: 31 }).progress, 'Progress: [ 25%] [###.........]'))
+test('the progress bar shows full, then goes', () => {
+  assert.equal(terminalState(P, 4.1, { cols: 31 }).progress, 'Progress: [100%] [############]')
+  assert.equal(terminalState(P, 5, { cols: 31 }).progress, null)
+})
 
 // A prompt can wait: the row shows "$ " from `at`, typing starts at `typeAt`, at its own `cps`.
 const W = [{ at: 1, typeAt: 3, cps: 10, text: 'docker', kind: 'cmd' }]

@@ -85,10 +85,22 @@
       $('fill').style.display = isCard || isTerm ? 'none' : 'block'
 
       if (isTerm) {
-        const { rows, cursor } = window.terminalState(shot.terminal, secondsIn)
-        $('term').innerHTML = rows
+        // Columns from the font's real character width, so apt's bar spans the whole line.
+        const term = $('term')
+        if (!term.dataset.cols) {
+          const probe = document.createElement('span')
+          probe.textContent = '0'.repeat(100)
+          probe.style.whiteSpace = 'pre'
+          term.append(probe)
+          const inner = term.clientWidth - parseFloat(getComputedStyle(term).paddingLeft) * 2
+          term.dataset.cols = Math.floor(inner / (probe.getBoundingClientRect().width / 100))
+          probe.remove()
+        }
+        const { rows, cursor, progress } = window.terminalState(shot.terminal, secondsIn, { cols: +term.dataset.cols })
+        term.innerHTML = rows
           .map((r, i) => `<div class="${r.startsWith('$ ') ? 'cmd' : 'log'}">${escapeHtml(r).replace('✔', '<span class="ok">✔</span>').replace(/^([\w-]+ +\|)/, '<span class="svc">$1</span>')}${cursor && i === rows.length - 1 ? '▍' : ''}</div>`)
-          .join('')
+          .join('') +
+          (progress ? `<div class="apt"><span>${escapeHtml(progress.slice(0, 16))}</span>${escapeHtml(progress.slice(16))}</div>` : '')
       } else if (isCard) {
         $('card').innerHTML = shot.placeholder !== undefined
           ? `<div class="placeholder">Platzhalter · ${escapeHtml(shot.placeholder)}</div>`

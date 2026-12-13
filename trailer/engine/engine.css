@@ -34,6 +34,9 @@ html, body { margin: 0; background: #000; }
 #term .cmd { color: #fff; font-weight: 600; }
 #term .ok { color: #22c55e; }
 #term .svc { color: #22d3ee; }
+/* apt's progress bar: pinned to the bottom line, never scrolls. */
+#term .apt { position: absolute; left: 64px; right: 64px; bottom: 140px; white-space: pre; color: #e4e4e7; }
+#term .apt span { background: #22c55e; color: #000; }
 
 /* A shot whose material is still missing: plainly marked, never mistaken for the real thing. */
 #card .placeholder { border: 6px dashed currentColor; border-radius: 24px; padding: 60px 70px;
