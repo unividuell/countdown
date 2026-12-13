@@ -209,7 +209,7 @@ function ripple(host: HTMLElement, x: number, y: number, hit: boolean): void {
 
 <template>
   <div data-test="deduster-board" class="flex flex-col gap-6">
-    <!-- Card-wide, like Musterung's: the field runs edge to edge for the largest tap targets, and
+    <!-- Card-wide, like `find-pattern`'s: the field runs edge to edge for the largest tap targets, and
          the bottom padding, cancelled by `-mb-4`, lets the cover's blur fade before the glass ends. -->
     <div v-if="layout" class="relative -mx-4 -mt-4 -mb-4 pb-4">
       <div data-test="deduster-play" :inert="coverShown || undefined">

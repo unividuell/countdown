@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Verrohrung: which card the round is on, and the one place `unknown` becomes typed.
+ * `turn-pipes`: which card the round is on, and the one place `unknown` becomes typed.
  *
  * `skip` and `giveUp` are declared but never emitted — one stage, one attempt, and both exits are
  * the framework's. `scene` is read only while sealed: with the payload open, its size is the board's.

@@ -47,7 +47,7 @@ const props = withDefaults(
      * the beat while held, and the hold lasts `beats × beatMs` — [holdMs] is ignored then.
      */
     beats?: number
-    /** One beat of the count-in. Entstauber counts in at its round's tempo. */
+    /** One beat of the count-in. `deduster` counts in at its round's tempo. */
     beatMs?: number
     /** `square` when something square lies on the button and must not be cut. */
     shape?: 'round' | 'square'

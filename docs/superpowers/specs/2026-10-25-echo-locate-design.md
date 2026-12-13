@@ -1,4 +1,4 @@
-# Peilung („Echo Locate“) — einen Spruch im Nebel orten
+# `echo-locate` — einen Spruch im Nebel orten
 
 **Status:** umgesetzt (2026-10-29). Erweitert 2026-11-19: beliebig viele Pings, kurzer Klick pingt,
 langer Klick setzt Pins, „Markierungen löschen“, Spalte „Pings“, Phase zwei auf Zeit hinter der
@@ -8,16 +8,16 @@ geteilten Versiegelung. Ping-Kosten in der Wertung waren ein Irrweg und sind zur
 **Baut auf:** dem [Runden-Framework](2026-08-11-round-game-selection-design.md), den
 [Runden-Assets](2026-10-17-round-assets-design.md), dem [Spiel-Labor](2026-08-08-game-lab-design.md)
 und dem [Audio-Pool](2026-10-24-audio-pool-design.md). Phasen und Punkte übernimmt es wörtlich von
-[Anmaßung](2026-10-22-kreativverhaeltnis-design.md) und Farbausmalung: kein Aufdecken, keine Uhr,
-Toleranz nur in Phase eins. Die Stufen-Leiter von [Anspielung](2026-08-20-song-snippet-design.md) wird
+[`paint-ratio`](2026-10-22-paint-ratio-design.md) und `guess-hue`: kein Aufdecken, keine Uhr,
+Toleranz nur in Phase eins. Die Stufen-Leiter von [`song-snippet`](2026-08-20-song-snippet-design.md) wird
 hier zu einem Schritt mit Daten verallgemeinert. Den Entwurf auf dem Gerät und die antippbaren Namen
-in der Auflösung kennt es von Anmaßung und [Blockierung](2026-10-16-blockierung-design.md).
+in der Auflösung kennt es von `paint-ratio` und [`copy-blocks`](2026-10-16-copy-blocks-design.md).
 
 **Steht neben:** [Anti-Cheat](2026-08-02-anti-cheat-design.md), mit einer benannten Decke (siehe
 *Integrität*).
 
 **Reihenfolge:** Erst wird der Audio-Pool gebaut und als eigener PR nach `develop` gemergt (Clemens,
-2026-10-25: „erst Ton-Pool, dann Spiel“). Peilung setzt danach auf `develop` auf. Ohne Pool kommt kein
+2026-10-25: „erst Ton-Pool, dann Spiel“). `echo-locate` setzt danach auf `develop` auf. Ohne Pool kommt kein
 Clip in eine Community, das Spiel bliebe unverfügbar und das Labor ohne Runde — einen Ersatz-Clip-Weg
 gibt es deshalb nicht. Zu diesem Plan gehören vom Pool nur der erste Export (`AudioPoolQuery`,
 `playableIds`) und seine Umsetzung in `audiopool.internal`.
@@ -68,7 +68,7 @@ Referenz zum Anfassen: Branch `feature/audio-snippet-game-mechanics-473e7c` (Sta
 Browser; hier rechnet der Server. Die Clips des Spikes liegen gitignored und sind nicht im Repo.
 
 - **Codename:** `echo-locate` (Game-ID), `echolocate` (Modul), `EchoLocate*` (Klassen).
-- **Anzeigename:** „Peilung“ (gewählt 2026-10-25): man peilt eine Quelle über ihr Signal an, und wer
+- **Anzeigename:** „Peilung“ (`echo-locate`, gewählt 2026-10-25): man peilt eine Quelle über ihr Signal an, und wer
   „keine Peilung hat“, hat keinen Plan — das Gefühl im Nebel.
 
 ## Die Regeln
@@ -95,7 +95,7 @@ Spiel nicht.
 Klick auf einen Pin hebt ihn wieder ab — jederzeit, auch während einer Welle (Clemens, 2026-11-19).
 Abgegeben wird mit dem `HoldButton`, sobald alle Pins stehen (siehe *Das Feld*).
 
-**Die Phasen** (Phase zwei seit 2026-11-19 auf Zeit, wie Verrohrung und Platzierung):
+**Die Phasen** (Phase zwei seit 2026-11-19 auf Zeit, wie `turn-pipes` und `place-patch`):
 
 | | Phase eins | Phase zwei |
 |---|---|---|
@@ -169,7 +169,7 @@ data class Cell(val col: Int, val row: Int)
 data class NoiseSource(val cell: Cell, val kind: NoiseKind)  // BIRDS, BROOK, COW, WIND, RAIN
 ```
 
-**Flexibel ohne Regler**, wie bei Anmaßung: alle Zahlen werden beim Ziehen eingefroren, und alles danach
+**Flexibel ohne Regler**, wie bei `paint-ratio`: alle Zahlen werden beim Ziehen eingefroren, und alles danach
 liest nur dort. Andere Werte sind später eine Änderung der Konstanten; alte Runden behalten ihre.
 
 **Die Ströme:**
@@ -180,7 +180,7 @@ liest nur dort. Andere Werte sind später eine Änderung der Konstanten; alte Ru
   ein Clip spielbar ist. Gewählt wird gleichverteilt und ohne Wiederholung aus
   `playableIds(communityId)` (die eigenen, sonst die globalen), ohne die dieser Edition
   (`context.previousParams`); reichen die übrigen nicht, wird aus allen aufgefüllt — die Regel von
-  Entstauber und Platzierung.
+  `deduster` und `place-patch`.
 - `targets` und `noises` aus `random.solution`. Zielzellen zuerst, untereinander mindestens 5 Zellen
   auseinander, dann die Störquellen, jede mit Mindestabstand 2 zu allen vorigen; nach 200 Versuchen
   nimmt eine Quelle die letzte gezogene Zelle (wie im Spike, bei 8 Quellen auf 400 Zellen praktisch
@@ -218,8 +218,8 @@ Clip** ab:
 |---|---|---|---|
 | `clip-0`, `clip-1` | `FromStage(0)` | `audio/wav` | aus dem Scene-Strom; bei einem Spiel ohne Aufdecken öffnet das automatische Öffnen der Karte den Schlüssel |
 
-Die Nummer ist die Stelle in `clipIds`. Die Größe eines Assets nennt nur seinen Clip, wie Platzierungs
-Brett; der Clip ist ohnehin öffentlich.
+Die Nummer ist die Stelle in `clipIds`. Die Größe eines Assets nennt nur seinen Clip, wie beim
+Brett von `place-patch`; der Clip ist ohnehin öffentlich.
 
 **Aufbereitung** (`echolocate`, reines JVM, `javax.sound.sampled` wie `SnippetCutter`):
 
@@ -242,12 +242,12 @@ Brett; der Clip ist ohnehin öffentlich.
 Stereo) prüft den Einsatz auf 5 ms genau.
 
 **Ein Clip ist verschwunden** (zwischen Ziehen und Materialisieren gelöscht): `produceAssets` loggt
-eine Warnung und lässt sein Asset weg, wie Platzierung. An seiner Stelle schweigt die Runde; die übrigen
+eine Warnung und lässt sein Asset weg, wie `place-patch`. An seiner Stelle schweigt die Runde; die übrigen
 Quellen klingen. Dass das passiert, ist unwahrscheinlich, und es kostet keine weitere Maschinerie.
 
 ## Schwierigkeit: neu im Rahmenwerk
 
-Kein Spiel kennt bisher eine Schwierigkeit. Peilung braucht eine (Clemens, 2026-10-26): Zwei Sprüche
+Kein Spiel kennt bisher eine Schwierigkeit. `echo-locate` braucht eine (Clemens, 2026-10-26): Zwei Sprüche
 sind schwerer als einer, und wer das Spiel kennenlernt, soll mit einem anfangen. Je weiter die Edition,
 desto wahrscheinlicher zwei. Andere Spiele sollen später eigene Regeln beitragen.
 
@@ -270,7 +270,7 @@ data class RoundContext(
   ersten Mal sieht, lernt es kennen (Clemens: „Die erste Peilung einer Edition hat immer eine
   Quelle“). Bei neun Spielen und zufälliger Wahl kommt ein Spiel etwa jede neunte Runde, der erste
   Auftritt kann also weit hinten liegen. Das gilt für jedes Spiel, also steht die Regel im Rahmen und
-  nicht in Peilung (Clemens, 2026-10-26: „1. Ausgabe des Spiels immer Schwierigkeit 0 – im Rahmen“).
+  nicht in `echo-locate` (Clemens, 2026-10-26: „1. Ausgabe des Spiels immer Schwierigkeit 0 – im Rahmen“).
 - **Danach der Fortschritt der Edition**, linear von 0 in ihrer ersten Spielrunde bis 1 in
   `gamesUntilRound`.
 
@@ -279,7 +279,7 @@ difficulty = 0                                          wenn previousParams leer
            = (erste − n) / (erste − gamesUntilRound),   auf [0, 1] begrenzt, sonst
 erste      = älteste Runde dieser Edition mit Spiel (der letzte Eintrag von history)
 
-Spiele von T-30 bis T-0: Peilung erstmals in T-12 → 0; wieder in T-6 → (30 − 6) / 30 = 0,8
+Spiele von T-30 bis T-0: `echo-locate` erstmals in T-12 → 0; wieder in T-6 → (30 − 6) / 30 = 0,8
 ```
 
 - **Die älteste gespielte Runde, nicht `gamesFromRound`:** Das Fenster darf nach oben offen sein
@@ -290,7 +290,7 @@ Spiele von T-30 bis T-0: Peilung erstmals in T-12 → 0; wieder in T-6 → (30 �
   dieses Typs. `isAvailable` und die Spielwahl sehen deshalb 0.
 - **Der Default 0.0** ist die sichere Richtung: ein Aufrufer, der nichts sagt, bekommt die leichteste
   Runde. Er spart außerdem jede Testzeile, die einen `RoundContext` baut.
-- **Nicht gespeichert, nicht angezeigt.** Eingefroren wird die Wirkung in den Params, bei Peilung die
+- **Nicht gespeichert, nicht angezeigt.** Eingefroren wird die Wirkung in den Params, bei `echo-locate` die
   Zahl der Clips. Ein später verschobenes Fenster ändert nur kommende Runden. Die Spieler sehen „2
   Sprüche“, keine Schwierigkeit.
 - **Labor:** kein Regler (Clemens, 2026-10-26). Die Schwierigkeit folgt aus dem Seed,
@@ -303,24 +303,24 @@ Spiele von T-30 bis T-0: Peilung erstmals in T-12 → 0; wieder in T-6 → (30 �
   wie die Regelzeile zur geladenen Runde, nicht zur URL, und wird nicht im Browser aus dem Seed
   nachgerechnet.
 
-**Peilung:** zwei Clips mit der Wahrscheinlichkeit `difficulty`, sonst einer. Am Anfang der Edition
+**`echo-locate`:** zwei Clips mit der Wahrscheinlichkeit `difficulty`, sonst einer. Am Anfang der Edition
 also fast sicher einer, am Ende fast sicher zwei. Die Abbildung ist eine Funktion im Spiel; sie
 nachzustellen ist eine Änderung dort.
 
 ## Pings: die Leiter wird ein Schritt
 
-Anspielung hat eine **Stufen-Leiter**: `stage` am `RoundPlay`, „mehr hören“ über `POST
+`song-snippet` hat eine **Stufen-Leiter**: `stage` am `RoundPlay`, „mehr hören“ über `POST
 /current/skip` mit `fromStage` als Schutz gegen doppelte Klicks. Genau das braucht ein Ping auch —
 einen Zähler pro Spieler, einen geschützten Schritt, Zustand nach dem Neuladen, ein Labor, das ihn
-nachspielt. Nur Anspielung benutzt die Leiter heute; die Änderung lässt sich an einem Spiel prüfen.
+nachspielt. Nur `song-snippet` benutzt die Leiter heute; die Änderung lässt sich an einem Spiel prüfen.
 
-**Was heute fest an „mehr als eine Stufe“ hängt** und für Peilung nicht gilt:
+**Was heute fest an „mehr als eine Stufe“ hängt** und für `echo-locate` nicht gilt:
 
 1. In Phase eins kostet ein falscher Tipp unterhalb der letzten Stufe eine Stufe, statt gewertet zu
    werden (`guessActionFor`). Hier würde ein falscher Pin einen neuen Ping kaufen.
 2. Die Abweichung ist die Stufe (`PlayService.guess`: `stages > 1 -> play.stage`, ebenso `LabService`).
    Hier ist sie der Abstand.
-3. Eine Stufe öffnet vorab berechnete, versiegelte Assets. Das bleibt, wie es ist: Peilung hat nur
+3. Eine Stufe öffnet vorab berechnete, versiegelte Assets. Das bleibt, wie es ist: `echo-locate` hat nur
    `FromStage(0)`.
 
 Und was fehlt: der Schritt trägt keine Daten und gibt keine Antwort.
@@ -330,7 +330,7 @@ Und was fehlt: der Schritt trägt keine Daten und gibt keine Antwort.
 ```kotlin
 /**
  * Die erreichte Stufe ist die Wertung: ein falscher Tipp in Phase eins kostet eine Stufe, und die
- * Abweichung ist die Stufe (Anspielung). `false`: Stufen zählen nur Schritte; der Tipp wird gewertet
+ * Abweichung ist die Stufe (`song-snippet`). `false`: Stufen zählen nur Schritte; der Tipp wird gewertet
  * wie in einem einstufigen Spiel.
  */
 fun stagesScore(params: P): Boolean = stages(params) > 1
@@ -338,7 +338,7 @@ fun stagesScore(params: P): Boolean = stages(params) > 1
 /**
  * Ein Schritt von [stage] auf `stage + 1`, mit der Eingabe des Spielers. Rein: dieselben Argumente
  * ergeben dieselbe Antwort, deshalb wird sie nicht gespeichert, sondern bei jeder Antwort neu
- * berechnet. `null` heißt: dieser Schritt hat keine Antwort (Anspielung). Eine ungültige Eingabe
+ * berechnet. `null` heißt: dieser Schritt hat keine Antwort (`song-snippet`). Eine ungültige Eingabe
  * ist `InvalidStepException` → 400.
  */
 fun step(params: P, stage: Int, input: JsonNode?): GameStepAnswer? {
@@ -348,7 +348,7 @@ fun step(params: P, stage: Int, input: JsonNode?): GameStepAnswer? {
 ```
 
 - `guessActionFor` bekommt `stagesScore` statt sich auf `stages > 1` zu verlassen; ebenso die
-  Abweichungs-Zeile in `PlayService.guess` und `LabService`. Für Anspielung ändert sich nichts.
+  Abweichungs-Zeile in `PlayService.guess` und `LabService`. Für `song-snippet` ändert sich nichts.
 - **Speicher:** `game.round_plays.steps JSONB NOT NULL DEFAULT '[]'`, die Eingaben in Reihenfolge.
   Der Zähler `stage` bleibt die Wahrheit über die Anzahl. Der bestehende geschützte UPDATE
   (`WHERE stage = :expected`) erhöht `stage` und hängt im selben Statement die Eingabe an — beides oder
@@ -365,7 +365,7 @@ fun step(params: P, stage: Int, input: JsonNode?): GameStepAnswer? {
 - **Labor:** `LabRoundStore` hält die Eingaben pro Spieler, `LabService.skip` spiegelt
   `PlayService.skip` samt Antwort.
 
-Für Peilung: `stages(params) = pings + 1` (Stufe = verbrauchte Pings), `stagesScore = false`.
+Für `echo-locate`: `stages(params) = pings + 1` (Stufe = verbrauchte Pings), `stagesScore = false`.
 
 ## Die Ping-Antwort
 
@@ -539,7 +539,7 @@ Kontextmenü und iOS-Callout sind auf dem Feld aus.
 
 **„Markierungen löschen“** (Clemens, 2026-11-19): ein runder Icon-Knopf ohne Text, Besen
 (`lucide/brush-cleaning`), rechts neben „Abgeben“ auf derselben Mittellinie; „Abgeben“ bleibt mittig —
-gebaut wie Anspielungs Skip neben Play. `aria-label` nennt ihn. Er löscht nur die Ringe; Pins und Pings
+gebaut wie der Skip von `song-snippet` neben Play. `aria-label` nennt ihn. Er löscht nur die Ringe; Pins und Pings
 bleiben. Geht jederzeit, auch in einer
 Welle; ein geleerter Ping trägt danach eine leere Ringliste, der Tipp behält seine Form. Ohne Ringe
 ausgegraut.
@@ -554,19 +554,19 @@ lädt …“; darunter klein „Lang drücken: Pin setzen oder entfernen“. **D
   trotzdem verbraucht, wenn der Server ihn gezählt hat — das Neuladen zeigt ihn dann mit seiner Antwort,
   aber ohne Welle.
 
-**Entwurf** wie Anmaßung (`games/drafts.ts`): Ringe und Pin je Spieler, Runde und Phase auf dem Gerät.
+**Entwurf** wie `paint-ratio` (`games/drafts.ts`): Ringe und Pin je Spieler, Runde und Phase auf dem Gerät.
 Pins im Entwurf gelten auch, wenn danach weiter gepingt wurde.
 Den Schlüssel nimmt der Umsetzer aus dem, was die Runde benennt (in der echten Runde `?round=`, im
 Labor Seed und Phase), wie dort beschrieben.
 
 ### Auflösung und Historie
 
-1. **Kopf:** in Phase eins über „Abstand“ die Angabe „Toleranz“ mit „≤ 1,5“ (Clemens, 2026-11-19: ein Abstand ist nie negativ, „±“ war falsch), wie „Lösung“ bei Farbausmalung (Clemens, 2026-10-31).
+1. **Kopf:** in Phase eins über „Abstand“ die Angabe „Toleranz“ mit „≤ 1,5“ (Clemens, 2026-11-19: ein Abstand ist nie negativ, „±“ war falsch), wie „Lösung“ bei `guess-hue` (Clemens, 2026-10-31).
 2. **Die Karte:** dasselbe Feld, darauf die Clips (grün), in Phase eins ihre Toleranzkreise
    hervorgehoben, die Störquellen (V, B, K, W, R) und alle Pins, jeder in der Farbe seines Spielers
    (Clemens, 2026-10-31). **Wer einen Namen antippt, sieht dessen Pings** (Mitten), **dessen Ringe und
    Pins** hervorgehoben (die Pins größer, weiß umrandet), dazu je eine Linie vom Pin zu seinem Clip
-   (`pinOf`), wie die Ebenen bei Anmaßung; ein zweites Antippen nimmt sie wieder weg. Die Ping-Stellen
+   (`pinOf`), wie die Ebenen bei `paint-ratio`; ein zweites Antippen nimmt sie wieder weg. Die Ping-Stellen
    kommen aus `steps`, die Radien aus dem Tipp. Unter der Karte eine kleine Legende: „V Vögel · B Bach ·
    K Kuh · W Wind · R Regen“, „Spruch“ und in Phase eins „Toleranzkreis“ (Clemens, 2026-10-31).
 3. **Die Rangliste:** **Name · Abstand · Pings · Pkt**, Abstand in Zellen mit einer Nachkommastelle,
@@ -578,7 +578,7 @@ Labor Seed und Phase), wie dort beschrieben.
    (Clemens, 2026-11-19); die Zeit setzt der Rahmen wie in jeder Rangliste direkt vor „Pkt“. Pings
    3rem, Abstand 3,5rem.
 
-   **Phase zwei** läuft auf Zeit: Die Rangliste sortiert wie Verrohrung (`rankByClock`): Punkte, ein
+   **Phase zwei** läuft auf Zeit: Die Rangliste sortiert wie `turn-pipes` (`rankByClock`): Punkte, ein
    Treffer vor einem Fehlgriff, die schnellere Zeit. Die
    Beschriftung sagt „Treffer nach Zeit sortiert“. Die `AwardBox` sagt: „Dein Pin im Toleranzkreis —
    und von allen, die das schaffen, die kürzeste Zeit.“ („Beide Pins …“).
@@ -588,7 +588,7 @@ Labor Seed und Phase), wie dort beschrieben.
    Erklärung zu lesen; auf Zeit belohnt Phase zwei wenige Pings von selbst.
 
    **Kein Ton-Schalter:** Der globale Schalter (`useGameSound`) gilt nur, wo Ton Dekoration ist; in
-   Peilung ist er das Spiel (`frontend-state.md`). Peilung liest ihn nicht und bekommt keinen.
+   `echo-locate` ist er das Spiel (`frontend-state.md`). `echo-locate` liest ihn nicht und bekommt keinen.
 
 Die Karte zeigt **alle** Pings des angetippten Spielers, auch die vor einem „Markierungen löschen“,
 aber nur die Ringe, die bei der Abgabe standen.
@@ -657,7 +657,7 @@ werden Tempo, Reichweite, Pegel und Takte nachgestimmt.
 - **Framework:** `stagesScore = false` — ein falscher Tipp in Phase eins wird gewertet, die Abweichung
   kommt aus `judge`; ein Schritt mit Eingabe erhöht die Stufe und speichert die Eingabe atomar;
   `MyPlayDto.steps` trägt die neu berechnete Antwort; `OtherPlayDto.steps` nur die Eingaben;
-  Anspielungs Verhalten unverändert (bestehende Tests grün); Labor spiegelt.
+  `song-snippet` verhält sich unverändert (bestehende Tests grün); Labor spiegelt.
 - **`judge`:** Rand des Kreises drinnen (1,5), knapp draußen (1,51), die alte Blockecke draußen;
   zwei Clips: beide drin trifft, einer drin nicht, Pins in vertauschter Reihenfolge ergeben dasselbe; Mittelwert und `pinOf`; Phase zwei
   ohne Gate; ungültige Tipps, auch falsche Zahl Pins, zu viele oder unzulässige Ringe; der gespeicherte
@@ -680,7 +680,7 @@ werden Tempo, Reichweite, Pegel und Takte nachgestimmt.
 - Versiegelt: `RevealCover` mit der Anzahl aus der Scene über leerem Feld, sein Start ist `reveal`.
 - Rangliste: Spalte „Pings“; Phase zwei nach Zeit (`rankByClock`), Treffer vor Fehlgriff.
 - `LabControls`: die Zeile „Schwierigkeit“ zeigt den Wert der geladenen Runde, keine Zeile ohne Runde.
-- `draft.ts`, `scoreboard.ts`, `types.ts` wie bei Anmaßung.
+- `draft.ts`, `scoreboard.ts`, `types.ts` wie bei `paint-ratio`.
 
 ## Bewusst verschoben
 
@@ -690,7 +690,7 @@ werden Tempo, Reichweite, Pegel und Takte nachgestimmt.
 - **Automatische Echo-Ringe und Nebel** — im Spike gespielt, verworfen.
 - **Mehr als zwei Clips** und **Ringe mit Farbe pro Spruch** — mit zweien gespielt, ohne Farben.
 - **Mehrere Spieler zugleich auf der Karte** — braucht eine Farbe pro Spieler, siehe *Auflösung und Historie*.
-- **Schwierigkeit in anderen Spielen** — der Rahmen liefert sie allen, nur Peilung liest sie.
+- **Schwierigkeit in anderen Spielen** — der Rahmen liefert sie allen, nur `echo-locate` liest sie.
 - **Ein Schnitt-Werkzeug im Audio-Pool** — Ausbaustufe 2 des Pools.
 - **Die Zahl der Pings in Phase eins** — dort bleibt es beim Toleranzkreis.
 

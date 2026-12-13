@@ -1,4 +1,4 @@
-# Guess Hue — die Tippübersicht im Farbrad
+# `guess-hue` — die Tippübersicht im Farbrad
 
 **Status:** beschlossenes Design (2026-08-09).
 

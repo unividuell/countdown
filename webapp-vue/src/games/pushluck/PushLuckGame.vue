@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Drückeberger: the board until my guess is in or the round closed, then the reveal. The one place
+ * `push-luck`: the board until my guess is in or the round closed, then the reveal. The one place
  * `unknown` becomes typed.
  *
  * `done` reads the guess, not the solution: phase two has none.

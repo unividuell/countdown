@@ -10,7 +10,7 @@
 import { useSoundStage } from './useSoundAwake'
 import VolumeSlider from './VolumeSlider.vue'
 
-/** `silent`: the game lets the level be heard its own way (Peilung's bed), not by the ratchet. */
+/** `silent`: the game lets the level be heard its own way (`echo-locate`'s bed), not by the ratchet. */
 const props = defineProps<{ silent?: boolean }>()
 
 const emit = defineEmits<{ adjust: []; press: []; release: [] }>()

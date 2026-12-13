@@ -1,14 +1,14 @@
-# Platzierung — Implementation Plan
+# `place-patch` — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Das Spiel „Platzierung“ (`place-patch`) als sechstes Rundenspiel: ein farbiger, ausgefranster Ausschnitt eines Pool-Fotos muss im Graubild desselben Fotos aufs Feld genau platziert werden.
+**Goal:** Das Spiel `place-patch` als sechstes Rundenspiel: ein farbiger, ausgefranster Ausschnitt eines Pool-Fotos muss im Graubild desselben Fotos aufs Feld genau platziert werden.
 
-**Architecture:** Zuerst ziehen Bildauswahl, Seitenverhältnis-Klassen und Zuschnitt aus `deduster` in die exportierte API von `imagepool` (Entstauber stellt um, Verhalten unverändert). Dann bekommt der Spielvertrag `GameType.assetStage`, damit ein einstufiges Spiel zwei Bilder hinter einem Aufdecken halten kann. Ein neues Modulith-Modul `placepatch` friert das Foto ein und leitet Graubild und Ausschnitt ab; der Adapter `PlacePatchGameType` in `game.internal` trägt Params, Ausgänge und Urteil. Im Frontend ein neues Spielverzeichnis `games/placepatch/` nach dem Vorbild von Musterung.
+**Architecture:** Zuerst ziehen Bildauswahl, Seitenverhältnis-Klassen und Zuschnitt aus `deduster` in die exportierte API von `imagepool` (`deduster` stellt um, Verhalten unverändert). Dann bekommt der Spielvertrag `GameType.assetStage`, damit ein einstufiges Spiel zwei Bilder hinter einem Aufdecken halten kann. Ein neues Modulith-Modul `placepatch` friert das Foto ein und leitet Graubild und Ausschnitt ab; der Adapter `PlacePatchGameType` in `game.internal` trägt Params, Ausgänge und Urteil. Im Frontend ein neues Spielverzeichnis `games/placepatch/` nach dem Vorbild von `find-pattern`.
 
 **Tech Stack:** Kotlin 2.4 / Spring Boot 4.1 / Spring Modulith 2.1 · JUnit 5 + kotest-Matcher + mockk + Testcontainers · Java2D/ImageIO · Vue 3 + TypeScript strict + Vitest + @vue/test-utils (happy-dom) · Tailwind v4.
 
-**Spec:** [`docs/superpowers/specs/2026-10-15-platzierung-design.md`](../specs/2026-10-15-platzierung-design.md) — vor jedem Task lesen; der Plan argumentiert aus ihr.
+**Spec:** [`docs/superpowers/specs/2026-10-15-place-patch-design.md`](../specs/2026-10-15-place-patch-design.md) — vor jedem Task lesen; der Plan argumentiert aus ihr.
 
 **Referenz:** Branch `claude/find-patch-game-spike` (Stand `b6b2b50`), Seite `/c/[slug]/spike/ausschnitt`, Code unter `webapp-vue/src/spike/findpatch/`. Die Fransenmaske und die Rahmen-Platzierung dort sind die Vorlage für Task 3 und 7.
 
@@ -82,7 +82,7 @@ Was die Spec impliziert, aber kein Task von sich aus testet — jede Zeile ist e
 
 **Frontend, geändert:** `games/findpattern/scoreboard.ts`, `games/findpattern/__tests__/scoreboard.spec.ts`, `games/spotobject/tips.ts`, `games/registry.ts`, `gamelab/games.ts`.
 
-**Doku:** `.claude/guidelines/game-rounds.md`, Bild-Pool-Spec, Entstauber-Spec.
+**Doku:** `.claude/guidelines/game-rounds.md`, Bild-Pool-Spec, `deduster`-Spec.
 
 Reihenfolge: Pool-API (1) → Vertrag (2) → Modul `placepatch` (3–5) → Adapter (6) → Frontend rein (7–8) → Brett (9) → Auflösung (10) → Spiel + Registrierung (11) → Doku (12). Nach jedem Task sind **alle** Tests grün, Lint und Typecheck sauber. Bis Task 6 gibt es das Spiel im Backend nicht; bis Task 11 rendert das Frontend es nicht.
 
@@ -113,7 +113,7 @@ cd webapp-vue && pnpm test && pnpm lint && pnpm typecheck
 
 **Interfaces:**
 - Produces: `enum class AspectRatio(val width: Int, val height: Int) { LANDSCAPE, PORTRAIT, SQUARE }` mit `AspectRatio.of(width: Int, height: Int): AspectRatio`; `object ImageFit { fun centreCrop(source: BufferedImage, ratioWidth: Int, ratioHeight: Int): BufferedImage; fun scaled(source: BufferedImage, width: Int, height: Int): BufferedImage; fun fitted(source: BufferedImage, ratioWidth: Int, ratioHeight: Int, longEdge: Int): BufferedImage; fun jpeg(image: BufferedImage, quality: Float): ByteArray; fun png(image: BufferedImage): ByteArray }`; `fun ImagePoolQuery.playableIds(communityId: UUID): List<UUID>` — alles im Paket `org.unividuell.countdown.core.imagepool`.
-- Entstauber behält `DedusterGrid.of`, `DedusterGrid.ofLayout`, `DedusterGrid.ratioWidth/ratioHeight`, `DedusterImages.render(source, grid, longEdge, quality)`, `DedusterPool.candidates(communityId)` — Signaturen unverändert. **Die bestehenden Tests unter `core/src/test/.../deduster/` werden nicht angefasst und müssen grün bleiben.**
+- `deduster` behält `DedusterGrid.of`, `DedusterGrid.ofLayout`, `DedusterGrid.ratioWidth/ratioHeight`, `DedusterImages.render(source, grid, longEdge, quality)`, `DedusterPool.candidates(communityId)` — Signaturen unverändert. **Die bestehenden Tests unter `core/src/test/.../deduster/` werden nicht angefasst und müssen grün bleiben.**
 
 - [ ] **Step 1: Die fallenden Tests schreiben**
 
@@ -430,7 +430,7 @@ neu:
 Run: `cd core && ./mvnw test -Dtest='AspectRatioTest,ImageFitTest,PlayableImagesTest'`
 Expected: PASS.
 
-- [ ] **Step 5: Entstauber umstellen**
+- [ ] **Step 5: `deduster` umstellen**
 
 `DedusterGrid.kt` — vollständig ersetzen:
 
@@ -495,7 +495,7 @@ class DedusterPool(private val pool: ImagePoolQuery) {
 
 mit `import org.unividuell.countdown.core.imagepool.playableIds`. `gridOf` bleibt.
 
-- [ ] **Step 6: Entstaubers Tests, Modularität und den Rest laufen lassen**
+- [ ] **Step 6: `deduster`s Tests, Modularität und den Rest laufen lassen**
 
 Run: `cd core && ./mvnw test -Dtest='Deduster*,RoundImageStoreTest,ModularityTests,AspectRatioTest,ImageFitTest,PlayableImagesTest'`
 Expected: PASS — ohne dass eine Testdatei unter `deduster/` geändert wurde.
@@ -509,7 +509,7 @@ git add core/src/main/kotlin/org/unividuell/countdown/core/imagepool core/src/ma
 git commit -F - <<'EOF'
 Share pool selection and cropping across image games
 
-A second image game is coming, and three things Entstauber keeps to
+A second image game is coming, and three things deduster keeps to
 itself would otherwise exist twice: which images a community plays
 (its own, else the global ones), the shape class a photo is cropped
 to, and the crop/scale/encode itself. None of them is a game's rule,
@@ -518,7 +518,7 @@ so they move into imagepool's exported API.
 playableIds is an extension rather than an interface method: tests
 mock ImagePoolQuery and stub candidateIds alone.
 
-Entstauber switches over; its tests are unchanged.
+deduster switches over; its tests are unchanged.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 EOF
@@ -708,7 +708,7 @@ In `GameType.kt`, direkt nach `fun stages(params: P): Int = 1`:
 ```kotlin
     /**
      * Which stage releases asset [key] before the guess. The default is the key itself —
-     * Anspielung's ladder, one clip per stage. A single-stage game with two images maps both to 0.
+     * `song-snippet`'s ladder, one clip per stage. A single-stage game with two images maps both to 0.
      * A stopgap until the asset model is cleaned up as a whole (unividuell/countdown#101).
      */
     fun assetStage(params: P, key: Int): Int = key
@@ -752,7 +752,7 @@ ersetzen durch
 - [ ] **Step 5: Die Tests laufen lassen**
 
 Run: `cd core && ./mvnw test -Dtest='RoundAssetGateTest,LabAssetStageTest,LabStagedFlowTest,PlayServiceStagedTest'`
-Expected: PASS — die bestehenden Stufen-Tests (Anspielung) unverändert grün.
+Expected: PASS — die bestehenden Stufen-Tests (`song-snippet`) unverändert grün.
 
 Dann `cd core && ./mvnw test` — Expected: PASS.
 
@@ -765,7 +765,7 @@ Let a game say which stage releases an asset
 
 Before the guess the gate opens key in 0..stage, so a key is a stage
 and a single-stage game can hold exactly one image behind its reveal.
-Platzierung needs two, the board and the patch.
+place-patch needs two, the board and the patch.
 
 GameType.assetStage(params, key) defaults to the key itself, so every
 existing game keeps its gate; a game with two images maps both to 0.
@@ -1005,7 +1005,7 @@ Expected: PASS.
 ```bash
 git add core/src/main/kotlin/org/unividuell/countdown/core/placepatch core/src/test/kotlin/org/unividuell/countdown/core/placepatch
 git commit -F - <<'EOF'
-Lay out Platzierung's board and fray its patch
+Lay out place-patch's board and fray its patch
 
 The board is 40 columns of square cells, its rows following the photo's
 shape (30, 40 or 53); the patch is 10 x 10 cells. The constants are
@@ -1271,7 +1271,7 @@ Expected: PASS.
 ```bash
 git add core/src/main/kotlin/org/unividuell/countdown/core/placepatch/PlacePatchImages.kt core/src/test/kotlin/org/unividuell/countdown/core/placepatch/PlacePatchImagesTest.kt
 git commit -F - <<'EOF'
-Derive Platzierung's board and patch from one photo
+Derive place-patch's board and patch from one photo
 
 The round keeps one picture: the pool photo cropped to exactly
 cols : rows and scaled to whole square cells of at most 30 px. Board
@@ -1478,7 +1478,7 @@ Expected: PASS. (`clean`, weil `application-modules.json` das Modul sonst nicht 
 ```bash
 git add core/src/main/resources/db/migration/placepatch core/src/main/kotlin/org/unividuell/countdown/core/placepatch core/src/test/kotlin/org/unividuell/countdown/core/placepatch/PlacePatchImageStoreTest.kt
 git commit -F - <<'EOF'
-Store Platzierung's frozen photo per round
+Store place-patch's frozen photo per round
 
 One row per round in placepatch.round_images, written at announcement
 with ON CONFLICT DO NOTHING because both callers of an announce race
@@ -1799,7 +1799,7 @@ import java.util.UUID
  * as numbers before the guess. [imageId] is a soft reference into the pool and, once the round is
  * announced, only provenance: the round keeps its own copy of the photo.
  *
- * [timed] is how the phase reaches [PlacePatchGameType.requiresReveal], as in Musterung.
+ * [timed] is how the phase reaches [PlacePatchGameType.requiresReveal], as in `find-pattern`.
  */
 data class PlacePatchParams(
     val imageId: UUID,
@@ -1824,7 +1824,7 @@ data class PlacePatchSolution(val x: Int, val y: Int) : GameSolution
 data class PlacePatchOutcome(val correct: Boolean) : GameOutcome
 
 /**
- * Platzierung as an announceable game; `placepatch` knows nothing about it.
+ * `place-patch` as an announceable game; `placepatch` knows nothing about it.
  *
  * The draws are split by publication: the image from the scene stream (its grid is in the scene),
  * the fray seed from the presentation stream (it shows with the patch), the position from the
@@ -1870,7 +1870,7 @@ class PlacePatchGameType(
     override fun present(params: PlacePatchParams) =
         PlacePatchPayload(cols = params.cols, rows = params.rows, size = params.size)
 
-    /** Phase two only, as in Musterung: there the reveal starts the clock, exactly once. */
+    /** Phase two only, as in `find-pattern`: there the reveal starts the clock, exactly once. */
     override fun requiresReveal(params: PlacePatchParams) = params.timed
 
     override fun scoresOnDuration(params: PlacePatchParams) = params.timed
@@ -2041,7 +2041,7 @@ class PlayServicePlacePatchTest(
         ).number
     }
 
-    /** One real, timed Platzierung round, announced and materialised with its photo. */
+    /** One real, timed `place-patch` round, announced and materialised with its photo. */
     private fun announced(community: Community): Pair<Int, PlacePatchParams> {
         val photo = BufferedImage(400, 300, BufferedImage.TYPE_INT_RGB)
         photo.createGraphics().apply { color = Color.ORANGE; fillRect(0, 0, 200, 300); dispose() }
@@ -2161,12 +2161,12 @@ Expected: PASS — darunter `PlacePatchGameTypeTest`, `PlayServicePlacePatchTest
 ```bash
 git add core/src/main/kotlin/org/unividuell/countdown/core/game/internal/PlacePatchGameType.kt core/src/test/kotlin/org/unividuell/countdown/core/game/PlacePatchGameTypeTest.kt core/src/test/kotlin/org/unividuell/countdown/core/game/PlayServicePlacePatchTest.kt core/src/test/kotlin/org/unividuell/countdown/core/gamelab/LabServiceTest.kt
 git commit -F - <<'EOF'
-Announce Platzierung as a round game
+Announce place-patch as a round game
 
 A colour patch of a pool photo has to be placed on the grey photo,
 exactly: only the patch's own top-left cell is a hit. Phase one pays
 every hit, phase two needs the one reveal and pays the fastest hit -
-Musterung's rules, through requiresReveal = scoresOnDuration = timed.
+find-pattern's rules, through requiresReveal = scoresOnDuration = timed.
 
 The image is drawn from the scene stream (its grid is in the scene),
 the fray seed from the presentation stream, the position from the
@@ -2489,7 +2489,7 @@ Expected: PASS.
 ```bash
 git add webapp-vue/src/games/placepatch
 git commit -F - <<'EOF'
-Narrow Platzierung's wire types and place its stamp
+Narrow place-patch's wire types and place its stamp
 
 The payload, the scene, the solution and every stored guess arrive as
 unknown; a cell is only taken where a whole patch fits on the board,
@@ -2701,7 +2701,7 @@ Expected: FAIL — Module fehlen.
 ```ts
 /**
  * Every tip on the board as one box. A tip on the same cell as an earlier one moves
- * [OUTLINE_STEP_PX] inwards per collision, so both stay visible — Musterung's rule.
+ * [OUTLINE_STEP_PX] inwards per collision, so both stay visible — `find-pattern`'s rule.
  *
  * The order of the sources decides who sits outside: the caller puts the viewer's own tip first, so
  * it keeps the box it had while they were playing.
@@ -2740,7 +2740,7 @@ export function stackedOutlines(
 
 ```ts
 /**
- * „Auswertung“: which rows exist, in which order, and what each cell says. Pure, like Musterung's
+ * „Auswertung“: which rows exist, in which order, and what each cell says. Pure, like `find-pattern`'s
  * `scoreboard.ts` — this is the half a test can assert on.
  */
 import type { AwardRule } from '@/api/types'
@@ -2821,14 +2821,14 @@ Expected: PASS.
 ```bash
 git add webapp-vue/src/games
 git commit -F - <<'EOF'
-Rank Platzierung's tips and share the duration helpers
+Rank place-patch's tips and share the duration helpers
 
-Musterung and Weltanschauung each carried their own mm:ss formatter
-and duration order; Platzierung would have been the third copy. Both
+find-pattern and spot-object each carried their own mm:ss formatter
+and duration order; place-patch would have been the third copy. Both
 move to games/durations.ts, and both games import them.
 
-Platzierung's rows read a hit off the stamp's cell, not off the
-outcome, and rank like Musterung's: points, hits, the faster clock,
+place-patch's rows read a hit off the stamp's cell, not off the
+outcome, and rank like find-pattern's: points, hits, the faster clock,
 the user id. Tips on the same cell inset 2 px per collision, the
 viewer's own outermost.
 
@@ -2991,7 +2991,7 @@ Expected: FAIL — die Komponente fehlt.
 
 ```vue
 <script setup lang="ts">
-/** How Platzierung is played. Text only — the folding lives in `ui/InfoBox`. */
+/** How `place-patch` is played. Text only — the folding lives in `ui/InfoBox`. */
 </script>
 
 <template>
@@ -3054,7 +3054,7 @@ const props = defineProps<{
  * The answer is nowhere in here — the server sent pictures and three numbers. All this component
  * holds is where the player put the stamp.
  *
- * Capped at 22rem like Musterung's board: a desktop player's view must not be more informative
+ * Capped at 22rem like `find-pattern`'s board: a desktop player's view must not be more informative
  * than a phone player's.
  */
 import { computed, ref, useTemplateRef } from 'vue'
@@ -3163,7 +3163,7 @@ const patchWidth = computed(() =>
 <template>
   <div data-test="place-patch-board" class="flex flex-col gap-6">
     <!-- The outer box cancels RoundSurface's padding and pays it back, so the cover spans the card
-         edge to edge, as in Musterung. -->
+         edge to edge, as in `find-pattern`. -->
     <div v-if="layout" class="relative -mx-4 -mt-4 -mb-4 p-4">
       <div
         class="mx-auto flex w-full max-w-[22rem] flex-col items-center gap-3"
@@ -3241,7 +3241,7 @@ Expected: PASS. Schlägt `left: 17.5%` an der Formatierung von happy-dom fehl (e
 ```bash
 git add webapp-vue/src/games/placepatch
 git commit -F - <<'EOF'
-Build Platzierung's board
+Build place-patch's board
 
 The grey board with the stamp in the player's colour, the patch below
 it at board scale - exactly as large as the stamp - and the hold that
@@ -3397,7 +3397,7 @@ Expected: FAIL — die Komponenten fehlen.
 
 ```vue
 <script setup lang="ts">
-/** „Auswertung“ for Platzierung: the shared table, with a hit column and — when timed — the clock. */
+/** „Auswertung“ for `place-patch`: the shared table, with a hit column and — when timed — the clock. */
 import { computed } from 'vue'
 import RevealScoreboard from '@/games/RevealScoreboard.vue'
 import type { ScoreboardColumn } from '@/games/scoreboardColumns'
@@ -3447,7 +3447,7 @@ const columns = computed<ScoreboardColumn<ScoreRow>[]>(() => [
 <script setup lang="ts">
 /**
  * The card after the round: the same board, the coloured patch sewn back into its place, every tip
- * on top and the scoreboard below — Musterung's beats from `revealChoreography`.
+ * on top and the scoreboard below — `find-pattern`'s beats from `revealChoreography`.
  *
  * My own box sits outermost and has no fade: it is the stamp from playing, on a board that has not
  * moved, so the switch to the reveal leaves it exactly where it was.
@@ -3582,7 +3582,7 @@ Expected: PASS.
 ```bash
 git add webapp-vue/src/games/placepatch
 git commit -F - <<'EOF'
-Reveal Platzierung by sewing the patch back in
+Reveal place-patch by sewing the patch back in
 
 At the solution beat the coloured patch fades into its place on the
 grey board, framed white - the solution belongs to nobody. The other
@@ -3705,7 +3705,7 @@ Expected: FAIL — die Komponente fehlt.
 ```vue
 <script setup lang="ts">
 /**
- * Platzierung: which card the round is on, and the one place `unknown` becomes typed.
+ * `place-patch`: which card the round is on, and the one place `unknown` becomes typed.
  *
  * `skip` and `giveUp` are declared but never emitted — one stage, one attempt, and both exits are the
  * framework's. Declaring them keeps the contract the same shape for every game.
@@ -3775,7 +3775,7 @@ const rows = computed(() =>
 
 const live = computed(() => props.awardRule === 'CLOSEST_ONLY')
 
-/** A reload must not replay the choreography — Musterung's flag, for the same reason. */
+/** A reload must not replay the choreography — `find-pattern`'s flag, for the same reason. */
 const hasRevealedLive = ref(false)
 watch(solution, (now, before) => {
   if (before === null && now !== null) hasRevealedLive.value = true
@@ -3837,7 +3837,7 @@ watch(solution, (now, before) => {
   'place-patch': PlacePatchGame,
 ```
 
-`gamelab/games.ts`, in `labGameList` nach dem Entstauber-Eintrag:
+`gamelab/games.ts`, in `labGameList` nach dem `deduster`-Eintrag:
 
 ```ts
   { id: 'place-patch', title: 'Platzierung' },
@@ -3862,10 +3862,10 @@ Choreographie und Halten sind dort nicht prüfbar (der Pane meldet sich versteck
 ```bash
 git add webapp-vue/src/games/placepatch webapp-vue/src/games/registry.ts webapp-vue/src/gamelab/games.ts
 git commit -F - <<'EOF'
-Render Platzierung in rounds and in the lab
+Render place-patch in rounds and in the lab
 
 The game component narrows what arrives as unknown and switches
-between board and reveal like Musterung's. The picture URLs reach the
+between board and reveal like find-pattern's. The picture URLs reach the
 board only with the payload, so a sealed round never asks for an
 asset it may not have yet.
 
@@ -3882,7 +3882,7 @@ EOF
 
 **Files:**
 - Modify: `.claude/guidelines/game-rounds.md` (Abschnitt „Assets before the reveal“)
-- Modify: `docs/superpowers/specs/2026-09-14-entstauber-design.md:125-127`
+- Modify: `docs/superpowers/specs/2026-09-14-deduster-design.md:125-127`
 - Modify: `docs/superpowers/specs/2026-09-07-community-image-pool-design.md:43-44`
 
 - [ ] **Step 1: `game-rounds.md`**
@@ -3891,13 +3891,13 @@ Im Abschnitt `## Assets before the reveal` nach dem bestehenden Absatz anfügen:
 
 ```markdown
 Which stage releases any other key is `GameType.assetStage(params, key)` — the key itself by
-default, Anspielung's ladder. A single-stage game with several pictures behind one reveal maps
-them all to 0 (Platzierung: board and patch); both gates, `PlayService.asset` and the lab's, ask
+default, `song-snippet`'s ladder. A single-stage game with several pictures behind one reveal maps
+them all to 0 (`place-patch`: board and patch); both gates, `PlayService.asset` and the lab's, ask
 the same question. A stopgap until the asset model is cleaned up as a whole
 (unividuell/countdown#101) — do not grow it into a second visibility concept meanwhile.
 ```
 
-- [ ] **Step 2: Entstauber-Spec**
+- [ ] **Step 2: `deduster`-Spec**
 
 Den Absatz
 
@@ -3913,7 +3913,7 @@ ersetzen durch
 Die Vorrangregel — `candidateIds(community) ifEmpty { candidateIds(null) }` — lag hier zuerst im
 Spiel. Mit dem zweiten Bildspiel ist sie als `ImagePoolQuery.playableIds` nach `imagepool` gezogen,
 zusammen mit den Seitenverhältnis-Klassen und dem Zuschnitt: so werden Bilder ausgewählt, für jedes
-Spiel — siehe [Platzierung](2026-10-15-platzierung-design.md).
+Spiel — siehe [`place-patch`](2026-10-15-place-patch-design.md).
 ```
 
 - [ ] **Step 3: Bild-Pool-Spec**
@@ -3930,7 +3930,7 @@ ersetzen durch
 ```markdown
 weiß, was es braucht. Die erste exportierte Schnittstelle ist `ImagePoolQuery` mit `candidateIds`,
 `displaySize`, `displayed`; mit dem zweiten Bildspiel kamen `playableIds`, `AspectRatio` und
-`ImageFit` dazu ([Platzierung](2026-10-15-platzierung-design.md)).
+`ImageFit` dazu ([`place-patch`](2026-10-15-place-patch-design.md)).
 ```
 
 - [ ] **Step 4: Gesamtlauf**
@@ -3945,16 +3945,16 @@ Expected: alles PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add .claude/guidelines/game-rounds.md docs/superpowers/specs/2026-09-14-entstauber-design.md docs/superpowers/specs/2026-09-07-community-image-pool-design.md
+git add .claude/guidelines/game-rounds.md docs/superpowers/specs/2026-09-14-deduster-design.md docs/superpowers/specs/2026-09-07-community-image-pool-design.md
 git commit -F - <<'EOF'
 Record assetStage and the shared pool helpers
 
 game-rounds.md says how an asset other than scene and solution is
 released now, and that assetStage is a stopgap until #101.
 
-The Entstauber and image pool specs still placed the pool precedence
+The deduster and image pool specs still placed the pool precedence
 in the game and listed three exported methods; both now point at the
-helpers Platzierung moved into imagepool.
+helpers place-patch moved into imagepool.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 EOF

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Builds Augenmaß's (match-scale) category files offline, while curating — never in the build.
+ * Builds `match-scale`'s category files offline, while curating — never in the build.
  *
  * Countries, from Natural Earth admin-0 (1:50m):
  *
@@ -2316,7 +2316,7 @@ function reviewPage<T extends Drawn>(
 <html lang="de">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Augenmaß – ${escape(title)}</title>
+<title>match-scale – ${escape(title)}</title>
 <style>
   body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; background: #fafafa; color: #222; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
@@ -2328,7 +2328,7 @@ function reviewPage<T extends Drawn>(
   path.a { fill: #999; }
   mark { background: #fdd; }
 </style>
-<h1>Augenmaß – ${escape(title)}</h1>
+<h1>match-scale – ${escape(title)}</h1>
 <p>${entries.length} Einträge · ${summary}</p>
 <h2>${pairs.length} gezogene Paare im wahren Verhältnis</h2>
 <div class="grid">${pairs.join("\n")}</div>

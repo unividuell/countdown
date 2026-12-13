@@ -91,7 +91,7 @@ private const val MIN_HUMAN_MS = 120
 private const val LATE_SLACK_MS = 10_000L
 
 /**
- * Entstauber as an announceable game; `deduster` knows nothing about it.
+ * `deduster` as an announceable game; the `deduster` module knows nothing about it.
  *
  * The draw order is part of the round's identity: image, then tempo from the scene stream — both
  * reach the client before the reveal — then the tile order from the presentation stream, which

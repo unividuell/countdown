@@ -63,7 +63,7 @@
 
 ## Task 1: Der Reveal-Schalter
 
-Nach dieser Task beantwortet jedes Spiel, ob seine Runde ein bewusstes Aufdecken braucht, und für ein Spiel, das `true` sagt, ist das zweite Aufdecken 409. Der Client weiß es aus der Antwort. Guess Hue sagt `false`, also ändert sich für den einzigen echten Spieler-Pfad nichts — geprüft wird der `true`-Zweig mit einem gefälschten Spieltyp.
+Nach dieser Task beantwortet jedes Spiel, ob seine Runde ein bewusstes Aufdecken braucht, und für ein Spiel, das `true` sagt, ist das zweite Aufdecken 409. Der Client weiß es aus der Antwort. `guess-hue` sagt `false`, also ändert sich für den einzigen echten Spieler-Pfad nichts — geprüft wird der `true`-Zweig mit einem gefälschten Spieltyp.
 
 **Files:**
 - Modify: `core/src/main/kotlin/org/unividuell/countdown/core/game/GameType.kt`
@@ -102,7 +102,7 @@ In `game/GameType.kt`, in `interface GameType<P : Any>` nach `present`:
      * the deleted `revealsOthersBeforeGuess`, which was a bug *because* its right answer was the
      * same everywhere — here the answers genuinely differ per game, so the switch earns its place.
      *
-     * Takes [params] rather than a phase: the phase is already in there (Guess Hue's
+     * Takes [params] rather than a phase: the phase is already in there (`guess-hue`'s
      * `toleranceDeg` shows how), and a game may just as well decide from its own content.
      */
     fun requiresReveal(params: P): Boolean
@@ -115,7 +115,7 @@ In `game/GameCatalog.kt`, in `GameTypeHandle`:
     fun requiresReveal(params: JsonNode): Boolean = type.requiresReveal(paramsOf(params))
 ```
 
-- [ ] **Step 2: Guess Hue antworten lassen, mit Test**
+- [ ] **Step 2: `guess-hue` antworten lassen, mit Test**
 
 In `GuessHueGameTypeTest` ergänzen:
 
@@ -133,7 +133,7 @@ Run: `cd core && ./mvnw test -Dtest='GuessHueGameTypeTest'` → FAIL (Methode fe
 
 ```kotlin
     /**
-     * Never, in either phase: Guess Hue does not score on time, so the clock is statistics rather
+     * Never, in either phase: `guess-hue` does not score on time, so the clock is statistics rather
      * than stake, and a deliberate reveal would cost the player a tap for nothing.
      */
     override fun requiresReveal(params: GuessHueParams) = false
@@ -1102,7 +1102,7 @@ git commit -m "docs: record the round frontend's rules - the reveal switch and d
 | Spec-Abschnitt | Task |
 |---|---|
 | `requiresReveal` im Vertrag, ohne Default, `params` statt Phase | 1 |
-| Guess Hue antwortet `false` in jeder Phase | 1 |
+| `guess-hue` antwortet `false` in jeder Phase | 1 |
 | „genau einmal“ per `ON CONFLICT DO NOTHING`, 409 | 1 |
 | Das Flag erreicht den Client | 1 (`GameDto.requiresReveal`) |
 | `awardRule`/`awardPoints` in der Antwort | 2 |

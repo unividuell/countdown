@@ -5,9 +5,9 @@
  * The answer is nowhere in here — the server sent pictures and three numbers. All this component
  * holds is where the player put the stamp.
  *
- * Card-wide like Entstauber's board: the field runs edge to edge, for the largest cells.
+ * Card-wide like `deduster`'s board: the field runs edge to edge, for the largest cells.
  *
- * The hold in sync with the field, as Anmaßung signs: while it runs the field turns grey and shows
+ * The hold in sync with the field, as `paint-ratio` signs: while it runs the field turns grey and shows
  * the ring large, a finger on the field cancels it, and it cannot start while one lies there.
  */
 import { useEventListener } from '@vueuse/core'
@@ -174,7 +174,7 @@ const patchWidth = computed(() =>
 
 <template>
   <div data-test="place-patch-board" class="flex flex-col gap-6">
-    <!-- Card-wide, like Entstauber's: the outer box cancels RoundSurface's padding, so field and
+    <!-- Card-wide, like `deduster`'s: the outer box cancels RoundSurface's padding, so field and
          cover run edge to edge; the bottom padding, cancelled by `-mb-4`, keeps the rules' gap. -->
     <div v-if="layout" class="relative -mx-4 -mt-4 -mb-4 pb-4">
       <div class="flex flex-col items-center gap-3" :inert="props.sealed || undefined">

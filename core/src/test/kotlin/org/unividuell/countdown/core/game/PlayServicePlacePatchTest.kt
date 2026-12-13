@@ -90,7 +90,7 @@ class PlayServicePlacePatchTest(
         ).number
     }
 
-    /** One real, timed Platzierung round, announced and materialised with both pictures. */
+    /** One real, timed `place-patch` round, announced and materialised with both pictures. */
     private fun announced(community: Community): Pair<Int, PlacePatchParams> {
         val photo = BufferedImage(400, 300, BufferedImage.TYPE_INT_RGB)
         photo.createGraphics().apply { color = Color.ORANGE; fillRect(0, 0, 200, 300); dispose() }

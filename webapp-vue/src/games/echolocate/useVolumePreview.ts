@@ -8,7 +8,7 @@ import { bedSamples } from './noise'
 export const PROBE_MS = 400
 
 /**
- * Lets the volume be heard while it is set: Peilung's bed at gain 1 — the level the sayings come
+ * Lets the volume be heard while it is set: `echo-locate`'s bed at gain 1 — the level the sayings come
  * at, not the round's quieter bed — through its own engine, so mix and limiter match the game.
  *
  *   press ──▶ bed (gain 1) ─▶ engine mix ─▶ limiter ─▶ master ─▶ speakers

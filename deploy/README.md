@@ -36,7 +36,7 @@ Everything below is run **on the server**, e.g. in `/opt/unividuell/countdown/`.
 
 ## Prerequisite: sops + age (game content)
 
-`update.sh` decrypts the Guess Hue dataset and the Weltanschauung term list on the server
+`update.sh` decrypts the `guess-hue` dataset and the `spot-object` term list on the server
 before calling `compose up`. The server needs `age` and `sops` installed once:
 
 ```bash
@@ -49,7 +49,7 @@ curl -fsSL -o /usr/local/bin/sops https://github.com/getsops/sops/releases/downl
 3.13.3 is pinned deliberately: the checked-in `deploy/games/guess-hue/dataset.sops.yaml` carries
 `version: 3.13.3`, and matching the server's sops to it avoids format surprises between
 encryption and decryption. If sops gets updated locally, update the server promptly too.
-The same applies to `deploy/games/spot-object/terms.sops.yaml` (the Weltanschauung term list) —
+The same applies to `deploy/games/spot-object/terms.sops.yaml` (the `spot-object` term list) —
 one sops install and one age key pair serve both games.
 
 Check the architecture **on the server** first (`dpkg --print-architecture`) — don't assume.
@@ -121,7 +121,7 @@ of binding an empty path.
 `update.sh` fetches `games/guess-hue/dataset.sops.yaml` from the same branch it otherwise uses for
 `compose.yaml` (`$REF` — `main` for prod, `develop` for staging). The encrypted file must
 exist on that branch, or **every** `./update.sh <target>` fails, even for changes that have
-nothing to do with Guess Hue.
+nothing to do with `guess-hue`.
 
 Same shape for `SPOT_OBJECT_TERMS_FILE` and `games/spot-object/terms.sops.yaml`.
 
@@ -140,7 +140,7 @@ chmod +x update-once.sh && ./update-once.sh staging && rm -f update-once.sh
 ```
 
 The copy works because the self-update writes `update.sh`, not the file being run. Done twice so
-far — the Guess Hue and the Weltanschauung release — and staging came up correctly on both.
+far — the `guess-hue` and the `spot-object` release — and staging came up correctly on both.
 
 Once the release has landed on `main`, the **first** regular run still executes the old script
 on disk: it fetches the new one, but the running shell keeps its inode across the `mv`, so it
@@ -151,22 +151,22 @@ curl -fsSL https://raw.githubusercontent.com/unividuell/countdown/main/deploy/up
 chmod +x update.sh && ./update.sh prod
 ```
 
-## Prerequisite: the Weltanschauung term list
+## Prerequisite: the `spot-object` term list
 
 `update.sh` fetches `deploy/games/spot-object/terms.sops.yaml` from the branch it deploys and aborts
 when it is missing — then **every** `./update.sh <target>` fails, including deploys that have
-nothing to do with Weltanschauung. It is committed on `main` and `develop` (released
+nothing to do with `spot-object`. It is committed on `main` and `develop` (released
 2026-09-03); a branch without it needs the list encrypted and committed first. Only the owner
 can produce it — it is the curated term list, and the term list is the game — and no
 placeholder substitutes: the backend refuses to start on the sample list under
 `production`/`staging`, precisely so a game on placeholder content cannot look healthy.
-Never commit a term in plaintext; see core/README.md ("Weltanschauung: term list, the two Maps
+Never commit a term in plaintext; see core/README.md ("`spot-object`: term list, the two Maps
 keys, and the signing secret") and [game-content.md](../.claude/guidelines/game-content.md).
 
 Also add the three `SPOT_OBJECT_*` variables to `.env.prod`/`.env.staging` by hand — see
-"Migrating an existing stack for Weltanschauung" below.
+"Migrating an existing stack for `spot-object`" below.
 
-## Prerequisite: the Augenmaß categories
+## Prerequisite: the `match-scale` categories
 
 `deploy/games/match-scale/categories.txt` lists the category keys to deploy, one per line
 (`[a-z0-9-]+`, `#` comments allowed). Each key has a cipher
@@ -219,7 +219,7 @@ users sign in once more, and staging testers re-enter the key (the lock's cookie
 needs a restore (see "Backups & restore"). Take a dump right before the update: the `db-backup`
 sidecar dumps on start, so restarting it makes a fresh `app-<timestamp>.sql.gz`.
 
-**Migrating an existing stack for Weltanschauung:** add `SPOT_OBJECT_MAPS_API_KEY`,
+**Migrating an existing stack for `spot-object`:** add `SPOT_OBJECT_MAPS_API_KEY`,
 `SPOT_OBJECT_SERVER_MAPS_API_KEY` and `SPOT_OBJECT_SIGNING_SECRET` to `.env.prod`/`.env.staging`
 by hand (see core/README.md for where each value comes from and which one is browser-restricted
 versus server-only) before the next `./update.sh <target>` — the backend refuses to boot without

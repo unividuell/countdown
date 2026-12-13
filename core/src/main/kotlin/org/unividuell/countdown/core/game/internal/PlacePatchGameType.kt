@@ -28,7 +28,7 @@ import java.util.UUID
  * as numbers before the guess. [imageId] is a soft reference into the pool and, once the round is
  * announced, only provenance: the round keeps its own copy of the photo.
  *
- * [timed] is how the phase reaches [PlacePatchGameType.requiresReveal], as in Musterung.
+ * [timed] is how the phase reaches [PlacePatchGameType.requiresReveal], as in `find-pattern`.
  */
 data class PlacePatchParams(
     val imageId: UUID,
@@ -53,7 +53,7 @@ data class PlacePatchSolution(val x: Int, val y: Int) : GameSolution
 data class PlacePatchOutcome(val correct: Boolean) : GameOutcome
 
 /**
- * Platzierung as an announceable game; `placepatch` knows nothing about it.
+ * `place-patch` as an announceable game; `placepatch` knows nothing about it.
  *
  * The draws are split by publication: the image from the scene stream (its grid is in the scene),
  * the fray seed from the presentation stream (it shows with the patch), the position from the
@@ -99,7 +99,7 @@ class PlacePatchGameType(
     override fun present(params: PlacePatchParams) =
         PlacePatchPayload(cols = params.cols, rows = params.rows, size = params.size)
 
-    /** Phase two only, as in Musterung: there the reveal starts the clock, exactly once. */
+    /** Phase two only, as in `find-pattern`: there the reveal starts the clock, exactly once. */
     override fun requiresReveal(params: PlacePatchParams) = params.timed
 
     override fun scoresOnDuration(params: PlacePatchParams) = params.timed

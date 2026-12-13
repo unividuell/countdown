@@ -1,4 +1,4 @@
-# Song Snippet („Anspielung") — Implementation Plan
+# `song-snippet` — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -42,7 +42,7 @@
 -- V3__round_play_stage.sql
 -- How far the player has opened this round's staged content. Framework state: the flow advances
 -- it under the same zero-rows-is-a-409 guards as the guess; what a stage MEANS (0.1s ... 15s of
--- audio) is the game's business. Constant 0 for single-stage games like Guess Hue.
+-- audio) is the game's business. Constant 0 for single-stage games like `guess-hue`.
 ALTER TABLE game.round_plays
     ADD COLUMN stage INT NOT NULL DEFAULT 0;
 ```
@@ -173,7 +173,7 @@ class PlayFlowTest {
         // Phase zwei -> immer terminal
         guessActionFor(rule = AwardRule.CLOSEST_ONLY, qualifies = false, stage = 0, stages = 5)
             .shouldBe(GuessAction.RECORD)
-        // Ein-Stufen-Spiel (Guess Hue): es gibt kein "unterhalb der letzten Stufe"
+        // Ein-Stufen-Spiel (`guess-hue`): es gibt kein "unterhalb der letzten Stufe"
         guessActionFor(rule = AwardRule.ALL_QUALIFYING, qualifies = false, stage = 0, stages = 1)
             .shouldBe(GuessAction.RECORD)
     }
@@ -275,7 +275,7 @@ Im Interface `GameType<P : Any>` nach `solution()` anfügen:
     fun releaseAssets(roundGameIds: List<UUID>) = type.releaseAssets(roundGameIds)
 ```
 
-- [ ] **Step 6: Alles grün** — `./mvnw test -Dtest='PlayFlowTest,GameCatalogTest,GuessHueGameTypeTest'` (Guess Hue kompiliert unverändert: alle neuen Members haben Defaults)
+- [ ] **Step 6: Alles grün** — `./mvnw test -Dtest='PlayFlowTest,GameCatalogTest,GuessHueGameTypeTest'` (`guess-hue` kompiliert unverändert: alle neuen Members haben Defaults)
 
 - [ ] **Step 7: Commit** — `feat(game): staged-game contract — stages, assets, materialised hook, pure guess-action rule`
 
@@ -714,7 +714,7 @@ class RecordingGame {
 
 Tests: (a) erster `resolve` einer Runde ruft `materialised` mit der Runden-ID; (b) `releaseAssets` bekommt die IDs **anderer** Runden der Edition (eine ältere Runde direkt via `store.announce` mit kleinerem/größerem `roundNumber` anlegen); (c) `previousParams` enthält die Params früherer Runden **desselben Typs** — die ältere Runde einmal als `recording-fake`, eine weitere als `guess-hue` anlegen und asserten, dass nur die eine ankommt.
 
-*(Achtung: `materialise` läuft nur, wenn die Selektion diesen Typ zieht — wie in `PlayServiceStrictRevealTest` dokumentiert. Für (a) deshalb nicht über die Selektion gehen, sondern den Zweig direkt provozieren: Edition ohne bestehende Runde + Katalog, in dem das Fake das einzige … ist nicht machbar, Guess Hue ist unconditional. Stattdessen die für die aktuelle Runde gezogene Zufalls-Selektion umgehen: den Test auf `AnnouncementService.resolve` fahren und BEIDE möglichen Typen zulassen — asserten, dass genau der materialisierte Typ seinen Hook bekam: wenn `store.find(...)!!.gameType == "recording-fake"`, dann `recorder.materialisedFor` enthält die ID; der Cleanup-Assert (b) gilt typunabhängig, weil `releaseEarlierRounds` ALLE Handles aufruft.)*
+*(Achtung: `materialise` läuft nur, wenn die Selektion diesen Typ zieht — wie in `PlayServiceStrictRevealTest` dokumentiert. Für (a) deshalb nicht über die Selektion gehen, sondern den Zweig direkt provozieren: Edition ohne bestehende Runde + Katalog, in dem das Fake das einzige … ist nicht machbar, `guess-hue` ist unconditional. Stattdessen die für die aktuelle Runde gezogene Zufalls-Selektion umgehen: den Test auf `AnnouncementService.resolve` fahren und BEIDE möglichen Typen zulassen — asserten, dass genau der materialisierte Typ seinen Hook bekam: wenn `store.find(...)!!.gameType == "recording-fake"`, dann `recorder.materialisedFor` enthält die ID; der Cleanup-Assert (b) gilt typunabhängig, weil `releaseEarlierRounds` ALLE Handles aufruft.)*
 
 - [ ] **Step 2: Test fällt** (`./mvnw test -Dtest=AnnouncementMaterialisedHookTest`)
 
@@ -1727,7 +1727,7 @@ private data class SongSnippetGuess(
 )
 
 /**
- * Song Snippet as an announceable game. The adapter lives here and `songsnippet` knows nothing
+ * `song-snippet` as an announceable game. The adapter lives here and `songsnippet` knows nothing
  * about it — the same reasoning as GuessHueGameType, and this round of contract changes is
  * exactly the case that reasoning exists for.
  */
@@ -1843,7 +1843,7 @@ fun `nothing the player sees moves when only the secret stream changes`() {
 
 - [ ] **Step 4: Volle Suite** — `./mvnw test` (Selektion kennt jetzt zwei echte Spiele; falls ein bestehender Test implizit „guess-hue ist das einzige Spiel“ annimmt, den Test auf explizites `store.announce` umstellen — dokumentiertes Muster aus `PlayServiceStrictRevealTest`)
 
-- [ ] **Step 5: Commit** — `feat(game): song-snippet adapter — draw, judge, staged assets ("Anspielung")`
+- [ ] **Step 5: Commit** — `feat(game): song-snippet adapter — draw, judge, staged assets`
 
 ---
 
@@ -2120,7 +2120,7 @@ const assetUrl = (key: number): string =>
   roundAssetUrl(slug, round.value?.round?.number ?? 0, key)
 ```
 
-- [ ] **Step 5: Lint + Typecheck** — `pnpm lint && pnpm vue-tsc -b` (Guess Hue ignoriert die neuen Props als Fallthrough — kein Fehler)
+- [ ] **Step 5: Lint + Typecheck** — `pnpm lint && pnpm vue-tsc -b` (`guess-hue` ignoriert die neuen Props als Fallthrough — kein Fehler)
 
 - [ ] **Step 6: Commit** — `feat(webapp): staged-round wiring — skip, give-up, asset urls, stage on the entry types`
 

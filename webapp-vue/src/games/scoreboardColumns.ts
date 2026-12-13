@@ -68,14 +68,14 @@ export interface ScoreboardColumn<Row extends ScoreboardRow> {
   numeric?: boolean
   /**
    * Label of a fact about the round, shown in the head block over this column — „Lösung“ over the
-   * tips, Entstauber's „Max“ over „⌀“. Its value comes from the `fact-<key>` slot, into a
+   * tips, `deduster`'s „Max“ over „⌀“. Its value comes from the `fact-<key>` slot, into a
    * bare cell: the value brings its own surface and alignment.
    */
   fact?: string
   /**
-   * The cell's own surface, where it differs from the row's — Farbausmalung paints the guess
+   * The cell's own surface, where it differs from the row's — `guess-hue` paints the guess
    * itself. Returning `null` leaves the cell bare, ground and padding both, for content that
-   * brings its own (Musterung's chips are a pattern, not a row of cells).
+   * brings its own (`find-pattern`'s chips are a pattern, not a row of cells).
    */
   ground?: (row: Row) => { backgroundColor: string; color: string } | null
 }

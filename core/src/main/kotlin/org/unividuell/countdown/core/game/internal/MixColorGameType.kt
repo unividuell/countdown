@@ -58,7 +58,7 @@ data class MixColorOutcome(
 ) : GameOutcome
 
 /**
- * Anrührung: mix the target colour drop by drop from a few pigments.
+ * `mix-color`: mix the target colour drop by drop from a few pigments.
  * Each drop is a stage; the steps carry the mix so far.
  */
 @Component

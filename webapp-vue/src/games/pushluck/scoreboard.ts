@@ -1,5 +1,5 @@
 /**
- * The ranking of „Drückeberger“: which rows exist and in which order. Pure, without a clock.
+ * The ranking of `push-luck`: which rows exist and in which order. Pure, without a clock.
  */
 import type { AwardRule } from '@/api/types'
 import type { GameEntry } from '@/games/GameEntry'

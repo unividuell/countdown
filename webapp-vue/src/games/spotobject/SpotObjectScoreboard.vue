@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * „Auswertung“ for Weltanschauung: every player's score as a row.
+ * „Auswertung“ for `spot-object`: every player's score as a row.
  *
  * The table is `RevealScoreboard`, and this game brings the least of any: no tip column at all —
- * Weltanschauung's tip is a photo, and `SpotObjectTipGrid.vue` above this card is already where it
+ * `spot-object`'s tip is a photo, and `SpotObjectTipGrid.vue` above this card is already where it
  * lives — and the clock is the shared table's own.
  */
 import RevealScoreboard from '@/games/RevealScoreboard.vue'

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Draws Verrohrung's pixel tiles, each 32×32 RGBA PNG: the plate, cool and glowing; the pipes; the
+ * Draws `turn-pipes`'s pixel tiles, each 32×32 RGBA PNG: the plate, cool and glowing; the pipes; the
  * stone fountain and the wooden hot tub, hot or cold, at the ends; and three puddles of dirty water
  * that mark a burst pipe or a pipe the water never reached.
  *

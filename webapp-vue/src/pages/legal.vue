@@ -2,7 +2,7 @@
 /**
  * Google's terms require that an app embedding Google Maps / Street View binds its own
  * users to Google's terms and points at Google's privacy policy. That is the first paragraph;
- * the rest is the credit the sounds of Blockierung ask for.
+ * the rest is the credit the sounds of `copy-blocks` ask for.
  *
  * Public, like `/login`: terms one has to sign in to read bind nobody.
  */

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** How Verrohrung is played. Text only — the folding lives in `ui/InfoBox`. */
+/** How `turn-pipes` is played. Text only — the folding lives in `ui/InfoBox`. */
 </script>
 
 <template>

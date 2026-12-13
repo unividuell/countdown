@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Hochstapler: which card the round is on, and the one place `unknown` becomes typed.
+ * `stack-floor`: which card the round is on, and the one place `unknown` becomes typed.
  *
  * `skip` and `giveUp` are declared but never emitted — one stage, one attempt, and both exits are
  * the framework's. `solution` is declared and never read: the tower is rebuilt from the click times.

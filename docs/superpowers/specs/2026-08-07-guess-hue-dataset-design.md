@@ -1,4 +1,4 @@
-# Guess Hue — das Datenset
+# `guess-hue` — das Datenset
 
 **Status:** beschlossenes Design (2026-08-07), grundlegend überarbeitet (2026-08-16).
 
@@ -184,7 +184,7 @@ Payload noch in der Solution. Der Feldmengen-Test über `GuessHuePayload` hält 
 
 Damit es nicht das Schicksal von `difficulty` teilt und unbemerkt verrottet, hat es genau einen
 Leser: die bestehende Startmeldung in `GuessHueDatasetConfiguration` nennt zusätzlich die Kohorten,
-älteste zuerst — `Guess Hue loaded N entries from … — X from 2024-03-03, Y from 2026-08-16`. Ein
+älteste zuerst — `guess-hue loaded N entries from … — X from 2024-03-03, Y from 2026-08-16`. Ein
 Feld ohne Leser gehört in einen Kommentar, nicht ins Schema. Diese Zeile ist zugleich die einzige
 Stelle, an der die aktuellen Stückzahlen stehen; kein Dokument wiederholt sie.
 
@@ -222,7 +222,7 @@ Countdowns trägt allein die Wertungsumstellung in Phase 2.
 Der Jitter ist keine Kosmetik, er ist die einzige Verteidigung, die eine kuratierte Liste im
 laufenden Betrieb hat.
 
-Guess Hue überträgt in einer einzelnen Runde kein Geheimnis: Beschreibung, Sättigung und Helligkeit
+`guess-hue` überträgt in einer einzelnen Runde kein Geheimnis: Beschreibung, Sättigung und Helligkeit
 dürfen vollständig zum Client, ohne die Lösung zu verraten. Über **viele** Runden hinweg gilt das
 nicht mehr — wer genug Runden mitschreibt, besitzt die Tabelle *Beschreibung → Hue*. Dafür braucht es
 kein Skript, ein Ordner mit Screenshots reicht.
@@ -401,7 +401,7 @@ Vue-Komponente, Farbrad. Er ist seit dem 2026-08-08 gebaut und hat eigene Specs
 ## Verhältnis zur Anti-Cheat-Randbedingung
 
 [anti-cheat-design.md](2026-08-02-anti-cheat-design.md) führte als „nicht verhandelbar", dass Inhalte
-zur Spielzeit **prozedural** entstehen müssen. Guess Hue kollidierte damit frontal: eine gute
+zur Spielzeit **prozedural** entstehen müssen. `guess-hue` kollidierte damit frontal: eine gute
 Farbbeschreibung ist von Hand geschrieben, sonst ist sie keine gute Beschreibung.
 
 Die Kollision hat die Regel korrigiert, nicht das Spiel. Gemeint war nie das Verfahren, sondern die
@@ -409,6 +409,6 @@ Kostenstelle: **wiederkehrender** Admin-Aufwand je Runde ist das Problem, **einm
 war nie eines — irgendwer stellt immer etwas bereit. Die Randbedingung ist am 2026-08-07 entsprechend
 neu formuliert, und die Content-Pipeline darf seither **erzeugen oder auswählen**.
 
-Damit erfüllt Guess Hue sie: die Einträge einmal geschrieben, danach kostet keine Runde mehr etwas.
+Damit erfüllt `guess-hue` sie: die Einträge einmal geschrieben, danach kostet keine Runde mehr etwas.
 Der Seed zieht den Eintrag und jittert den Winkel — die Zusammenstellung passiert zur Spielzeit,
 genau wie bei einem Generator.

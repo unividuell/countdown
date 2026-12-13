@@ -1,11 +1,11 @@
-# Anrührung („Mix Color“) — eine Farbe anmischen, Tropfen für Tropfen, ohne Zurück
+# `mix-color` — eine Farbe anmischen, Tropfen für Tropfen, ohne Zurück
 
 **Status:** beschlossenes Design (2026-11-24). Gegengelesen von einem Bauenden gegen den Code.
 
 **Baut auf:** dem [Runden-Framework](2026-08-11-round-game-selection-design.md), dem
-[Spiel-Labor](2026-08-08-game-lab-design.md) und den Schritten der [Peilung](2026-10-25-peilung-design.md)
+[Spiel-Labor](2026-08-08-game-lab-design.md) und den Schritten von [`echo-locate`](2026-10-25-echo-locate-design.md)
 (`GameType.step`, `round_plays.steps`). Phasen und Wertung übernimmt es von
-[Augenmaß](2026-11-19-augenmessung-design.md) und der Farbausmalung: Toleranz in Phase eins, nächster Tipp
+[`match-scale`](2026-11-19-match-scale-design.md) und `guess-hue`: Toleranz in Phase eins, nächster Tipp
 in Phase zwei, kein Aufdecken, keine Uhr.
 
 **Steht neben:** [Anti-Cheat](2026-08-02-anti-cheat-design.md) — Decke benannt unter *Integrität*.
@@ -29,7 +29,7 @@ Auflösung sprechen vom Kreis, in dem er die Zielfarbe mischt.
 
 - **Codename:** `mix-color` (Game-ID), `mixcolor` (Modul), `MixColor*` (Klassen) — der Spieler mischt
   eine Farbe.
-- **Anzeigename:** „Anrührung“ — Farbe anrühren, und die Rührung, wenn sie stimmt. *(Vorschlag des
+- **Anzeigename:** „Anrührung“ (`mix-color`) — Farbe anrühren, und die Rührung, wenn sie stimmt. *(Vorschlag des
   Entwurfs; ändert nur die Anzeige.)*
 
 Entstanden aus einem Spike (Branch `feature/farbmischer-game-concept-853090`, `/spike/farbmischer`,
@@ -65,7 +65,7 @@ eine Konstante im Modul. Alles, was von der Glasgröße abhängt — Ziehung, `s
 Ende —, liest `params.capacity`, nie die Konstante. So kann sie später geändert oder pro Runde gezogen
 werden, ohne angekündigte Runden zu berühren.
 
-**Der Zug.** Ein Tropfen ist ein Schritt (`POST …/skip` mit `input`), wie Peilungs Ping:
+**Der Zug.** Ein Tropfen ist ein Schritt (`POST …/skip` mit `input`), wie der Ping von `echo-locate`:
 
 - Eingabe `{ "base": "c" }`, einer von `c m y w k`. Alles andere → `InvalidStepException`.
 - Antwort `MixColorGlass { hex }`: die Farbe des Glases **nach** diesem Tropfen, `#RRGGBB`.
@@ -101,7 +101,7 @@ Unterschied.
 | Qualifiziert | `deviation ≤ 4,0` | jeder Tipp |
 | Award | `ALL_QUALIFYING` | `CLOSEST_ONLY` |
 
-`tolerance: Double?` in den Params wie bei Augenmaß: `4.0` in Phase eins, `null` in Phase zwei.
+`tolerance: Double?` in den Params wie bei `match-scale`: `4.0` in Phase eins, `null` in Phase zwei.
 `requiresReveal = scoresOnDuration = false`. Die 4,0 ist ein Startwert aus dem Spike: 13 von 25 Runden
 endeten darunter, mit Runden, die der Spieler mittendrin abbrach. Gestimmt wird im Labor.
 
@@ -138,7 +138,7 @@ neu gemischt.
 
 ## Zwei Erweiterungen am Spielvertrag
 
-Peilungs Ping hängt nur von seiner eigenen Eingabe ab. Ein Tropfen nicht: die Glasfarbe nach Tropfen
+Der Ping von `echo-locate` hängt nur von seiner eigenen Eingabe ab. Ein Tropfen nicht: die Glasfarbe nach Tropfen
 *n* ist die Mischung aller Tropfen bis *n*. Und `judge` sieht heute nur den Tipp, nicht die Schritte.
 
 ```kotlin
@@ -179,7 +179,7 @@ data class GuessContext(
 **Geheim ist allein das Rezept.** Die Zielfarbe muss der Spieler sehen; sie geht als `#RRGGBB` in den
 Payload.
 
-- **Die Ziehung kommt aus `presentation`**, wie bei Augenmaß: die Farbe ist öffentlich, und das Rezept
+- **Die Ziehung kommt aus `presentation`**, wie bei `match-scale`: die Farbe ist öffentlich, und das Rezept
   folgt aus ihr (siehe *Integrität*). `solution`-Stream bleibt ungenutzt.
 - **Das Rezept geht nur über die Lösung raus.**
 - **Outcome:** `hex` (das eigene Glas), `recipe` (Tropfen je Grundfarbe), `deviation`,
@@ -247,7 +247,7 @@ games/mixcolor/
 - **Ein Tropfen zur Zeit.** Man gibt einen Tropfen und schaut, wie die Mischung wird. Tippen startet
   den Klecks sofort und emittiert `skip`; solange die Anfrage läuft, setzt der Host `disabled`, und die
   Düsen und „Fertig“ sind gesperrt. Die Glasfarbe kommt mit der Antwort. Bestätigt ist, was in `steps`
-  steht, wie bei Peilung; scheitert die Anfrage, zeigt das Glas weiter den letzten Stand aus `steps`.
+  steht, wie bei `echo-locate`; scheitert die Anfrage, zeigt das Glas weiter den letzten Stand aus `steps`.
   Keine Warteschlange, keine Änderung am Host-Vertrag.
 - **Nie ein Tropfen zu viel:** Mit dem `capacity`-ten Tropfen sind die Düsen weg bzw. gesperrt, und der
   Brett hält „Fertig“ selbst (siehe *Der Tipp*).
@@ -294,7 +294,7 @@ Kästchen der Rangliste.
 - **Wertung:** gleiches Glas wie Ziel → 0; 1 : 1 und 2 : 2 bitgleich; Grenze 4,0 in Phase eins; Phase
   zwei qualifiziert alles; leeres Glas, `drops` ≠ gespeicherte Schritte → `InvalidGuessException` ohne
   Schreiben.
-- **Vertrag:** `StepContext.earlier` und `GuessContext.steps` kommen in Spiel und Labor an; Peilung
+- **Vertrag:** `StepContext.earlier` und `GuessContext.steps` kommen in Spiel und Labor an; `echo-locate`
   unverändert. `GameCatalogTest` und `DedusterGameTypeTest` bauen `GuessContext` und ziehen mit.
 - **Ausgänge:** Feldmengen-Tests — das Rezept nie im Payload, nie in einer Schritt-Antwort.
 - `LabPointsParityTest` bleibt grün.

@@ -33,7 +33,7 @@ data class PushLuckOutcome(val clicks: Int, val blown: Boolean) : GameOutcome
 data class PushLuckSolution(val target: Int) : GameSolution
 
 /**
- * Drückeberger: one red button. A click from stage `s` blows iff the server's roll `r` (0..99) is
+ * `push-luck`: one red button. A click from stage `s` blows iff the server's roll `r` (0..99) is
  * below `s × stepPercent`, so the first click is safe and each one is riskier. Phase one ends by
  * itself at a hidden N; phase two lets the player secure their clicks.
  *

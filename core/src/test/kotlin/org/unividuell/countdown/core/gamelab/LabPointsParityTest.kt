@@ -95,7 +95,7 @@ class LabPointsParityTest(
     @Autowired val catalog: GameCatalog,
 ) {
 
-    // Spot Object's judge resolves a country through this on every guess — mocked so the struck-tip
+    // `spot-object`'s judge resolves a country through this on every guess — mocked so the struck-tip
     // case below does not reach out to Google for real.
     @MockkBean lateinit var countries: CountryLookup
 

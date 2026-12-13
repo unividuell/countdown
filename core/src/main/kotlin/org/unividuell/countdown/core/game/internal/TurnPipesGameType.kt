@@ -21,7 +21,7 @@ import tools.jackson.databind.ObjectMapper
 /**
  * The frozen round. Nothing in it is secret: the board is the payload, the solution follows from it.
  *
- * [timed] is how the phase reaches [TurnPipesGameType.requiresReveal], as in Blockierung.
+ * [timed] is how the phase reaches [TurnPipesGameType.requiresReveal], as in `copy-blocks`.
  */
 data class TurnPipesParams(
     /** Edge length of the board, 6..8, from the difficulty. */
@@ -50,14 +50,14 @@ data class TurnPipesSolution(val rotations: List<Int>, val path: List<Int>) : Ga
 data class TurnPipesOutcome(val correct: Boolean, val wet: List<Int>, val leak: Leak?) : GameOutcome
 
 /**
- * Verrohrung as an announceable game; `turnpipes` knows nothing about it.
+ * `turn-pipes` as an announceable game; `turnpipes` knows nothing about it.
  *
  * Everything is drawn from the presentation stream: the board is shown from the reveal on and the
  * solution follows from it, so there is no secret for another stream to guard. The draw order —
  * generate, then scramble — is part of the round's identity.
  *
  * The ceiling: the board is in the payload, so a script can solve it and send the rotations — a safe
- * point in phase one, a fast hit in phase two. Accepted, as for Blockierung.
+ * point in phase one, a fast hit in phase two. Accepted, as for `copy-blocks`.
  */
 @Component
 class TurnPipesGameType(private val mapper: ObjectMapper) : GameType<TurnPipesParams> {
@@ -89,7 +89,7 @@ class TurnPipesGameType(private val mapper: ObjectMapper) : GameType<TurnPipesPa
     override fun solution(params: TurnPipesParams) =
         TurnPipesSolution(rotations = params.solution, path = params.path)
 
-    /** Phase two only, as in Blockierung: there the reveal starts the clock, exactly once. */
+    /** Phase two only, as in `copy-blocks`: there the reveal starts the clock, exactly once. */
     override fun requiresReveal(params: TurnPipesParams) = params.timed
 
     override fun scoresOnDuration(params: TurnPipesParams) = params.timed

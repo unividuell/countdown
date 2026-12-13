@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * „Auswertung“ for Drückeberger: the shared table with one column, the level the run kept — a
+ * „Auswertung“ for `push-luck`: the shared table with one column, the level the run kept — a
  * dash for a blown one. In phase one the head names the target over it: „Ziel 6“. Names are
  * plain: every trail is on the frame already.
  */
@@ -32,7 +32,7 @@ const columns = computed<ScoreboardColumn<ScoreRow>[]>(() => [
   },
 ])
 
-/** Like Hochstapler's head value: the solution row's ground, right-aligned like the column. */
+/** Like `stack-floor`'s head value: the solution row's ground, right-aligned like the column. */
 const FACT = 'block bg-surface-container-highest px-0.5 text-end text-on-surface tabular-nums'
 </script>
 

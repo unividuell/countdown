@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * „Auswertung“ for Peilung: every pin of the round, nearest to the clips first; in phase two on
+ * „Auswertung“ for `echo-locate`: every pin of the round, nearest to the clips first; in phase two on
  * the clock, which the table adds itself.
  *
  * The table is `RevealScoreboard`; this file adds what stands between „Name“ and „Pkt“ — the

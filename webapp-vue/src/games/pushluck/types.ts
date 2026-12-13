@@ -1,5 +1,5 @@
 /**
- * What the server sends for „Drückeberger“, narrowed by hand. `payload`, `outcome` and every stored
+ * What the server sends for `push-luck`, narrowed by hand. `payload`, `outcome` and every stored
  * step arrive as `unknown` by contract, and a stale round may be junk.
  */
 

@@ -706,7 +706,7 @@ Replace the whole `<template>` with:
         `reload()`, which can land a *different* round in place (the day boundary passed underneath
         the click) without this `RoundCard` ever unmounting. Without the key the component instance
         would survive that change carrying the previous round's local state — a half-turned wheel
-        angle, in Guess Hue's case — the same reasoning the lab applies keyed on `round.seed`.
+        angle, in `guess-hue`'s case — the same reasoning the lab applies keyed on `round.seed`.
       -->
       <component
         :is="component"
@@ -807,9 +807,9 @@ git add src/games/guesshue src/games/songsnippet src/rounds src/pages/c/\[slug\]
 git commit -m "$(cat <<'MSG'
 refactor(webapp): the host frames the round, not the game
 
-The same frame chain stood at six places — both Guess Hue views, both Song Snippet
+The same frame chain stood at six places — both `guess-hue` views, both `song-snippet`
 views, and twice more hand-built inside RoundCard. A new game had to know it and
-get it right, and during Guess Hue's reveal crossfade two of those frames lay on
+get it right, and during `guess-hue`'s reveal crossfade two of those frames lay on
 top of each other for 300ms.
 
 Now the two places that put a game on a page mount the surface: RoundCard and the
@@ -822,7 +822,7 @@ forgotten wrapper there would make a game look different in the very place built
 to preview it. A test on the lab page pins it.
 
 The reveal views gain a data-test handle: their roots are otherwise unreachable
-from a spec, and the class the Guess Hue test used to find them by
+from a spec, and the class the `guess-hue` test used to find them by
 (`.closest('.rounded-xl')`) is gone — and would only have existed from sm anyway.
 
 Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>

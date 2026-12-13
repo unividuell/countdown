@@ -2231,5 +2231,5 @@ Manuell im Browser (`pnpm dev` in `webapp-vue/`, Backend über `./mvnw spring-bo
 1. Eine Community mit mindestens zwei angekündigten Runden aufrufen: unter der laufenden Karte steht der Trenner „Abgeschlossene Runden“ und darunter die Vorrunde als Reveal — ohne Uhr im Kopfband.
 2. „Weiter zurück“ zeigt während des Ladens den Spinner des `ActionButton`; ein zweiter Klick währenddessen fügt keine zweite Karte an.
 3. Am Anfang des Laufs verschwindet der Button und „Du bist ganz am Anfang angekommen“ steht an seiner Stelle.
-4. Bei einer Song-Snippet-Runde in der History spielt „Auflösung abspielen“ das Audio — der Beweis, dass das Aufräumen wirklich aus ist.
+4. Bei einer `song-snippet`-Runde in der History spielt „Auflösung abspielen“ das Audio — der Beweis, dass das Aufräumen wirklich aus ist.
 5. In den Dev-Tools: `GET /api/communities/{slug}/rounds/{aktuelleNummer}` liefert 404.

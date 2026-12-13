@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Weltanschauung: which card the round is on, and the one place `unknown` becomes typed.
+ * `spot-object`: which card the round is on, and the one place `unknown` becomes typed.
  *
- * Unlike Musterung this game has no solution to watch for — there is no round secret at all. The
+ * Unlike `find-pattern` this game has no solution to watch for — there is no round secret at all. The
  * switch is the server's own rule for `others`, in both of its halves: `hasGuessed || closed`.
  * While the round runs, my own finished entry opens everyone's tips; once it is closed they are
  * open to everyone, and a closed round must never put a live map on screen again.

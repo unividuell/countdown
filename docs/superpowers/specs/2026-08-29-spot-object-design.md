@@ -1,9 +1,9 @@
-# Weltanschauung („Spot Object“) — einen genannten Gegenstand in Street View finden
+# `spot-object` — einen genannten Gegenstand in Street View finden
 
 **Status:** beschlossenes Design (2026-08-29).
 
 **Baut auf:** dem Runden-Framework ([Round-Game-Selection](2026-08-11-round-game-selection-design.md)),
-dem [Spiel-Labor](2026-08-08-game-lab-design.md) und [Musterung](2026-08-24-musterung-design.md) als
+dem [Spiel-Labor](2026-08-08-game-lab-design.md) und [`find-pattern`](2026-08-24-find-pattern-design.md) als
 jüngster Referenzportierung.
 
 **Steht neben:** [Anti-Cheat](2026-08-02-anti-cheat-design.md) — und stellt dessen Grundannahme auf
@@ -27,7 +27,7 @@ Bewertet wird nicht durch die Maschine, sondern hinterher durch die Mitspieler. 
 zunächst recht.
 
 - **Codename:** `spot-object` (Game-ID), `spotobject` (Modul), `SpotObject*` (Klassen).
-- **Anzeigename:** „Weltanschauung“ — das Wortspiel aus *sich die Welt anschauen* und *Weltbild*.
+- **Anzeigename:** „Weltanschauung“ (`spot-object`) — das Wortspiel aus *sich die Welt anschauen* und *Weltbild*.
 
 ## Die Regeln
 
@@ -202,7 +202,7 @@ fun allowsPeerReview(params: P): Boolean = false
 **Mit** Default, anders als `requiresReveal` — und das ist kein Widerspruch, sondern dieselbe Regel:
 der Default muss die sichere Richtung sein. Bei `requiresReveal` ist das bequeme `false` unsicher
 (es startet eine fremde Uhr ungefragt), hier ist `false` schlicht das heutige Verhalten. Ein Spiel,
-das nichts sagt, bekommt nichts Neues — Farbausmalung, Musterung und Anspielung bleiben deshalb
+das nichts sagt, bekommt nichts Neues — `guess-hue`, `find-pattern` und `song-snippet` bleiben deshalb
 unangetastet: deren Lösung ist maschinell prüfbar, eine Flagge darauf wäre sinnlos.
 
 ### Schema
@@ -246,7 +246,7 @@ Die Stoppuhr ist also bereits gebaut: `PlayService.guess` überschreibt die `dev
 qualifizierenden Zeilen. Damit ist auch das Zusammenspiel mit dem Flagging umsonst zu haben.
 
 Die Phase muss in `params` stehen, damit `requiresReveal(params)` sie sehen kann — wie
-`toleranceDeg` bei Farbausmalung:
+`toleranceDeg` bei `guess-hue`:
 
 ```kotlin
 data class SpotObjectParams(val term: String, val timed: Boolean)

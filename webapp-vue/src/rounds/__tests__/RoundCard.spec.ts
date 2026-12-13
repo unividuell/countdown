@@ -168,7 +168,7 @@ enableAutoUnmount(afterEach)
 afterEach(_resetSharedClock)
 
 describe('RoundCard', () => {
-  /** The cover and Entstauber's lines layer inside the card; isolated, they never rise over the page's fly-in. */
+  /** The cover and `deduster`'s lines layer inside the card; isolated, they never rise over the page's fly-in. */
   it('keeps its own layers to itself', () => {
     const w = mountCard({ round: aRound({ payload: null }), stage: 'sealed' })
 
@@ -283,7 +283,7 @@ describe('RoundCard', () => {
 
   // `<component :is>` on a `Component`-typed value is not prop-checked by vue-tsc (see the
   // task-15 report) — a test is the only thing that would catch this binding going missing.
-  // Weltanschauung reads it: a closed round shows its tips to every viewer, played or not.
+  // `spot-object` reads it: a closed round shows its tips to every viewer, played or not.
   it('tells the game the round is closed', () => {
     const round = aRound({ me: aPlay() })
 
@@ -697,7 +697,7 @@ describe('RoundCard', () => {
     expect(playOf(w)).toBeNull()
   })
 
-  // Revealed once, but the score is not the clock — Entstauber's shape.
+  // Revealed once, but the score is not the clock — `deduster`'s shape.
   it('leaves the band alone for a sealed game that does not score on time', () => {
     const w = mountCard({
       round: aRound({

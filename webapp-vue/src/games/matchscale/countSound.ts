@@ -1,4 +1,4 @@
-// Augenmaß's sounds on the app's graph — the board's opening, the reveal's count and verdict:
+// `match-scale`'s sounds on the app's graph — the board's opening, the reveal's count and verdict:
 // synthesised, so nothing to load. Without an `AudioContext` it stays silent.
 import { audioGraph, START_LOOKAHEAD_SECONDS, unlockSound } from '@/ui/audio'
 import { gameSoundOn, soundGraph } from '@/ui/soundOutput'

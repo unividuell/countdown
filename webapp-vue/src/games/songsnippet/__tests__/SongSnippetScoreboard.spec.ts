@@ -74,7 +74,7 @@ function mountBoard(rows: ScoreRow[], live = false) {
 }
 
 // The table itself — band, gutters, cascade, live chip, the pulse's nesting — is
-// `RevealScoreboard`'s and tested there. What is Song Snippet's own: the columns it asks for and
+// `RevealScoreboard`'s and tested there. What is `song-snippet`'s own: the columns it asks for and
 // the one thing this table does beyond showing — every guess can be played from it.
 describe('SongSnippetScoreboard', () => {
   beforeEach(() => {

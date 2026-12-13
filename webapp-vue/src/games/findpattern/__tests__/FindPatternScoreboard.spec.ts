@@ -5,7 +5,7 @@ import type { ScoreRow } from '@/games/findpattern/scoreboard'
 import { testTimeline } from '@/games/__tests__/timelineTiming'
 
 // The table itself — band, gutters, cascade, live chip, the pulse's nesting — is
-// `RevealScoreboard`'s and tested there. What is Musterung's own: the chip columns, the clock that
+// `RevealScoreboard`'s and tested there. What is `find-pattern`'s own: the chip columns, the clock that
 // only a timed round shows, and the give-up row.
 
 const CHIPS = [

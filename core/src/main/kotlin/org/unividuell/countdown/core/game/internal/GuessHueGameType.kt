@@ -74,7 +74,7 @@ data class GuessHueOutcome(val deviationDeg: Double, val withinTolerance: Boolea
 data class GuessHueSolution(val targetHue: Double, val toleranceDeg: Double?) : GameSolution
 
 /**
- * Guess Hue as an announceable game.
+ * `guess-hue` as an announceable game.
  *
  * The adapter lives here and `guesshue` knows nothing about it — a change to the [GameType] contract
  * stays local to this module, and "which games exist" has exactly one place. The draw itself is
@@ -136,7 +136,7 @@ class GuessHueGameType(private val dataset: GuessHueDataset) : GameType<GuessHue
     }
 
     /**
-     * Never, in either phase: Guess Hue does not score on time, so the clock is statistics rather
+     * Never, in either phase: `guess-hue` does not score on time, so the clock is statistics rather
      * than stake, and a deliberate reveal would cost the player a tap for nothing.
      */
     override fun requiresReveal(params: GuessHueParams) = false

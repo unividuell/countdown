@@ -84,7 +84,7 @@ class PlayServiceDedusterTest(
         ).number
     }
 
-    /** One real Entstauber round, announced and materialised with its photo. */
+    /** One real `deduster` round, announced and materialised with its photo. */
     private fun announced(community: Community): Pair<Int, DedusterParams> {
         every { pool.candidateIds(any()) } returns listOf(image)
         every { pool.displaySize(image) } returns ImageSize(width = 400, height = 300)

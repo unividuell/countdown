@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The card after the round: the same board, the coloured patch sewn back into its place, every tip
- * on top and the scoreboard below — Musterung's beats from `revealChoreography`.
+ * on top and the scoreboard below — `find-pattern`'s beats from `revealChoreography`.
  *
  * My own box sits outermost and has no fade: it is the stamp from playing, on a board that has not
  * moved, so the switch to the reveal leaves it exactly where it was.

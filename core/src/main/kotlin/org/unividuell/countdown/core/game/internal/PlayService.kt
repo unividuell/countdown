@@ -40,7 +40,7 @@ class PlayService(
      *
      * A game that requires a deliberate reveal gets exactly one — the second attempt is a 409. A game
      * that does not stays idempotent: the first call writes the clock, every later one only counts up.
-     * No hard lockout there — Guess Hue has no time scoring, so a refresh buys a trickster nothing
+     * No hard lockout there — `guess-hue` has no time scoring, so a refresh buys a trickster nothing
      * while a lockout would only punish bad wifi. The threshold at which repeated reveals become a
      * signal arrives with the first time-scored game; inventing it now would mean inventing it
      * without data.
@@ -92,7 +92,7 @@ class PlayService(
         // judge() before any write: an invalid guess must not consume the one attempt.
         //
         // And before the lock, the way `LabService.guess` already judges outside its `synchronized`:
-        // a `judge` may do network I/O — Weltanschauung asks Google for the panorama's country — and
+        // a `judge` may do network I/O — `spot-object` asks Google for the panorama's country — and
         // the round's row lock is what every guess, give-up, vote and override of the round queues
         // behind. Held across a foreign call, one stalled service serialises the whole round and
         // pins a pooled JDBC connection for the length of its timeouts.

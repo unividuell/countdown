@@ -1,14 +1,14 @@
-# Peilung: beliebig viele Pings — Implementation Plan
+# `echo-locate`: beliebig viele Pings — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Peilung allows unlimited pings, a „Ping | Pin“ switch and „Zurücksetzen“; phase two charges 0.05 cells per ping, shown as a bar in the scoreboard cell.
+**Goal:** `echo-locate` allows unlimited pings, a „Ping | Pin“ switch and „Zurücksetzen“; phase two charges 0.05 cells per ping, shown as a bar in the scoreboard cell.
 
-**Architecture:** The ladder stays finite (`PINGS = 999`, a hidden cap). The framework hands the player's stage (= pings spent) to `judge` via `GuessContext.stage`; Peilung adds `pingCost × stage` to the deviation in phase two and publishes it as `outcome.score`. The frontend's `flow.ts` gains a mode and a reset; the scoreboard sorts by `score` and paints it as a two-part bar.
+**Architecture:** The ladder stays finite (`PINGS = 999`, a hidden cap). The framework hands the player's stage (= pings spent) to `judge` via `GuessContext.stage`; `echo-locate` adds `pingCost × stage` to the deviation in phase two and publishes it as `outcome.score`. The frontend's `flow.ts` gains a mode and a reset; the scoreboard sorts by `score` and paints it as a two-part bar.
 
 **Tech Stack:** Kotlin/Spring (core), Vue 3 + Vitest (webapp-vue).
 
-**Spec:** `docs/superpowers/specs/2026-10-25-peilung-design.md` (sections *Die Regeln*, *Der Zug*, *Der Tipp*, *Das Feld*, *Auflösung und Historie*, *Erklärung*). Issue: unividuell/countdown#153.
+**Spec:** `docs/superpowers/specs/2026-10-25-echo-locate-design.md` (sections *Die Regeln*, *Der Zug*, *Der Tipp*, *Das Feld*, *Auflösung und Historie*, *Erklärung*). Issue: unividuell/countdown#153.
 
 ## Global Constraints
 
@@ -18,7 +18,7 @@
 - UI labels exactly: „Ping“, „Pin“, „Zurücksetzen“, „Pings“; status lines „1. Klick: Ping, 2. Klick: Markieren“, „Markieren“, „Pins 1/2“.
 - Bar label: `0,8 + 9 Pings` (`1 Ping` singular), German decimal comma, one decimal.
 - Phase-two AwardBox: append „Wenige Pings werden belohnt.“ to the existing closest sentence.
-- Peilung does not read `useGameSound`; no sound switch.
+- `echo-locate` does not read `useGameSound`; no sound switch.
 - Kotlin: named arguments from two arguments on. German UI text uses `„…“`.
 - Never commit `.claude/launch.json` (local Kotlin-daemon workaround).
 
@@ -83,7 +83,7 @@ Expected: compile failure on `stage` / `pingCost` / `score`.
 
 - [ ] **Step 3: Implement**
 
-- `GuessContext.stage: Int` with KDoc „steps this player has taken; Peilung's pings“. `PlayService` passes `play.stage`, `LabService` the player's stored stage, `DedusterGameType` `0`.
+- `GuessContext.stage: Int` with KDoc „steps this player has taken; `echo-locate`'s pings“. `PlayService` passes `play.stage`, `LabService` the player's stored stage, `DedusterGameType` `0`.
 - `EchoLocateGameType`: `PINGS = 999`, `PING_COST = 0.05`; `pingCost` drawn like `toleranceRadius` (`ONE -> null`, `TWO -> PING_COST`). Override `judge(params, guess, context)`; the two-argument `judge` delegates with `stage = 0`. `deviation = mean + (pingCost ?: 0.0) * context.stage`; `score = pingCost?.let { mean + it * context.stage }`.
 - Payload unchanged (`pings` now carries the cap).
 
@@ -92,7 +92,7 @@ Expected: compile failure on `stage` / `pingCost` / `score`.
 Run: `cd core && ./mvnw clean test -Dkotlin.compiler.daemon=false`
 Expected: BUILD SUCCESS (incl. `LabPointsParityTest`, `ModularityTests`).
 
-- [ ] **Step 5: Commit** — `Charge Peilung's pings in phase two` (body: why; `Closes` stays for the PR)
+- [ ] **Step 5: Commit** — `Charge echo-locate's pings in phase two` (body: why; `Closes` stays for the PR)
 
 ---
 
@@ -135,7 +135,7 @@ Expected: FAIL (missing exports / old status text).
 - [ ] **Step 3: Implement**
 
 - `idle(state)` → `state.mode === 'ping' && pingsLeft(state) ? 'pinging' : 'pinning'`. Update the header diagram of `flow.ts`.
-- Board: one row between field and status line — a two-button group „Ping | Pin“ (`aria-pressed`, styled like Anmaßung's tool buttons, ≥44 px tall) and a plain „Zurücksetzen“ button; disabled when `!canSteer(flow)`; „Ping“ also when `!pingsLeft(flow)`. Update the header sketch.
+- Board: one row between field and status line — a two-button group „Ping | Pin“ (`aria-pressed`, styled like `paint-ratio`'s tool buttons, ≥44 px tall) and a plain „Zurücksetzen“ button; disabled when `!canSteer(flow)`; „Ping“ also when `!pingsLeft(flow)`. Update the header sketch.
 - Rules last bullet (both numbers): „„Ping“ und „Pin“ schalten um, was ein Tipp tut. Ein Pin für den Spruch. „Zurücksetzen“ räumt Ringe und Pins ab. Zum Abgeben „Abgeben“ gedrückt halten.“ (`pro Spruch` for two).
 
 - [ ] **Step 4: Run tests, lint, types**
@@ -143,7 +143,7 @@ Expected: FAIL (missing exports / old status text).
 Run: `cd webapp-vue && pnpm test && pnpm lint && pnpm exec vue-tsc -b`
 Expected: all green; `pnpm lint` output has no `warning`.
 
-- [ ] **Step 5: Commit** — `Let Peilung switch between ping and pin`
+- [ ] **Step 5: Commit** — `Let echo-locate switch between ping and pin`
 
 ---
 
@@ -180,7 +180,7 @@ Expected: all green; `pnpm lint` output has no `warning`.
 
 - [ ] **Step 4: Run tests, lint, types** — as Task 2 Step 4.
 
-- [ ] **Step 5: Commit** — `Show Peilung's pings in its scoreboard`
+- [ ] **Step 5: Commit** — `Show echo-locate's pings in its scoreboard`
 
 ---
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** „Auswertung“ for Platzierung: the shared table, with the clock when the round was timed. */
+/** „Auswertung“ for `place-patch`: the shared table, with the clock when the round was timed. */
 import RevealScoreboard from '@/games/RevealScoreboard.vue'
 import type { ScoreRow } from './scoreboard'
 

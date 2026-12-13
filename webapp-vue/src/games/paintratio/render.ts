@@ -1,7 +1,7 @@
 import { SURFACE_CONTAINER } from '@/ui/surfaceTone'
 import type { Stroke } from './types'
 
-/** The canvas's own colour per mode: the card's container tone, as Copy Blocks' views stand on. */
+/** The canvas's own colour per mode: the card's container tone, as `copy-blocks`' views stand on. */
 export const CANVAS_GROUND = SURFACE_CONTAINER
 
 /** What a canvas layer shows: the template, or the player's strokes. */

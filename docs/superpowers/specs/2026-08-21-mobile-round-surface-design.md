@@ -3,13 +3,13 @@
 **Status:** beschlossenes Design (2026-08-21).
 
 **Baut auf:** dem [Runden-Frontend](2026-08-14-round-frontend-design.md), den beiden
-bestehenden Spielen ([Guess Hue Input](2026-08-08-guess-hue-input-design.md),
-[Song Snippet](2026-08-20-song-snippet-design.md)) und dem
+bestehenden Spielen ([`guess-hue` Input](2026-08-08-guess-hue-input-design.md),
+[`song-snippet`](2026-08-20-song-snippet-design.md)) und dem
 [Spiel-Labor](2026-08-08-game-lab-design.md), das dieselben Spiel-Components rendert wie die
 echte Seite.
 
 **Berührt:** ausschließlich `webapp-vue`. Neu: `ui/RoundSurface.vue` und zwei `@utility` in
-`assets/main.css`. Umgebaut: die vier Spiel-Views von Guess Hue und Song Snippet,
+`assets/main.css`. Umgebaut: die vier Spiel-Views von `guess-hue` und `song-snippet`,
 `rounds/RoundCard.vue`, die Labor-Spielseite, `communities/fallbacks/{MessageCard,CountdownCard}.vue`,
 die zwei Runden-Platzhalter. Kein Backend, keine API, keine Migration.
 
@@ -84,7 +84,7 @@ freiräumen — dafür bräuchte das Rad 20,6 px Rand, mehr als der Textrand —
 0 px sicher aus.
 
 **Und die Spielfläche gewinnt durch einen Ausbruch nichts.** Der einzige Kandidat war das
-scrollende Cover-Band von Song Snippet. `song-cover` ist `min(43.5%, 9rem)`, die Kachel also
+scrollende Cover-Band von `song-snippet`. `song-cover` ist `min(43.5%, 9rem)`, die Kachel also
 **ab 331 px Containerbreite auf 144 px gedeckelt**. Bei 343 px Inhalt ist sie gedeckelt, bei
 375 px auch — ein Ausbruch macht die Kachel nicht größer, er lässt nur ein Fünftel Kachel mehr
 durchgucken. Dafür ein zweites Randmaß, `scroll-padding` und einen Testfall einzuführen ist
@@ -228,7 +228,7 @@ Fallback — die Bühne gehört keinem davon.
 Unverändert bleiben: `group` auf `GuessHueBoard`s Wurzel (dort landet die
 `hue-card-leaving`-Klasse der Transition), `[grid-area:1/1]` auf beiden Guess-Hue-Wurzeln, der
 `grid`+`Transition`-Bau in `GuessHueGame` (er wandert nur *in* die Bühne), und der vertikale
-Rhythmus in den Spielen (`gap-4` bei Song Snippet, `mt-6`/`mt-8` bei Guess Hue). `main`s
+Rhythmus in den Spielen (`gap-4` bei `song-snippet`, `mt-6`/`mt-8` bei `guess-hue`). `main`s
 Padding und jede andere Seite bleiben unberührt.
 
 ## Fallen

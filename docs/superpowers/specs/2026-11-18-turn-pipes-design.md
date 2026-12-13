@@ -1,4 +1,4 @@
-# Verrohrung („Turn Pipes“) — Rohre drehen, bis das Wasser durch jedes läuft
+# `turn-pipes` — Rohre drehen, bis das Wasser durch jedes läuft
 
 **Status:** beschlossenes Design (2026-11-18).
 
@@ -6,18 +6,18 @@
 
 **Baut auf:** dem [Runden-Framework](2026-08-11-round-game-selection-design.md), der
 [Hülle](2026-09-25-reveal-cover-design.md), der [Spieluhr](2026-09-11-game-stopwatch-design.md), dem
-[Spiel-Labor](2026-08-08-game-lab-design.md) und der Schwierigkeit aus der
-[Peilung](2026-10-25-peilung-design.md) (`RoundContext.difficulty`). Phasen, Punkte, Zeit,
+[Spiel-Labor](2026-08-08-game-lab-design.md) und der Schwierigkeit aus
+[`echo-locate`](2026-10-25-echo-locate-design.md) (`RoundContext.difficulty`). Phasen, Punkte, Zeit,
 Auflösungs-Takt, antippbare Namen und Zwischenstand übernimmt es von
-[Blockierung](2026-10-16-blockierung-design.md), die sie ihrerseits von Musterung und Platzierung hat.
+[`copy-blocks`](2026-10-16-copy-blocks-design.md), die sie ihrerseits von `find-pattern` und `place-patch` hat.
 
-**Steht neben:** [Anti-Cheat](2026-08-02-anti-cheat-design.md) — mit der Decke von Blockierung, benannt
+**Steht neben:** [Anti-Cheat](2026-08-02-anti-cheat-design.md) — mit der Decke von `copy-blocks`, benannt
 unter *Integrität*.
 
 **Berührt:** ein neues Modulith-Modul `turnpipes` (reine Logik, **kein Schema, keine Tabelle**), den
 Adapter `TurnPipesGameType` in `game.internal`, im Frontend ein neues Spielverzeichnis
 `games/turnpipes/` mit vierzehn PNG-Kacheln und fünf Klängen, die Einträge in `games/registry.ts` und
-`gamelab/games.ts`, und Blockierungs Stummschalter, der zu einem gemeinsamen wird (`ui/`). Keine neue
+`gamelab/games.ts`, und der Stummschalter von `copy-blocks`, der zu einem gemeinsamen wird (`ui/`). Keine neue
 Abhängigkeit.
 
 ## Zweck & Spielidee
@@ -62,7 +62,7 @@ Referenz zum Anfassen: Branch `feature/pipe-puzzle-game-spike` (Stand `65eb36fe`
 Spike rechnet alles im Browser; hier ziehen und werten der Server.
 
 - **Codename:** `turn-pipes` (Game-ID), `turnpipes` (Modul), `TurnPipes*` (Klassen).
-- **Anzeigename:** „Verrohrung“ — das Rohrnetz und, einen Buchstaben daneben, die *Verrohung*.
+- **Anzeigename:** „Verrohrung“ (`turn-pipes`) — das Rohrnetz und, einen Buchstaben daneben, die *Verrohung*.
 
 ## Die Regeln
 
@@ -102,7 +102,7 @@ Tipp pro Spieler und Runde — die Regel des Frameworks.
 **Richtig heißt:** das Wasser läuft vom Zulauf bis in den Abfluss, und **jede Kachel führt Wasser**.
 Jede Stellung, die das schafft, zählt, nicht nur die gezogene.
 
-**Die Phasen — wörtlich die von Blockierung:**
+**Die Phasen — wörtlich die von `copy-blocks`:**
 
 | | Phase eins | Phase zwei |
 |---|---|---|
@@ -144,7 +144,7 @@ data class TurnPipesParams(
 ```
 
 Gezogen wird nach Veröffentlichung (siehe [game-rounds.md](../../../.claude/guidelines/game-rounds.md)).
-**Alles aus `presentation`**, wie bei Blockierung: das Brett *ist* das, was ab dem Aufdecken zu sehen
+**Alles aus `presentation`**, wie bei `copy-blocks`: das Brett *ist* das, was ab dem Aufdecken zu sehen
 ist, und die Lösung folgt aus ihm (siehe *Integrität*) — es gibt kein Geheimnis, das ein anderer Strom
 hüten müsste. `scene` und `solution` bleiben unberührt.
 
@@ -225,7 +225,7 @@ Jeder Ausgang ist durch einen Feldmengen-Test gepinnt (Jackson 3, `propertyNames
 **Tipp auf der Leitung:** `{ "rotations": [0, 3, 1, …] }`. Gültig: genau `size²` ganze Zahlen in 0..3.
 Alles andere — falsche Länge, Bruch, außerhalb, fehlendes Feld — ist `InvalidGuessException` → 400,
 **vor** jedem Schreibvorgang. `judge` gibt als `Judgement.guess` `{ "rotations": [...] }` mit der
-validierten Liste zurück, wie Blockierung `{ "blocks": [...] }`.
+validierten Liste zurück, wie `copy-blocks` `{ "blocks": [...] }`.
 
 **Die Wertung:** Wasserlauf über `params.kinds` mit den Stellungen des Tipps.
 `qualifies = angekommen && wet.size == size²`, `deviation = 0.0` — in Phase zwei ersetzt der Rahmen sie
@@ -236,7 +236,7 @@ durch die Dauer. `TurnPipesOutcome(correct = qualifies, wet, leak)`.
 **Die Lösung folgt aus dem Payload.** Das muss sie: der Client zeichnet das Brett, und weil jede Kachel
 aus ihren Nachbarn folgt, löst ein Skript es durch bloßes Weiterschließen in Millisekunden — in Phase
 eins ein sicherer Punkt, in Phase zwei der schnellste Treffer. Kategorie „Lösung liegt im Sichtbaren“
-wie bei Blockierung. Nicht abwendbar, ohne das Spiel zu ändern; hingenommen, wie die Anti-Cheat-Spec es
+wie bei `copy-blocks`. Nicht abwendbar, ohne das Spiel zu ändern; hingenommen, wie die Anti-Cheat-Spec es
 für eine Gemeinschaft unter Freunden tut.
 
 ## Frontend
@@ -275,7 +275,7 @@ Fünfzehn PNGs, je 32 × 32 px, unter `games/turnpipes/tiles/`:
 
 Gezeichnet von `scripts/turn-pipes-tiles.mts` — dem Zeichencode des Spikes (`spike/pipes/art.ts`),
 unverändert in Form und Farbe; es erzeugt die committeten Dateien Byte für Byte, wie
-`scripts/deduster-dust.py` Entstaubers Textur. Wer den Look ändert, ändert ihn dort und lässt es neu
+`scripts/deduster-dust.py` die Textur von `deduster`. Wer den Look ändert, ändert ihn dort und lässt es neu
 laufen; ausgeliefert werden nur die PNGs. Eigene Pixelkunst — die Vorlage aus einem anderen Spiel war nur
 Stilrichtung. Jedes Rohr ist in Stellung 0 gezeichnet (siehe *Die Regeln*) und quer zu seiner Achse
 symmetrisch schattiert, damit es in jeder Drehung stimmt; die Platte dreht nie und darf Licht tragen.
@@ -304,7 +304,7 @@ Halten zählt ein, die Stoppuhr im Band läuft ab dem Aufdecken.
 
 ### Zwischenstand
 
-Wie bei Blockierung, dieselben Bausteine aus `games/drafts.ts`:
+Wie bei `copy-blocks`, dieselben Bausteine aus `games/drafts.ts`:
 
 - **Gesichert** werden die Stellungen (`turns mod 4`) nach jedem Tippen auf dem Gerät, unter
   `turn-pipes:draft:<userId>:<1|2>:<Fingerabdruck von size, kinds, start>` — im Labor ebenso über die
@@ -332,7 +332,7 @@ Das Raster bleibt stehen, wie abgegeben. Im Takt von `revealChoreography.ts`:
 3. **`RESULTS_DELAY_MS` (ab 1900 ms)** — die Rangliste baut sich auf.
 
 **Der eigene Tipp ist vorausgewählt.** Ein anderer Name in der Rangliste ist ein Knopf (wie bei
-Blockierung): das Raster dreht sich auf dessen Stellungen, und dessen Wasser läuft (`wet`, `leak` aus
+`copy-blocks`): das Raster dreht sich auf dessen Stellungen, und dessen Wasser läuft (`wet`, `leak` aus
 dessen Outcome). Derselbe Name nochmal — auch der eigene — hebt die Auswahl auf: dann dreht sich das
 Raster auf die **Lösung**, und das Wasser läuft entlang `path` durch alle Kacheln. Ohne eigenen Tipp
 (Historie, Zuschauer) steht die Lösung, niemand ist gewählt. Gedreht wird jeweils auf kürzestem Weg im
@@ -358,23 +358,23 @@ Anhörseite (2026-11-19), als der Zuber kam:
 freesound.org/s/271668) und ANI Big Pipe Hit (ani_music, freesound.org/s/244983).
 
 - **Abspielen** über den einen `AudioContext` aus `ui/audio.ts`, vorab dekodiert, wenn das Spiel erscheint;
-  unter iOS mit `navigator.audioSession.type = 'playback'`, wie Peilung, sonst schweigt der Stummmodus des
+  unter iOS mit `navigator.audioSession.type = 'playback'`, wie `echo-locate`, sonst schweigt der Stummmodus des
   Telefons Web Audio.
 - **Drehen:** Tonhöhe ±5 % gestreut, Lautstärke 0,6. **Fließen:** in Schleife, Lautstärke 0,5, beim
   letzten nassen Feld in 0,3 s ausgeblendet; danach genau einer der drei Abschlüsse. **Erfolg** blendet
   nach 2,5 s in 0,6 s aus. Die Werte aus dem Spike sind Startwerte, gestimmt wird im Labor.
 - **Jedes Mal, wenn Wasser läuft**, klingt es: bei der eigenen Auflösung, beim Antippen eines Namens, bei
   der Lösung.
-- **Stummschalter:** Blockierung hat einen (`copy-blocks:sound`, Knopf mit Lautsprecher-Symbol auf dem
+- **Stummschalter:** `copy-blocks` hat einen (`copy-blocks:sound`, Knopf mit Lautsprecher-Symbol auf dem
   Brett). Er wird zu **einem** gemeinsamen Schalter für alle Spiele mit Ton — eine Komponente in `ui/`, eine
-  Einstellung pro Gerät, Vorgabe an —, Blockierung stellt um. Wer Ton aus will, will ihn überall aus. Der
+  Einstellung pro Gerät, Vorgabe an —, `copy-blocks` stellt um. Wer Ton aus will, will ihn überall aus. Der
   alte Schlüssel entfällt; ohne Nutzer trifft das niemanden.
 - **Quellenangabe:** `sounds/CREDITS.md` neben den Dateien (Aufnahme, Autor, Quelle, Lizenz, „HQ-Vorschau
   von freesound.org“). CC0 verlangt keine Nennung, deshalb kein Abschnitt auf der Rechtliches-Seite.
 
 ### Rangliste
 
-Echte Tabelle im Stil von Blockierung, Spalten **Name** (Knopf) **· [mm:ss] · Pkt** — [mm:ss] nur in
+Echte Tabelle im Stil von `copy-blocks`, Spalten **Name** (Knopf) **· [mm:ss] · Pkt** — [mm:ss] nur in
 Phase zwei; ob richtig, sagen die Punkte und das Raster. Sortierung wie dort: Punkte absteigend (`null`
 zuletzt), richtig vor falsch, Dauer aufsteigend, `userId` als Tiebreak. Als pure `scoreboard.ts`.
 
@@ -429,7 +429,7 @@ Fließtempo, Takte, Lautstärken.
 - Auflösung: das Wasser folgt `wet`, danach Pfützen am Leck oder auf jedem verpassten Rohr; ein anderer Name dreht auf dessen Stellungen;
   abgewählt dreht es auf die Lösung.
 - Ton: Tippen spielt Drehen; ein Lauf spielt Fließen und danach Leck, Erfolg oder Trocken passend zum
-  Outcome; der Stummschalter wirkt, wird gemerkt und gilt auch für Blockierung; ohne `AudioContext` still
+  Outcome; der Stummschalter wirkt, wird gemerkt und gilt auch für `copy-blocks`; ohne `AudioContext` still
   statt Fehler.
 - Kacheln: die Bilder sind nicht ziehbar.
 
@@ -443,7 +443,7 @@ Fließtempo, Takte, Lautstärken.
 - **Zähler** für Tipps, **Rückgängig**.
 - **Den Ecken-Trick in der Erklärung** — ihn zu finden gehört zum Spiel.
 - **Teilpunkte** — ganz oder gar nicht.
-- **Anomalie-Erkennung** unrealistisch schneller Treffer — dieselbe Begründung wie bei Musterung.
+- **Anomalie-Erkennung** unrealistisch schneller Treffer — dieselbe Begründung wie bei `find-pattern`.
 - **Ein Gurgeln als Erfolg** — das Wasser fließt nicht ab, es bleibt in den Rohren.
 
 ## Dem Bauenden überlassen
@@ -455,5 +455,5 @@ Fließtempo, Takte, Lautstärken.
 
 ## Folgen für andere Dokumente
 
-- **Blockierung-Spec:** Der Stummschalter ist ab jetzt der gemeinsame (*Ton* hier); „Ton an/aus merkt sich
+- **`copy-blocks`-Spec:** Der Stummschalter ist ab jetzt der gemeinsame (*Ton* hier); „Ton an/aus merkt sich
   das Gerät“ gilt weiter, nur nicht mehr pro Spiel.

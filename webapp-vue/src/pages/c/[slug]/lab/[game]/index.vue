@@ -267,7 +267,7 @@ useEventListener(document, 'keydown', (event: KeyboardEvent) => {
 
 /**
  * What the game component gets as `entries`/`mineUserId`. In a real round a stage that reveals
- * before it scores (Musterung's phase two) creates the viewer's own play row the moment they see
+ * before it scores (`find-pattern`'s phase two) creates the viewer's own play row the moment they see
  * the board, tinted in their colour — `guess`/`outcome`/`points` null until they act. The lab has
  * no reveal step of its own: `round.me` stays null until a guess lands, so without this the game
  * finds no row for `mineUserId`, and colours the viewer's own outline with the grey fallback while
@@ -376,7 +376,7 @@ watch(
 
         `resealCount` rides along for the same reason: a reset keeps the seed but reseals the round,
         and without it the instance would survive the reseal — carrying a half-made selection or an
-        open Weltanschauung panorama into the next attempt. Not keyed on `revealed` itself, which
+        open `spot-object` panorama into the next attempt. Not keyed on `revealed` itself, which
         would also remount at the reveal and reload the map right when the clock starts.
 
         `closed` is bound rather than left out: a lab round is never over — it is rolled again, not

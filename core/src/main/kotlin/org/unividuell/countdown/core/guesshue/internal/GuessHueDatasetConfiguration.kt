@@ -34,10 +34,10 @@ class GuessHueDatasetConfiguration {
         }
 
         if (loaded.isSample) {
-            logger.warn { "Guess Hue is running on the bundled sample dataset (${loaded.origin}) — local development only" }
+            logger.warn { "guess-hue is running on the bundled sample dataset (${loaded.origin}) — local development only" }
         } else {
             logger.info {
-                "Guess Hue loaded ${loaded.entries.size} entries from ${loaded.origin} — " +
+                "`guess-hue` loaded ${loaded.entries.size} entries from ${loaded.origin} — " +
                     GuessHueCohorts.summarise(loaded.entries)
             }
         }

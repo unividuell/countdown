@@ -4,7 +4,7 @@
 
 **Baut auf:** der [Rundenauswahl](2026-08-11-round-game-selection-design.md) (Materialisierung beim
 ersten Abruf), dem [Einfrieren der Edition](2026-08-16-edition-freeze-design.md) (`frozenSince`) und
-[Anspielung](2026-08-20-song-snippet-design.md) (Hook `materialised`, Freigabe der Stufen-Assets —
+[`song-snippet`](2026-08-20-song-snippet-design.md) (Hook `materialised`, Freigabe der Stufen-Assets —
 dort noch „bewusst kein Scheduler“).
 
 **Berührt:** `AnnouncementService`, `RoundGameStore`/`RoundGameRepository`, `CommunityQuery`,
@@ -139,7 +139,7 @@ sind — die von morgen ist meist schon festgeschrieben. Kein Mechanismus, ein S
 
 `releaseEarlierStages` gibt heute alle Runden **außer der gerade angekündigten** frei
 (`round_number <> n`). Mit Vorab-Anlage wäre das die laufende: der Lauf um 03:00 nähme der
-laufenden Anspielung ihre Leiter. Ebenso träfe der Fallback ein schon vorhandenes `n−1`, etwa wenn
+laufenden `song-snippet`-Runde ihre Leiter. Ebenso träfe der Fallback ein schon vorhandenes `n−1`, etwa wenn
 im Lauf `n` scheiterte und `n−1` gelang.
 
 Neu: **`roundIdsOlderThan(n)`** mit `round_number > n` (größere Nummer = früher), aufgerufen

@@ -1,10 +1,10 @@
-# Weltanschauung (`spot-object`) Implementation Plan
+# `spot-object` Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development
 > (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use
 > checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Ship „Weltanschauung“ — a round names an object, players find it anywhere in Google Street
+**Goal:** Ship `spot-object` — a round names an object, players find it anywhere in Google Street
 View, every tip counts, and the other players may confirm or flag it afterwards.
 
 **Architecture:** Three layers, in this order. (1) A **framework extension for peer review** in the
@@ -20,7 +20,7 @@ PostgreSQL 18 · Flyway (module-based) · mockk + kotest + MockMvc Kotlin DSL + 
 Vite 8 · Vue 3 · TypeScript (strict) · Vue Router 5 (file-based) · Tailwind v4 · Vitest ·
 Google Maps JavaScript API + Street View Static API + Geocoding API.
 
-**Spec:** [`docs/superpowers/specs/2026-08-29-weltanschauung-design.md`](../specs/2026-08-29-weltanschauung-design.md)
+**Spec:** [`docs/superpowers/specs/2026-08-29-spot-object-design.md`](../specs/2026-08-29-spot-object-design.md)
 
 ## Global Constraints
 
@@ -2278,8 +2278,8 @@ import tools.jackson.databind.JsonNode
  * The frozen round. [term] is the whole of it — this is the first game with **no round secret**,
  * so nothing here is withheld.
  *
- * [timed] is how the phase reaches [SpotObjectGameType.requiresReveal], the same shape Guess Hue's
- * `toleranceDeg` and Musterung's `timed` already have. It stays in the params and never reaches a
+ * [timed] is how the phase reaches [SpotObjectGameType.requiresReveal], the same shape `guess-hue`'s
+ * `toleranceDeg` and `find-pattern`'s `timed` already have. It stays in the params and never reaches a
  * client: whether a clock is running is something the framework says through the reveal face and
  * the delivered `durationMs`, not something the game announces.
  */
@@ -2299,7 +2299,7 @@ data class SpotObjectPayload(val term: String) : GamePayload
 data class SpotObjectOutcome(val country: String?) : GameOutcome
 
 /**
- * Weltanschauung: find a named object anywhere in Street View.
+ * `spot-object`: find a named object anywhere in Street View.
  *
  * There is no stored solution — the world is large and there are arbitrarily many right answers.
  * Whoever submits is right; the other players decide afterwards whether they believe it. That is
@@ -2392,7 +2392,7 @@ whether it asserts a fixed id list and extend it if so.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add core/src/main/kotlin/org/unividuell/countdown/core/game/internal/SpotObjectGameType.kt core/src/test/kotlin/org/unividuell/countdown/core/game/SpotObjectGameTypeTest.kt && git commit -m "Add Weltanschauung as an announceable game
+git add core/src/main/kotlin/org/unividuell/countdown/core/game/internal/SpotObjectGameType.kt core/src/test/kotlin/org/unividuell/countdown/core/game/SpotObjectGameTypeTest.kt && git commit -m "Add spot-object as an announceable game
 
 The first game with no round secret: the term is the whole draw and it
 is published, so solution() is null and the solution stream stays
@@ -2951,7 +2951,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add webapp-vue/src/games/spotobject && git commit -m "Add the Weltanschauung board
+git add webapp-vue/src/games/spotobject && git commit -m "Add the spot-object board
 
 The world map is the entry point, not a random drop: saying „ich suche
 jetzt in Barcelona“ is half the appeal, and the coverage layer shows
@@ -3075,7 +3075,7 @@ Expected: FAIL — modules not found.
 to get wrong. `struck` is **copied from the entry**, never recomputed: the rule lives on the
 server, and a client-side second copy is a copy that can drift.
 
-`SpotObjectGame.vue` decides the face. Unlike Musterung it cannot key on `solution` — this game has
+`SpotObjectGame.vue` decides the face. Unlike `find-pattern` it cannot key on `solution` — this game has
 none. It switches on **the viewer having an entry with a guess**, which is the same condition the
 server uses to open `others`:
 
@@ -3116,7 +3116,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add webapp-vue/src && git commit -m "Add the Weltanschauung reveal, grid and scoreboard
+git add webapp-vue/src && git commit -m "Add the spot-object reveal, grid and scoreboard
 
 Three components, not two. The grid is this game's review surface; the
 scoreboard is the scoring display every game shares, and folding them
@@ -3474,9 +3474,9 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 - Modify: `.gitignore` — the `.local/` term-list buffer, if not already covered
 
 Read `.claude/guidelines/deployment.md`, `deployment-server.md` and `game-content.md` first, and
-follow the Guess Hue dataset's path end to end: it is the same problem with the same solution.
+follow the `guess-hue` dataset's path end to end: it is the same problem with the same solution.
 
-- [ ] **Step 1: Mirror the Guess Hue dataset's handling**
+- [ ] **Step 1: Mirror the `guess-hue` dataset's handling**
 
 ```bash
 grep -rn "GUESS_HUE_DATASET" --include='*.yaml' --include='*.yml' --include='*.sh' --include='*.json' . | cat
@@ -3520,9 +3520,9 @@ tip, flag it from a second account through the test-login picker, and watch the 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add -A && git commit -m "Wire the Weltanschauung secrets into the deployment
+git add -A && git commit -m "Wire the spot-object secrets into the deployment
 
-The term list travels the same path the Guess Hue dataset does: sops on
+The term list travels the same path the `guess-hue` dataset does: sops on
 the way in, a plain file mounted by compose, no crypto in Kotlin and no
 key in CI. The map key and the signing secret are ordinary deployment
 secrets with no default, so a missing one fails the boot instead of

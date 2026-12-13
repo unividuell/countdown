@@ -39,7 +39,7 @@ fetch_cipher() {
   [ "$FETCH_CODE" = "200" ]
 }
 
-# Downloads the encrypted Guess Hue dataset for $TARGET and decrypts it into place, so the main
+# Downloads the encrypted `guess-hue` dataset for $TARGET and decrypts it into place, so the main
 # flow below just reads as "prepare the dataset, then bring the stack up".
 prepare_guess_hue_dataset() {
   # The dataset is decrypted here, not by the application — the app reads a plain YAML file from
@@ -58,7 +58,7 @@ prepare_guess_hue_dataset() {
   DATASET_SOPS_FILE="guess-hue-dataset.$TARGET.sops.yaml"
   if ! fetch_cipher games/guess-hue/dataset.sops.yaml "$DATASET_SOPS_FILE"; then
     echo "Could not download games/guess-hue/dataset.sops.yaml from branch '$REF' ($BASE): HTTP $FETCH_CODE." >&2
-    echo "The encrypted Guess Hue dataset must exist on that branch before update.sh can run." >&2
+    echo "The encrypted guess-hue dataset must exist on that branch before update.sh can run." >&2
     exit 1
   fi
   mkdir -p secrets
@@ -77,7 +77,7 @@ prepare_guess_hue_dataset() {
   umask 077
   if ! SOPS_AGE_KEY_FILE="${SOPS_AGE_KEY_FILE:-$HOME/.config/sops/age/keys.txt}" \
        sops -d "$DATASET_SOPS_FILE" > "$GUESS_HUE_DATASET_FILE.tmp"; then
-    echo "sops could not decrypt the Guess Hue dataset." >&2
+    echo "sops could not decrypt the guess-hue dataset." >&2
     echo "Install sops and put the age key at \${SOPS_AGE_KEY_FILE:-\$HOME/.config/sops/age/keys.txt}." >&2
     rm -f "$GUESS_HUE_DATASET_FILE.tmp"
     umask "$OLD_UMASK"
@@ -93,7 +93,7 @@ prepare_guess_hue_dataset() {
   chmod 644 "$GUESS_HUE_DATASET_FILE"
 }
 
-# Same shape as prepare_guess_hue_dataset above, for the Weltanschauung term list. See its
+# Same shape as prepare_guess_hue_dataset above, for the `spot-object` term list. See its
 # comments for the reasoning behind every step -- only the game and the file names differ.
 prepare_spot_object_terms() {
   SPOT_OBJECT_TERMS_FILE="./secrets/spot-object-terms.$TARGET.yaml"
@@ -102,10 +102,10 @@ prepare_spot_object_terms() {
   if ! fetch_cipher games/spot-object/terms.sops.yaml "$TERMS_SOPS_FILE"; then
     echo "Missing prerequisite: deploy/games/spot-object/terms.sops.yaml is not on branch '$REF' ($BASE): HTTP $FETCH_CODE." >&2
     echo "Nothing was deployed and the running stack is untouched." >&2
-    echo "The curated Weltanschauung term list has to be encrypted and committed to that branch first:" >&2
+    echo "The curated spot-object term list has to be encrypted and committed to that branch first:" >&2
     echo "  paste it into .local/games/spot-object/terms.yaml in the main checkout," >&2
     echo "  run ./scripts/spot-object-terms.sh encrypt, and commit deploy/games/spot-object/terms.sops.yaml." >&2
-    echo "See deploy/README.md, 'Prerequisite: the Weltanschauung term list'." >&2
+    echo "See deploy/README.md, 'Prerequisite: the spot-object term list'." >&2
     exit 1
   fi
   mkdir -p secrets
@@ -114,7 +114,7 @@ prepare_spot_object_terms() {
   umask 077
   if ! SOPS_AGE_KEY_FILE="${SOPS_AGE_KEY_FILE:-$HOME/.config/sops/age/keys.txt}" \
        sops -d "$TERMS_SOPS_FILE" > "$SPOT_OBJECT_TERMS_FILE.tmp"; then
-    echo "sops could not decrypt the Weltanschauung term list." >&2
+    echo "sops could not decrypt the spot-object term list." >&2
     echo "Install sops and put the age key at \${SOPS_AGE_KEY_FILE:-\$HOME/.config/sops/age/keys.txt}." >&2
     rm -f "$SPOT_OBJECT_TERMS_FILE.tmp"
     umask "$OLD_UMASK"
@@ -126,7 +126,7 @@ prepare_spot_object_terms() {
   chmod 644 "$SPOT_OBJECT_TERMS_FILE"
 }
 
-# Downloads and decrypts the Augenmaß category files for $TARGET: one cipher per category
+# Downloads and decrypts the `match-scale` category files for $TARGET: one cipher per category
 # listed in games/match-scale/categories.txt, decrypted into a directory the container mounts.
 # The list itself is copied next to them: it is the on/off switch the backend reads too, and a
 # list with every line commented out is valid -- the directory then holds only the list.
@@ -185,7 +185,7 @@ prepare_match_scale_dataset() {
     fi
     if ! SOPS_AGE_KEY_FILE="${SOPS_AGE_KEY_FILE:-$HOME/.config/sops/age/keys.txt}" \
          sops -d "$CATEGORY_SOPS_FILE" > "$MATCH_SCALE_NEW/$KEY.yaml"; then
-      echo "sops could not decrypt the Augenmaß category '$KEY'." >&2
+      echo "sops could not decrypt the match-scale category '$KEY'." >&2
       echo "Install sops and put the age key at \${SOPS_AGE_KEY_FILE:-\$HOME/.config/sops/age/keys.txt}." >&2
       umask "$OLD_UMASK"
       exit 1
@@ -195,7 +195,7 @@ prepare_match_scale_dataset() {
 
   cp "$CATEGORIES_FILE" "$MATCH_SCALE_NEW/categories.txt"
 
-  # 755/644 for the same UID reason as the Guess Hue file: the container user is not the host
+  # 755/644 for the same UID reason as the `guess-hue` file: the container user is not the host
   # user. Confidentiality sits on ./secrets (0700).
   chmod 755 "$MATCH_SCALE_NEW"
   chmod 644 "$MATCH_SCALE_NEW"/*

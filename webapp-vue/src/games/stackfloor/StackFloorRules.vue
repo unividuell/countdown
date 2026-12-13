@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** How Hochstapler is played. Text only — the folding lives in `ui/InfoBox`. */
+/** How `stack-floor` is played. Text only — the folding lives in `ui/InfoBox`. */
 defineProps<{ phaseTwo: boolean }>()
 </script>
 

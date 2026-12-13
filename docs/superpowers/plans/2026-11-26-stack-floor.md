@@ -1,16 +1,16 @@
-# Hochstapler — Implementation Plan
+# `stack-floor` — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Das Spiel „Hochstapler“ (`stack-floor`) als dreizehntes Rundenspiel: gleitende Balken anhalten, Überstand fällt weg, Phase eins verlangt N Stockwerke, Phase zwei zahlt den höchsten Turm.
+**Goal:** Das Spiel `stack-floor` als dreizehntes Rundenspiel: gleitende Balken anhalten, Überstand fällt weg, Phase eins verlangt N Stockwerke, Phase zwei zahlt den höchsten Turm.
 
 **Architecture:** Ein neues Modulith-Modul `stackfloor` (reine Logik, kein Schema) trägt die ganzzahlige Turm-Funktion; der Adapter `StackFloorGameType` in `game.internal` trägt Params, Ausgänge, Schwierigkeit → N, Validierung und Markierungen. Das Frontend spiegelt die Turm-Funktion bit-genau (`games/stackfloor/tower.ts`), beide Seiten prüfen gegen `shared/stack-floor/tower.json`. Start, Neuladen und Zeit-Untergrenze wie Entstauber.
 
 **Tech Stack:** Kotlin 2.4 / Spring Boot 4.1 / Spring Modulith 2.1 · JUnit 5 + kotest-Matcher · Jackson 3 · Vue 3 + TypeScript strict + Vitest + @vue/test-utils (happy-dom) · Tailwind v4.
 
-**Spec:** [`docs/superpowers/specs/2026-11-26-hochstapler-design.md`](../specs/2026-11-26-hochstapler-design.md) — vor jedem Task lesen; der Plan argumentiert aus ihr.
+**Spec:** [`docs/superpowers/specs/2026-11-26-stack-floor-design.md`](../specs/2026-11-26-stack-floor-design.md) — vor jedem Task lesen; der Plan argumentiert aus ihr.
 
-**Vorbilder:** Entstauber (`DedusterGameType.kt`, `games/deduster/`: Hülle in beiden Phasen, eigene Hülle nach Neuladen, `restarted`, Zeit-Untergrenze, erneutes Senden) und Verrohrung (Plan `docs/superpowers/plans/2026-11-18-verrohrung.md`: Bauform von Modul, Adapter, Rangliste, Auflösung mit antippbaren Namen). Parität wie Blockierungs `Fit` (`shared/copy-blocks/fit.json`, `FitGoldenVectorTest`, `copyblocks/__tests__/fit.spec.ts`).
+**Vorbilder:** `deduster` (`DedusterGameType.kt`, `games/deduster/`: Hülle in beiden Phasen, eigene Hülle nach Neuladen, `restarted`, Zeit-Untergrenze, erneutes Senden) und `turn-pipes` (Plan `docs/superpowers/plans/2026-11-18-turn-pipes.md`: Bauform von Modul, Adapter, Rangliste, Auflösung mit antippbaren Namen). Parität wie `copy-blocks`s `Fit` (`shared/copy-blocks/fit.json`, `FitGoldenVectorTest`, `copyblocks/__tests__/fit.spec.ts`).
 
 **Entscheidungen dieses Plans** (die Spec überlässt sie dem Bauenden):
 
@@ -24,7 +24,7 @@
 8. **Ziel-Balken:** Stockwerk `target` ist **gold** (Verlauf `#F7D774` → `#C9971C`, nicht vom Farbkreis), **glimmt** (SVG-`feGaussianBlur`-Schein in Gold, Deckkraft pulsiert `0.35 ↔ 0.8` in `1,6 s`) und trägt **Funken**: fünf kleine Vierzack-Sterne an festen Stellen je Index, die versetzt aufblitzen (`1,2 s`, Phase je Stern). Bei reduzierter Bewegung stehen Schein und Sterne still. Gilt für den gleitenden wie den liegenden Ziel-Balken.
 9. **Ton:** ein Holzklopfen je Halt (`knocks`, Bauform `deduster/tileSound.ts`, `A5 = 880 Hz`), sonst nichts.
 10. **Darstellung:** SVG, `viewBox` `1000 × 1333` (3:4), Balkenhöhe `60`; der Turm rollt, sodass der gleitende Balken im oberen Drittel bleibt. Abgeschnittenes fällt in `600 ms` um `800` Einheiten und blendet aus; bei reduzierter Bewegung verschwindet es sofort.
-11. **Markierungen** als eine Liste `marks` (`RESTARTED`, `SUBMITTED_BEFORE_RUN_END`), ein Zeichen in der Rangliste wie Entstauber.
+11. **Markierungen** als eine Liste `marks` (`RESTARTED`, `SUBMITTED_BEFORE_RUN_END`), ein Zeichen in der Rangliste wie `deduster`.
 12. **Auflösung:** der Turm des gewählten Namens steht still als Endbild, ohne Wiederabspielen.
 
 ## Global Constraints
@@ -47,7 +47,7 @@
   - Höhe: `1 Stockwerk` / `{n} Stockwerke`.
   - Markierung (Titel): `Markiert: neu geladen` · `Markiert: früher abgegeben, als der Lauf dauern kann`.
   - Ohne Darstellung: `Diese Runde lässt sich hier nicht anzeigen.` · Ranglisten-Caption: `Alle Türme der Runde, nach Punkten sortiert`.
-  - Erneut senden (wie Entstauber): `Erneut senden`.
+  - Erneut senden (wie `deduster`): `Erneut senden`.
 - Backend-Befehle aus `core/`, Frontend-Befehle aus `webapp-vue/`. Vor `pnpm lint` die geänderten Dateien mit `pnpm exec prettier --write <Dateien>` formatieren; `pnpm lint` endet bei Prettier-Warnungen mit 0 — Ausgabe auf `warning` prüfen.
 - **Nach Task 1 (neues Modul):** `./mvnw clean test` — die generierte `application-modules.json` ist sonst veraltet.
 
@@ -136,14 +136,14 @@ Formeln aus *Entscheidungen* 2–5. `d` in `Long` rechnen (`ms.toLong() * speedN
 Run: `cd core && ./mvnw test -Dtest=TowerGoldenVectorTest -Dstackfloor.vectors.write=true && ./mvnw clean test`
 Expected: `shared/stack-floor/tower.json` existiert; alles PASS. Datei einmal ansehen: `[0,0,0]` ergibt `height 2`.
 
-`shared/README.md`: Zeile `stack-floor/tower.json` | Hochstaplers Turm: Lage des gleitenden Balkens, Schnitt, ganzer Turm aus Klickzeiten | `TowerGoldenVectorTest` (`-Dstackfloor.vectors.write=true`) | dieselbe Kotlin-Klasse **und** `webapp-vue/src/games/stackfloor/__tests__/tower.spec.ts`.
+`shared/README.md`: Zeile `stack-floor/tower.json` | Turm in `stack-floor`: Lage des gleitenden Balkens, Schnitt, ganzer Turm aus Klickzeiten | `TowerGoldenVectorTest` (`-Dstackfloor.vectors.write=true`) | dieselbe Kotlin-Klasse **und** `webapp-vue/src/games/stackfloor/__tests__/tower.spec.ts`.
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add core/src/main/kotlin/org/unividuell/countdown/core/stackfloor core/src/test/kotlin/org/unividuell/countdown/core/stackfloor shared/stack-floor shared/README.md
 git commit -F - <<'EOF'
-Add Hochstapler's tower function
+Add stack-floor's tower function
 
 Integer only: where the sliding bar is after a number of milliseconds,
 what is left once its overhang is cut, and the whole tower from a list
@@ -201,7 +201,7 @@ Expected: Kompilierfehler — `StackFloorGameType` unbekannt.
 
 - [ ] **Step 3: Den Adapter schreiben**
 
-`draw`: erst `hueStart = random.scene.nextInt(360)`, dann in Phase eins `target = (targetBase(difficulty) + random.presentation.nextIntBetween(-2, 2)).coerceIn(MIN_TARGET, MAX_TARGET)`; Konstanten in die Params. `judge(params, guess, context)` nach `DedusterGameType.judge`: Klicks prüfen (Array, nicht leer, jedes `isIntegralNumber && canConvertToInt()` `>= 0`, höchstens `maxFloors + 1`), `Tower.build`, dann Gültigkeit: ein Fehlgriff vor dem letzten Klick oder kein Fehlgriff unter `maxFloors` → `InvalidGuessException`. Untergrenze: `sum(clicks) + (clicks.size − 1) × pauseMs`, als `Long`. Markierungen in Deklarationsreihenfolge, `logger.warn` mit `context.playId ?: "lab"` wie Entstauber. `judge(params, guess)` delegiert mit `GuessContext(sinceRevealMs = null, playId = null)`. KDoc auf der Klasse: Hochstapler als ankündbares Spiel; der Server rechnet den Turm aus Klickzeiten nach; die Decke (perfekte Klickzeiten aus der Payload) in einem Satz.
+`draw`: erst `hueStart = random.scene.nextInt(360)`, dann in Phase eins `target = (targetBase(difficulty) + random.presentation.nextIntBetween(-2, 2)).coerceIn(MIN_TARGET, MAX_TARGET)`; Konstanten in die Params. `judge(params, guess, context)` nach `DedusterGameType.judge`: Klicks prüfen (Array, nicht leer, jedes `isIntegralNumber && canConvertToInt()` `>= 0`, höchstens `maxFloors + 1`), `Tower.build`, dann Gültigkeit: ein Fehlgriff vor dem letzten Klick oder kein Fehlgriff unter `maxFloors` → `InvalidGuessException`. Untergrenze: `sum(clicks) + (clicks.size − 1) × pauseMs`, als `Long`. Markierungen in Deklarationsreihenfolge, `logger.warn` mit `context.playId ?: "lab"` wie `deduster`. `judge(params, guess)` delegiert mit `GuessContext(sinceRevealMs = null, playId = null)`. KDoc auf der Klasse: `stack-floor` als ankündbares Spiel; der Server rechnet den Turm aus Klickzeiten nach; die Decke (perfekte Klickzeiten aus der Payload) in einem Satz.
 
 - [ ] **Step 4: Alles laufen lassen**
 
@@ -213,7 +213,7 @@ Expected: PASS — darunter `StackFloorGameTypeTest`, `LabServiceTest`, `LabPoin
 ```bash
 git add core/src/main/kotlin/org/unividuell/countdown/core/game/internal/StackFloorGameType.kt core/src/test/kotlin/org/unividuell/countdown/core/game/StackFloorGameTypeTest.kt core/src/test/kotlin/org/unividuell/countdown/core/gamelab/LabServiceTest.kt core/src/test/kotlin/org/unividuell/countdown/core/songsnippet/SongSnippetBootTest.kt
 git commit -F - <<'EOF'
-Announce Hochstapler as a round game
+Announce stack-floor as a round game
 
 One run per round behind the reveal, in both phases: phase one pays
 whoever reaches N floors, N from the round's difficulty; phase two
@@ -269,7 +269,7 @@ Expected: PASS.
 ```bash
 git add webapp-vue/src/games/stackfloor
 git commit -F - <<'EOF'
-Add Hochstapler's pure frontend pieces
+Add stack-floor's pure frontend pieces
 
 Narrowing for every exit, the tower function mirrored from Kotlin and
 checked against the shared vectors, a hue per bar stepping round the
@@ -325,7 +325,7 @@ Expected: PASS.
 ```bash
 git add webapp-vue/src/games/stackfloor
 git commit -F - <<'EOF'
-Add Hochstapler's run logic and stop knock
+Add stack-floor's run logic and stop knock
 
 The run keeps its own clock: the sliding bar is wherever the time
 since its floor began puts it, so a hidden tab does not freeze it and
@@ -376,7 +376,7 @@ Expected: FAIL.
 
 - [ ] **Step 3: Schreiben**
 
-`StackFloorBoard` nach `DedusterBoard`: `sawSealed`/`restart`, `RevealCover` mit `timed = false` und `note` beim Neuladen, `useSoundStage()`, Senden/Erneut senden. Der Lauf beginnt mit dem vollen Ring bzw. mit dem Payload (das Spätere); `requestAnimationFrame` ruft `run.frame()`, `pointerdown` aufs ganze Brett ruft `run.tap()` und bei `'placed'`/`'missed'` `playStop()` (nicht im Hintergrund). Kartenbreit wie Verrohrung (`-mx-4`). Darunter `StackFloorBriefing` mit InfoBox, `StackFloorRules`, AwardBox; Texte aus *Global Constraints*.
+`StackFloorBoard` nach `DedusterBoard`: `sawSealed`/`restart`, `RevealCover` mit `timed = false` und `note` beim Neuladen, `useSoundStage()`, Senden/Erneut senden. Der Lauf beginnt mit dem vollen Ring bzw. mit dem Payload (das Spätere); `requestAnimationFrame` ruft `run.frame()`, `pointerdown` aufs ganze Brett ruft `run.tap()` und bei `'placed'`/`'missed'` `playStop()` (nicht im Hintergrund). Kartenbreit wie `turn-pipes` (`-mx-4`). Darunter `StackFloorBriefing` mit InfoBox, `StackFloorRules`, AwardBox; Texte aus *Global Constraints*.
 
 - [ ] **Step 4: Alles laufen lassen**
 
@@ -388,13 +388,13 @@ Expected: PASS.
 ```bash
 git add webapp-vue/src/games/stackfloor
 git commit -F - <<'EOF'
-Add Hochstapler's board
+Add stack-floor's board
 
 Card-wide SVG tower: each bar a step further round the colour wheel,
 the target floor gold and sparkling in phase one, cut pieces falling
 away. The
 cover starts the one run in both phases; a reload mid-run lays the
-cover again and marks the run, as in Entstauber.
+cover again and marks the run, as in deduster.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 EOF
@@ -439,7 +439,7 @@ Expected: FAIL.
 
 `StackFloorGame.vue` nach `DedusterGame.vue`/`TurnPipesGame.vue`: engt `payload`, `scene` (nur `sealed`), `myGuess`, `outcome` ein; `done = closed || myGuess !== null`; `live = awardRule === 'CLOSEST_ONLY'`. Registry-Eintrag synchron.
 
-`.claude/guidelines/game-integrity.md`, nach *The ceiling, named — Entstauber* ein Abschnitt *The second ceiling — Hochstapler*: Klickzeiten statt Höhe, der Server rechnet den Turm über die geteilte Ganzzahl-Funktion nach; die Payload reicht, um perfekte Zeiten zu errechnen — ein Bot baut bis `maxFloors`; dagegen nur die Untergrenze `Σ clicks + (n − 1) × pauseMs`, Mark, never reject.
+`.claude/guidelines/game-integrity.md`, nach *The ceiling, named — `deduster`* ein Abschnitt *The second ceiling — `stack-floor`*: Klickzeiten statt Höhe, der Server rechnet den Turm über die geteilte Ganzzahl-Funktion nach; die Payload reicht, um perfekte Zeiten zu errechnen — ein Bot baut bis `maxFloors`; dagegen nur die Untergrenze `Σ clicks + (n − 1) × pauseMs`, Mark, never reject.
 
 - [ ] **Step 4: Alles laufen lassen**
 
@@ -455,11 +455,11 @@ Expected: PASS, Lint ohne `warning`.
 ```bash
 git add webapp-vue/src/games/stackfloor webapp-vue/src/games/registry.ts .claude/guidelines/game-integrity.md
 git commit -F - <<'EOF'
-Wire Hochstapler into rounds and the lab
+Wire stack-floor into rounds and the lab
 
 The reveal rebuilds each tower from its click times; a name in the
-table shows that tower, one at a time. The guidelines name Hochstapler
-as the second ceiling next to Entstauber.
+table shows that tower, one at a time. The guidelines name stack-floor
+as the second ceiling next to deduster.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 EOF

@@ -1,8 +1,8 @@
 /**
- * Beat 3, as Musterung plays it: the board steps back, the possibilities uncover block by block,
+ * Beat 3, as `find-pattern` plays it: the board steps back, the possibilities uncover block by block,
  * the board returns.
  *
- * Guess Hue fades a tolerance sector into the same window and is done in 300ms; this game has a
+ * `guess-hue` fades a tolerance sector into the same window and is done in 300ms; this game has a
  * whole field to say it in, so it fills the 1000ms the shared clock leaves between the solution
  * and the results. Nothing here invents a beat — [SOLUTION_DELAY_MS] opens the window and
  * [RESULTS_DELAY_MS] closes it, and [RESTORE_AT_MS] is derived from the closing edge rather than

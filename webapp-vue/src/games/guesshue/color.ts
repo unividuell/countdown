@@ -1,5 +1,5 @@
 /**
- * Guess Hue's colour arithmetic. Its own module rather than a private helper in `reveal.ts`,
+ * `guess-hue`'s colour arithmetic. Its own module rather than a private helper in `reveal.ts`,
  * because the wheel and the scoreboard both need it: the sector inks itself against the solution
  * colour, and every row of the table inks itself against a different guess colour.
  */

@@ -1,4 +1,4 @@
-# Entstauber — das Reaktionsspiel aus `huettehuette`, im Runden-Framework
+# `deduster` — das Reaktionsspiel aus `huettehuette`, im Runden-Framework
 
 **Status:** beschlossenes Design (2026-09-14), auf die Hülle umgestellt (2026-09-29).
 
@@ -8,8 +8,8 @@ dessen erster Abnehmer dies ist —, dem [Runden-Frontend](2026-08-14-round-fron
 [Spieluhr im Band](2026-09-11-game-stopwatch-design.md) und der
 [Hülle](2026-09-25-reveal-cover-design.md) (`scene`, `RevealCover`, Halten ist Einzählen).
 
-**Steht neben:** [Musterung](2026-08-24-musterung-design.md), dem Spiel, das die
-Integritätsregeln validiert hat. Entstauber ist der erste Fall, der eine davon nicht einhalten kann,
+**Steht neben:** [`find-pattern`](2026-08-24-find-pattern-design.md), dem Spiel, das die
+Integritätsregeln validiert hat. `deduster` ist der erste Fall, der eine davon nicht einhalten kann,
 und benennt das.
 
 **Berührt:** ein neues Modulith-Modul `deduster` (ein Schema, eine Tabelle), den Adapter in
@@ -125,7 +125,7 @@ nur so klein dekodiert, wie `minShortEdge` es erlaubt.
 Die Vorrangregel — `candidateIds(community) ifEmpty { candidateIds(null) }` — lag hier zuerst im
 Spiel. Mit dem zweiten Bildspiel ist sie als `ImagePoolQuery.playableIds` nach `imagepool` gezogen,
 zusammen mit den Seitenverhältnis-Klassen und dem Zuschnitt: so werden Bilder ausgewählt, für jedes
-Spiel — siehe [Platzierung](2026-10-15-platzierung-design.md).
+Spiel — siehe [`place-patch`](2026-10-15-place-patch-design.md).
 
 ### `RoundContext` bekommt die Gemeinschaft
 
@@ -153,7 +153,7 @@ Id ohnehin zur Hand; `LabService.chooseRound` ebenfalls, es reicht sie heute nur
 fun isAvailable(context: RoundContext): Boolean = true
 ```
 
-Entstauber antwortet `false`, solange die Gemeinschaft weder eigene noch globale Bilder hat.
+`deduster` antwortet `false`, solange die Gemeinschaft weder eigene noch globale Bilder hat.
 Lokal und auf Staging ist das laut Pool-Spec der Normalzustand: der globale Bestand entsteht nur
 dadurch, dass ein Super-Admin ihn hochlädt, und es gibt keinen Seed im Repo.
 
@@ -161,7 +161,7 @@ dadurch, dass ein Super-Admin ihn hochlädt, und es gibt keinen Seed im Repo.
 
 ### `GameRandom` bekommt einen dritten Strom
 
-Entstaubers Bühne braucht gezogene Werte — Bild und Takt —, und `game-rounds.md` verbietet einer
+Die Bühne von `deduster` braucht gezogene Werte — Bild und Takt —, und `game-rounds.md` verbietet einer
 Bühne beide vorhandenen Ströme: aus `presentation` ließe sich der noch versiegelte Payload
 zurückrechnen, hier also die Kachelreihenfolge. Die Regel nennt den Ausweg selbst, einen dritten,
 unabhängig geseedeten Strom:
@@ -170,7 +170,7 @@ unabhängig geseedeten Strom:
 class GameRandom(val solution: SeededRandom, val presentation: SeededRandom, val scene: SeededRandom)
 ```
 
-| Strom | darf veröffentlicht werden | Entstauber zieht |
+| Strom | darf veröffentlicht werden | `deduster` zieht |
 |---|---|---|
 | `scene` | vor dem Aufdecken | Bild, Takt |
 | `presentation` | ab dem Aufdecken | Kachelreihenfolge |
@@ -191,7 +191,7 @@ Das Gegenstück zu `SOLUTION_ASSET_KEY`. `PlayService.asset` prüft den Schlüss
 Play-Zeile, die es heute für jedes Asset verlangt (`NotRevealedException`); `LabService.asset`
 nimmt ihn in dieselbe `allowed`-Zeile. Jeder andere Schlüssel bleibt hinter `key in 0..stage`.
 
-Stufe 0 vor dem Aufdecken freizugeben wäre der falsche Schnitt: bei Anspielung ist sie der erste
+Stufe 0 vor dem Aufdecken freizugeben wäre der falsche Schnitt: bei `song-snippet` ist sie der erste
 Schnipsel, also das Rätsel. Ein Spiel ohne Bühnen-Asset liefert für `98` `null`, der Client bekommt
 404.
 
@@ -212,7 +212,7 @@ data class DedusterParams(
 **Gezogen wird nach Veröffentlichung:** Bild, dann Takt aus `random.scene` — beide liegen vor dem
 Aufdecken beim Client —, die Kachelreihenfolge aus `random.presentation`, denn sie kommt erst mit
 dem Payload. `random.solution` bleibt unberührt — und das ist eine Aussage, kein Versehen:
-Entstauber hat kein Geheimnis. Bild, Raster, Takt und Reihenfolge sieht der Spieler ohnehin; es gibt
+`deduster` hat kein Geheimnis. Bild, Raster, Takt und Reihenfolge sieht der Spieler ohnehin; es gibt
 keinen Wert, aus dem sich etwas erschließen ließe, was nicht auf dem Bildschirm steht. Ein Kommentar
 an der Ziehung sagt das, damit niemand die fehlende Solution-Ziehung später „repariert“.
 
@@ -220,7 +220,7 @@ Versiegelt ist nur die Reihenfolge, und nur bis zum Aufdecken: wer sie vorher ke
 auswendig lernen, bevor irgendetwas zählt.
 
 Die Bildwahl schließt aus, was diese Edition schon hatte: `context.previousParams` liefert die
-früheren Entstauber-Params, deren `imageId` fallen aus der Kandidatenliste. Bleibt nichts übrig,
+früheren `deduster`-Params, deren `imageId` fallen aus der Kandidatenliste. Bleibt nichts übrig,
 zählt wieder die volle Liste — ein Pool mit drei Bildern soll nicht verhungern.
 
 ### Raster
@@ -247,7 +247,7 @@ Gezogen mit `random.scene.weightedPick` aus einer Gewichtstabelle:
  900:1   1000:4   1100:4   1200:8   1300:9   1400:3   1500:1   1800:2   1900:1   2000:1
 ```
 
-**Das ist die Verteilung der 35 Entstauber-Instanzen des Originals**, nicht ein geratenes Band (die
+**Das ist die Verteilung der 35 `deduster`-Instanzen des Originals**, nicht ein geratenes Band (die
 eine 960-ms-Runde ist auf 1000 gerundet). Median 1300 ms, 80 % zwischen 1000 und 1400, dazu eine
 Schleppe bis 2000.
 
@@ -284,13 +284,13 @@ data class DedusterPayload(
 ```
 
 **Ohne `imageId`.** Die Bytes kommen über den Runden-Asset-Endpunkt; die Pool-Id im Payload wäre
-eine zweite, ungetorte Adresse auf dasselbe Bild. Feld-Set-Test wie bei Musterung.
+eine zweite, ungetorte Adresse auf dasselbe Bild. Feld-Set-Test wie bei `find-pattern`.
 
-`cols`, `rows` und `intervalMs` stehen in Bühne **und** Payload — wie bei Musterung. Der Payload
+`cols`, `rows` und `intervalMs` stehen in Bühne **und** Payload — wie bei `find-pattern`. Der Payload
 bleibt damit für sich lesbar, auch dort, wo keine Bühne mitkommt.
 
 `solution()` gibt `null` zurück. Der Lohn — „der verstaubte Schatz“ — ist, dass die Komponente nach
-dem Ende die Staubschicht fallen lässt; das braucht keinen zweiten Serverausgang. Entstauber ist
+dem Ende die Staubschicht fallen lässt; das braucht keinen zweiten Serverausgang. `deduster` ist
 damit das erste Spiel, das die Vorgabe von `GameType.solution` mit Absicht stehen lässt, und der
 Feld-Set-Test hält fest, dass es `null` bleibt.
 
@@ -319,7 +319,7 @@ Das Labor nimmt denselben Weg über `produceAssets`, ohne Tabelle — sein Runde
 Bytes im Arbeitsspeicher.
 
 `releaseStageAssets` rührt das Bild **nicht** an: die Historie zeigt vergangene Runden, und ein
-Entstauber ohne Bild wäre dort ein leeres Raster. Es ist damit der Fall, für den `releaseAssets`
+`deduster` ohne Bild wäre dort ein leeres Raster. Es ist damit der Fall, für den `releaseAssets`
 existiert — die Archivierung einer Edition, die bis heute keinen Aufrufer hat.
 
 | Eigenschaft | Wert |
@@ -396,7 +396,7 @@ schlechtestmögliche echte Wert, kein Sentinel.
 `averageReactionMs` ist `Double?` und `null` bei leerer Liste, damit die Tabelle „—“ zeigen kann,
 wie das Original es tat.
 
-**Der Tipp wird neu gebaut**, nicht durchgereicht — `Judgement.guess`, der Weltanschauung-Präzedenzfall.
+**Der Tipp wird neu gebaut**, nicht durchgereicht — `Judgement.guess`, der `spot-object`-Präzedenzfall.
 Die Spalte wird nach dem eigenen Tipp an alle Mitspieler ausgeliefert; was dort landet, soll aus den
 vier Feldern bestehen, die geprüft wurden, und aus nichts sonst.
 
@@ -417,8 +417,8 @@ if nobody meets it, nobody wins.“
 ## Die Aufspaltung des Reveal-Schalters
 
 `requiresReveal` trägt heute zwei Bedeutungen: „einmaliges, bewusstes Aufdecken“ **und** „die
-Spanne vom Aufdecken bis zum Tipp *ist* die Wertung“. Bei Musterung und Weltanschauung fällt beides
-zusammen. Entstauber ist der erste Fall, wo es auseinanderfällt: es braucht das einmalige Aufdecken,
+Spanne vom Aufdecken bis zum Tipp *ist* die Wertung“. Bei `find-pattern` und `spot-object` fällt beides
+zusammen. `deduster` ist der erste Fall, wo es auseinanderfällt: es braucht das einmalige Aufdecken,
 gewertet wird aber die ⌀-Reaktionszeit.
 
 Ohne die Aufspaltung überschriebe `PlayService.guess` die `deviation` mit der Dauer — bei festem
@@ -444,12 +444,12 @@ fun scoresOnDuration(params: P): Boolean
 | `GameDto` | trägt beide Felder |
 | `webapp-vue` | `api/types`; der Auslöser der Stoppuhr im Band hängt an `scoresOnDuration` |
 
-Antworten auf `requiresReveal(params)` / `scoresOnDuration(params)`: Farbausmalung `false`/`false`,
-Anspielung `false`/`false`, Musterung und Weltanschauung `params.timed`/`params.timed`,
-**Entstauber `true`/`false`**.
+Antworten auf `requiresReveal(params)` / `scoresOnDuration(params)`: `guess-hue` `false`/`false`,
+`song-snippet` `false`/`false`, `find-pattern` und `spot-object` `params.timed`/`params.timed`,
+**`deduster` `true`/`false`**.
 
 Dass `durationMs` mitwandert, ist kein Beifang: `game-rounds.md` veröffentlicht die Dauer genau
-dann, wenn sie die Wertung ist. Für Entstauber ist sie Leerlauf plus Spielzeit und sagte damit
+dann, wenn sie die Wertung ist. Für `deduster` ist sie Leerlauf plus Spielzeit und sagte damit
 „wie lange jemand auf der Runde saß“ — das, was die Regel schützt.
 
 ## Der Start
@@ -476,7 +476,7 @@ unter der Hülle               halten, im Takt der Runde       Ring voll = 0
   Hülle. Erst wenn `decode()` durch ist, erscheint der Knopf — niemand startet gegen ein halb
   geladenes Bild. Scheitert das Laden, `failed`, und `retry` lädt neu; ein Versuch kostet das nicht.
 - **Eingezählt wird im Takt der Runde.** `HoldButton` bekommt neben `beats` einen Prop `beatMs`
-  (Vorgabe `BEAT_MS`), `RevealCover` reicht ihn durch; Entstauber hält `3 × intervalMs`. Wer 3-2-1
+  (Vorgabe `BEAT_MS`), `RevealCover` reicht ihn durch; `deduster` hält `3 × intervalMs`. Wer 3-2-1
   gehalten hat, hat den Puls dreimal gespürt — dasselbe, was im Original der leere erste
   `setInterval`-Durchlauf tat. Bei 2000 ms sind das 6 s Halten, bei 900 ms 2,7 s.
 - **Die Hülle fällt mit dem vollen Ring, nicht mit dem Payload.** Dann steht einen Takt lang das
@@ -486,14 +486,14 @@ unter der Hülle               halten, im Takt der Runde       Ring voll = 0
   `performance.now()`. Der POST läuft in diesem Takt, der Puls läuft ohne Bruch weiter. Kommt die
   Antwort später als ein Takt, wird nur dieser Takt länger. Bis Kachel 0 fällt, nimmt das Brett
   keine Tipps an.
-- **Damit weicht Entstauber bewusst vom Hüllen-Vertrag ab**, nach dem die Hülle im selben Render
-  fällt, in dem der Payload ankommt. Der Vertrag schützt die gewertete Uhr — Entstauber hat keine —,
+- **Damit weicht `deduster` bewusst vom Hüllen-Vertrag ab**, nach dem die Hülle im selben Render
+  fällt, in dem der Payload ankommt. Der Vertrag schützt die gewertete Uhr — `deduster` hat keine —,
   und unter dem Glas liegt nur Staub, der danach ohnehin zu sehen ist. Scheitert der Reveal, liegt
   die Hülle wieder, auf `ready` und für ein neues Halten.
 - **Das Briefing sagt es an:** eine eigene Zeile „Beim Halten wird im Takt des Spiels eingezählt.“
   Die Hülle trägt keinen Spieltext.
 - **Der Warnsatz ist ein anderer.** „Deine Zeit läuft ab dem Aufdecken“ stimmt hier nicht.
-  `RevealCover` bekommt `timed` (Vorgabe `true`), Entstauber setzt `false` und die Hülle sagt: „Der
+  `RevealCover` bekommt `timed` (Vorgabe `true`), `deduster` setzt `false` und die Hülle sagt: „Der
   Lauf startet mit dem Aufdecken — und du hast nur **einen** Versuch.“ Beide Sätze bleiben Konstanten
   der Hülle. Die Vorgabe ist die sichere Richtung: ein ungezeitetes Spiel, das vor Zeit warnt,
   schadet nicht, umgekehrt schon. Das Spiel setzt den Prop selbst — die Hülle gehört ihm, und es
@@ -637,7 +637,7 @@ Browser-Uhr. Bei festem Takt gibt es keine serverseitige Ersatzmessung: `reveale
 Leerlauf plus 48 Takte und für alle Durchhalter praktisch dieselbe Zahl.
 
 Als **Abgleich** taugt die Spanne aber, in eine Richtung. `judge` bekommt sie über einen
-`GuessContext` (`sinceRevealMs`, `playId`); nur Entstauber liest ihn, jedes andere Spiel wird wie
+`GuessContext` (`sinceRevealMs`, `playId`); nur `deduster` liest ihn, jedes andere Spiel wird wie
 bisher ohne ihn beurteilt.
 
 - **Untergrenze, hart.** Ein Lauf kann nicht kürzer gedauert haben, als er selbst behauptet: seine
@@ -672,7 +672,7 @@ hier ausgesprochen statt versprochen.
   Bildwahl bevorzugt den Community-Bestand und fällt auf den globalen zurück; `previousParams`
   schließt aus und verhungert nicht; `isAvailable` bei leeren Beständen.
 - Feld-Set von `scene()` in beide Richtungen: genau `cols`, `rows`, `intervalMs`.
-- Stromtests wie bei Musterung: verschiedene Solution-Seeds ändern nichts an den Params — hier
+- Stromtests wie bei `find-pattern`: verschiedene Solution-Seeds ändern nichts an den Params — hier
   trivial erfüllbar, weil `random.solution` unberührt bleibt, und genau deshalb festgenagelt;
   verschiedene Presentation-Seeds ändern nichts an Bild und Takt, verschiedene Scene-Seeds nichts an
   der Reihenfolge.
@@ -718,6 +718,6 @@ hier ausgesprochen statt versprochen.
 - `game-rounds.md`: `requiresReveal` und `scoresOnDuration` sind zwei Fragen; die Dauer wird
   veröffentlicht, wenn sie die Wertung ist. Der dritte Strom existiert jetzt („which nothing builds
   today“ fällt), und `SCENE_ASSET_KEY` ist das einzige Asset vor dem Aufdecken.
-- Die Hüllen-Spec: ihr Nachtrag zu Entstauber ist mit dieser Fassung erledigt.
+- Die Hüllen-Spec: ihr Nachtrag zu `deduster` ist mit dieser Fassung erledigt.
 - `modules-and-migrations.md`: `deduster` in die Modulliste.
 - Die Bild-Pool-Spec: die Platzhalter-Zusage gilt nur noch bis zur Ankündigung.

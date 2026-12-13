@@ -1,6 +1,6 @@
 /**
  * The scoreboard's arithmetic: which rows exist, in which order, and what each cell says. Pure and
- * outside the component for the same reason Guess Hue's is — happy-dom computes no layout, so this
+ * outside the component for the same reason `guess-hue`'s is — happy-dom computes no layout, so this
  * is the half a test can actually assert on.
  */
 import type { AwardRule } from '@/api/types'
@@ -31,7 +31,7 @@ const GAVE_UP = '— aufgegeben —'
 /**
  * One decimal, always — „0,1“ over „15,0“ rather than over „15“. The column is right-aligned and
  * tabular, so a fixed number of decimals is what puts every comma on the same axis; the same reason
- * Guess Hue prints its degrees this way.
+ * `guess-hue` prints its degrees this way.
  */
 const oneDecimal = new Intl.NumberFormat('de-DE', {
   minimumFractionDigits: 1,

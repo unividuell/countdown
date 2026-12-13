@@ -1,21 +1,21 @@
-# Kreativverhältnis — Implementation Plan
+# `paint-ratio` — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Das Spiel „Kreativverhältnis“ (`paint-ratio`) als achtes Rundenspiel: ein Gemälde mit demselben Anteil bemalter Fläche wie das Werk des „Kollektiv Kommune“ malen, gezählt nur auf dem Server.
+**Goal:** Das Spiel `paint-ratio` als achtes Rundenspiel: ein Gemälde mit demselben Anteil bemalter Fläche wie das Werk des „Kollektiv Kommune“ malen, gezählt nur auf dem Server.
 
 **Architecture:** Ein neues Modulith-Modul `paintratio` (reine Logik, kein Schema) trägt die Zählregel (eigener Rasterer aus Kapseln und Gerade-ungerade-Flächen, alles ganzzahlig), den rauen Strich nach roughjs und die zehn Formen des Kollektivs. Der Adapter `PaintRatioGameType` in `game.internal` trägt Params, Ausgänge, Validierung und das Bild als Asset. Im Frontend ein neues Spielverzeichnis `games/paintratio/`: reine Module (Typen, Striche, Verlauf, Zeichnen, Entwurf, Ebenen, Rangliste) unter zwei Canvas-Komponenten, die nur anzeigen.
 
 **Tech Stack:** Kotlin 2.4 / Spring Boot 4.1 / Spring Modulith 2.1 · JUnit 5 + kotest-Matcher · Jackson 3 · `javax.imageio` für PNG · Vue 3 + TypeScript strict + Vitest + @vue/test-utils (happy-dom) · Tailwind v4.
 
-**Spec:** [`docs/superpowers/specs/2026-10-22-kreativverhaeltnis-design.md`](../specs/2026-10-22-kreativverhaeltnis-design.md) — vor jedem Task lesen; der Plan argumentiert aus ihr.
+**Spec:** [`docs/superpowers/specs/2026-10-22-paint-ratio-design.md`](../specs/2026-10-22-paint-ratio-design.md) — vor jedem Task lesen; der Plan argumentiert aus ihr.
 
 **Entscheidungen dieses Plans** (die Spec überlässt sie dem Bauenden oder schweigt):
 
 1. **Alles ganzzahlig.** Auch der raue Strich und die Formen geben nur `Int`-Geometrie aus (gerundet beim Zerlegen der Kurven). Damit gibt es **einen** exakten Rasterer für Werk und Tipp, ohne Gleitkomma-Sonderweg.
 2. **Kapsel- und Flächentest in `Long`** mit verdoppelten Koordinaten; Gleichstand beim Flächentest (Schnittpunkt genau auf der Feldmitte) zählt als außen.
 3. **`Raster` speichert ARGB pro Feld** (`IntArray`, `0` = leer). Ein Raster dient Zählung und PNG; für den Tipp ist die Farbe gleichgültig, kostet aber nichts.
-4. **Geteilter Entwurfsspeicher:** `deviceStorage`, `fingerprint`, `clearDraft`, `sweepDrafts` ziehen aus `copyblocks/draft.ts` nach `games/drafts.ts`; Blockierung behält seine Exporte als dünne Weiterleitung, seine Tests bleiben unverändert.
+4. **Geteilter Entwurfsspeicher:** `deviceStorage`, `fingerprint`, `clearDraft`, `sweepDrafts` ziehen aus `copyblocks/draft.ts` nach `games/drafts.ts`; `copy-blocks` behält seine Exporte als dünne Weiterleitung, seine Tests bleiben unverändert.
 5. **Entwurfsschlüssel** aus `mineUserId` (Prop des Spielvertrags) und dem Fingerabdruck von `assets.url('target')`. Kein `useAuth`.
 6. **Zwei Canvas-Komponenten:** `LayerCanvas.vue` zeigt Ebenen (Werk-Bild oder Striche) und wird von Brett, Auflösung und Historie benutzt; `PaintCanvas.vue` legt die Pointer-Aufnahme darüber. Während eines Strichs zeichnet sie nur das neue Stück, sonst alles neu.
 7. **Das Halten bricht über `disabled` ab:** solange ein Finger auf der Leinwand liegt, ist der `HoldButton` deaktiviert; dessen bestehender `watch(disabled)` bricht ab. Neu am `HoldButton` ist nur die Emission `progress`.
@@ -467,7 +467,7 @@ Expected: FAIL.
 Run: `cd core && ./mvnw test`
 Expected: PASS, alles grün (auch `ModularityTests`, `LabPointsParityTest`).
 
-- [ ] **Step 5: Commit** (z. B. „Announce Kreativverhältnis as a game“)
+- [ ] **Step 5: Commit** (z. B. „Announce paint-ratio as a game“)
 
 ---
 
@@ -591,7 +591,7 @@ Expected: FAIL.
 Run: `cd webapp-vue && pnpm test src/games/paintratio && pnpm typecheck`
 Expected: PASS.
 
-- [ ] **Step 5: Commit** (z. B. „Record and draw Kreativverhältnis strokes“)
+- [ ] **Step 5: Commit** (z. B. „Record and draw paint-ratio strokes“)
 
 ---
 
@@ -657,9 +657,9 @@ Expected: FAIL.
 - [ ] **Step 4: Laufen lassen, sie bestehen**
 
 Run: `cd webapp-vue && pnpm test src/games && pnpm typecheck`
-Expected: PASS, Blockierung eingeschlossen.
+Expected: PASS, `copy-blocks` eingeschlossen.
 
-- [ ] **Step 5: Commit** (z. B. „Share draft storage between Blockierung and Kreativverhältnis“)
+- [ ] **Step 5: Commit** (z. B. „Share draft storage between copy-blocks and paint-ratio“)
 
 ---
 
@@ -764,7 +764,7 @@ Expected: FAIL.
 Run: `cd webapp-vue && pnpm test && pnpm lint && pnpm typecheck`
 Expected: PASS.
 
-- [ ] **Step 5: Commit** (z. B. „Paint on the Kreativverhältnis board and sign by holding“)
+- [ ] **Step 5: Commit** (z. B. „Paint on the paint-ratio board and sign by holding“)
 
 ---
 
@@ -844,7 +844,7 @@ Expected: FAIL.
 Run: `cd webapp-vue && pnpm test && pnpm lint && pnpm typecheck`
 Expected: PASS.
 
-- [ ] **Step 5: Commit** (z. B. „Reveal the Kreativverhältnis gallery and ranking“)
+- [ ] **Step 5: Commit** (z. B. „Reveal the paint-ratio gallery and ranking“)
 
 ---
 
@@ -883,7 +883,7 @@ Expected: FAIL.
 Run: `cd webapp-vue && pnpm test && pnpm lint && pnpm typecheck`
 Expected: PASS.
 
-- [ ] **Step 5: Commit** (z. B. „Register Kreativverhältnis in rounds and the lab“)
+- [ ] **Step 5: Commit** (z. B. „Register paint-ratio in rounds and the lab“)
 
 ---
 
@@ -892,7 +892,7 @@ Expected: PASS.
 **Files:**
 - Modify: `.claude/guidelines/frontend.md` — Regel „Gemessen wird nie aus einem Canvas“: der Canvas zeigt nur; was zählt oder gespeichert wird, sind Modelldaten (hier Striche). Grund in zwei Sätzen: Kantenglättung je Pixeldichte, verrauschtes `getImageData` durch Anti-Fingerprinting; das Original „Ratio“ hat so falsch gezählt.
 - Modify: `.claude/guidelines/frontend-ui.md` — ein Brett, dessen Halteknopf verdeckt sein kann (Handballen beim Malen), zeigt den Fortschritt selbst groß und bricht das Halten ab, sobald die Spielfläche berührt wird (`HoldButton` `progress` + `disabled`).
-- Modify: `docs/superpowers/specs/2026-10-22-kreativverhaeltnis-design.md` — Status `umgesetzt (Datum)`.
+- Modify: `docs/superpowers/specs/2026-10-22-paint-ratio-design.md` — Status `umgesetzt (Datum)`.
 
 - [ ] **Step 1: Doku schreiben** (je wenige Sätze, englisch in den Guidelines).
 
@@ -901,7 +901,7 @@ Expected: PASS.
 Run: `cd core && ./mvnw clean test` und `cd webapp-vue && pnpm test && pnpm lint && pnpm typecheck && pnpm build`
 Expected: alles grün.
 
-- [ ] **Step 3: Commit** (z. B. „Note the canvas and hold rules from Kreativverhältnis“)
+- [ ] **Step 3: Commit** (z. B. „Note the canvas and hold rules from paint-ratio“)
 
 - [ ] **Step 4: Handprobe im Labor — für Clemens, auf dem Handy**
 

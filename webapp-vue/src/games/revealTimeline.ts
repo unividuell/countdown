@@ -45,7 +45,7 @@ export interface RevealTimelineOptions {
   animate: boolean
   /** Whether my tip won, read at the verdict; `null` sounds none. */
   won: () => boolean | null
-  /** The board already judged and sounded (Entstauber): the verdict falls with the head, silent. */
+  /** The board already judged and sounded (`deduster`): the verdict falls with the head, silent. */
   judged?: 'before'
 }
 

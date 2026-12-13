@@ -1,11 +1,11 @@
 /**
- * Guess Hue's wire shapes. Live beside the component rather than in either caller's own types
+ * `guess-hue`'s wire shapes. Live beside the component rather than in either caller's own types
  * (`gamelab/types.ts` or the round's), because both a lab round and a real round carry the same
  * payload and solution for this game — putting them in either caller would point the other one
  * at it.
  */
 
-/** Guess Hue's payload. The target hue is absent by design — see the backend's field-set test. */
+/** `guess-hue`'s payload. The target hue is absent by design — see the backend's field-set test. */
 export interface GuessHuePayload {
   description: string
   initHue: number
@@ -20,7 +20,7 @@ export interface GuessHuePayload {
   toleranceDeg: number | null
 }
 
-/** Guess Hue's solution. It reaches the client only once `me` is set — see the backend's gate. */
+/** `guess-hue`'s solution. It reaches the client only once `me` is set — see the backend's gate. */
 export interface GuessHueSolution {
   targetHue: number
   /**
@@ -32,7 +32,7 @@ export interface GuessHueSolution {
 }
 
 /**
- * The one place a Guess Hue payload is narrowed — `unknown` by contract, like every game's. A
+ * The one place a `guess-hue` payload is narrowed — `unknown` by contract, like every game's. A
  * non-finite number counts as junk: it would end up as `NaN` in a transformation matrix.
  */
 export function asGuessHuePayload(value: unknown): GuessHuePayload | null {
@@ -51,7 +51,7 @@ function finite(value: unknown): value is number {
 }
 
 /**
- * The one place a Guess Hue guess is narrowed. Narrowed rather than cast: the shape is `unknown` by
+ * The one place a `guess-hue` guess is narrowed. Narrowed rather than cast: the shape is `unknown` by
  * contract, and a stale round from another game may be junk. `typeof` alone would let `NaN` through.
  */
 export function hueOf(guess: unknown): number | null {

@@ -1,4 +1,4 @@
-# Guess Hue — das Scoreboard: Implementation Plan
+# `guess-hue` — das Scoreboard: Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -212,7 +212,7 @@ Create `webapp-vue/src/games/guesshue/color.ts` und den Rumpf **wortgleich** aus
 
 ```ts
 /**
- * Guess Hue's colour arithmetic. Its own module rather than a private helper in `reveal.ts`,
+ * `guess-hue`'s colour arithmetic. Its own module rather than a private helper in `reveal.ts`,
  * because the wheel and the scoreboard both need it: the sector inks itself against the solution
  * colour, and every row of the table inks itself against a different guess colour.
  */
@@ -381,7 +381,7 @@ In `webapp-vue/src/games/guesshue/types.ts` unten anfügen:
 
 ```ts
 /**
- * The one place a Guess Hue guess is narrowed. Narrowed rather than cast: the shape is `unknown` by
+ * The one place a `guess-hue` guess is narrowed. Narrowed rather than cast: the shape is `unknown` by
  * contract, and a stale round from another game may be junk. `typeof` alone would let `NaN` through.
  */
 export function hueOf(guess: unknown): number | null {
@@ -405,7 +405,7 @@ In `webapp-vue/src/games/guesshue/GuessHueGame.vue`, im `defineProps`-Block hint
 
 ```ts
   /**
-   * The rule this round was frozen with. Guess Hue reads exactly one thing off it — whether a
+   * The rule this round was frozen with. `guess-hue` reads exactly one thing off it — whether a
    * score can still be overtaken — and the scoreboard says so. `null` where there is no round.
    */
   awardRule: AwardRule | null

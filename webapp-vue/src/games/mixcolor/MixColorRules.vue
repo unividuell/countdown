@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** How Anrührung is played. Text only — the folding lives in `ui/InfoBox`. */
+/** How `mix-color` is played. Text only — the folding lives in `ui/InfoBox`. */
 </script>
 
 <template>

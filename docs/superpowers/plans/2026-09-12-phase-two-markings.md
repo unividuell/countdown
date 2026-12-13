@@ -360,8 +360,8 @@ Neue Datei `src/ui/AwardBox.vue`:
  * qualifizierte Tipp den Punkt, in Phase zwei nur der beste. Den einen Satz darunter kann nur das
  * Spiel sagen — und er ist pro Phase ein anderer, weil in Phase eins „was zählt als richtig“ die
  * Frage ist und in Phase zwei „wer gewinnt unter den richtigen“. Deshalb zwei Slots und nicht
- * einer: eine gemeinsame Formulierung wäre für die Hälfte der Spiele falsch — Farbausmalung und
- * Weltanschauung kennen in Phase zwei gar keine Hürde, Musterung und Song-Snippet schon.
+ * einer: eine gemeinsame Formulierung wäre für die Hälfte der Spiele falsch — `guess-hue` und
+ * `spot-object` kennen in Phase zwei gar keine Hürde, `find-pattern` und `song-snippet` schon.
  */
 import { computed } from 'vue'
 import InfoBox from '@/ui/InfoBox.vue'
@@ -537,7 +537,7 @@ MSG
 
 ---
 
-### Task 5: Farbausmalung — beide Boxen, `hue-hint` aufgelöst
+### Task 5: `guess-hue` — beide Boxen, `hue-hint` aufgelöst
 
 **Files:**
 - Create: `src/games/guesshue/HueRules.vue` *(vorher `ls src/games/guesshue` und bestätigen, dass es sie nicht gibt)*
@@ -644,7 +644,7 @@ Expected: PASS — die zwei neuen Fälle und alle bestehenden des Verzeichnisses
 ```bash
 git add src/games/guesshue
 git commit -F - <<'MSG'
-Split Guess Hue's hint into rules and scoring
+Split `guess-hue`'s hint into rules and scoring
 
 One grey paragraph carried two different things: how the wheel works,
 and what a round pays. The first is instructions, the second is the
@@ -657,7 +657,7 @@ MSG
 
 ---
 
-### Task 6: Song-Snippet — beide Boxen
+### Task 6: `song-snippet` — beide Boxen
 
 **Files:**
 - Create: `src/games/songsnippet/SongSnippetRules.vue` *(vorher `ls src/games/songsnippet` prüfen)*
@@ -679,7 +679,7 @@ MSG
     expect(w.text()).toContain('Erkenne den Song')
   })
 
-  // Song-Snippet ist gestuft, nicht zeitgewertet: `stages > 1` schlägt im PlayService die Zeit,
+  // `song-snippet` ist gestuft, nicht zeitgewertet: `stages > 1` schlägt im PlayService die Zeit,
   // und das Scoreboard sortiert nach der Stufe. Die Box darf hier nicht von Zeit reden.
   it('never promises a time rule, because this game is scored by stage', () => {
     expect(mountBoard({ awardRule: 'CLOSEST_ONLY', awardPoints: 5 }).text()).not.toContain('Zeit')
@@ -746,7 +746,7 @@ Expected: PASS.
 ```bash
 git add src/games/songsnippet
 git commit -F - <<'MSG'
-Give Song Snippet its rules and its stake
+Give `song-snippet` its rules and its stake
 
 The game explained itself nowhere, and its phase-two rule is the one
 that surprises: it is not the clock but the stage — the shortest snippet
@@ -758,7 +758,7 @@ MSG
 
 ---
 
-### Task 7: Musterung und Weltanschauung — die Gewinner-Box dazu
+### Task 7: `find-pattern` und `spot-object` — die Gewinner-Box dazu
 
 **Files:**
 - Modify: `src/games/findpattern/FindPatternBoard.vue` (unter die bestehende `InfoBox`)
@@ -777,7 +777,7 @@ In `FindPatternBoard.spec.ts`:
 
 ```ts
   // In Phase zwei ist Qualifikation Vorbedingung (`Scoring.kt`: `qualifies && deviation == best`),
-  // und Musterung hat eine: das falsche Muster gewinnt auch schnell nicht.
+  // und `find-pattern` hat eine: das falsche Muster gewinnt auch schnell nicht.
   it('names both halves of the phase two rule', () => {
     const w = mountBoard(false, undefined, { awardRule: 'CLOSEST_ONLY', awardPoints: 9 })
 
@@ -901,8 +901,8 @@ git commit -F - <<'MSG'
 Give the two timed games their stake as well
 
 Both are scored by the clock in phase two, and neither said so. They
-differ in what stands in front of the clock: Musterung wants the right
-pattern first, Weltanschauung wants a tip the others leave standing.
+differ in what stands in front of the clock: find-pattern wants the right
+pattern first, spot-object wants a tip the others leave standing.
 
 Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
 MSG

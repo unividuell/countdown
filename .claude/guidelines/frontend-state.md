@@ -28,7 +28,7 @@ Siblings: [frontend.md](frontend.md) (stack, HTTP, tooling),
   assumed: fetch that state and render it with one explanatory line.
 - **A board emits nothing while `disabled` is up.** A step's answer lands before the host's
   `finally` drops `busy`; a guess emitted then is lost, and the release reads as a failed hand-in.
-  Hold an automatic emit until `disabled` falls (Drückeberger's auto hand-in after a blow-out).
+  Hold an automatic emit until `disabled` falls (`push-luck`'s auto hand-in after a blow-out).
 - **A list that loads more derives its next pointer from its last item** (`useRoundHistory`), so
   `null` is both "nothing more" and what hides the button. The load goes through `useAction`, which
   drops a second call in flight and clears `busy` in a `finally`.
@@ -103,9 +103,9 @@ per instance and reacts via `watch(nowMs, tick)`.
 
   **What judges my tip lands on `verdict`** — the solution, a sector, error marks, a title, the
   head's facts — with my row, its sound and the roster. Everyone else's row, marker and pins land on
-  `others`, in silence. A game whose solution is told over time (Augenmaß's count, Verrohrung's water,
-  Musterung's possibilities) `hold()`s the verdict and releases it at the story's end; a story may
-  show the judgement step by step. A board that already judged (Entstauber) passes
+  `others`, in silence. A game whose solution is told over time (`match-scale`'s count, `turn-pipes`'s water,
+  `find-pattern`'s possibilities) `hold()`s the verdict and releases it at the story's end; a story may
+  show the judgement step by step. A board that already judged (`deduster`) passes
   `judged: 'before'`. The quiet rules — reload, reduced motion, background tab — live only there.
 - **Every reveal proves it, one way:** its spec runs `expectJudgesWithVerdict`
   (`games/__tests__/judgesWithVerdict.ts`) on its own fixture, and `judgingCoverage.spec.ts` fails
@@ -116,9 +116,9 @@ per instance and reacts via `watch(nowMs, tick)`.
   Import, don't copy; a third copy is the signal to hoist, and a hoist is safe when no game's test
   expectations move. Each helper is opt-in and decides nothing about how a game plays or looks.
 - **The switch from board to reveal crossfades only where both cards show the same surface in the
-  same place** (a picture, Anspielung's bar and transport): one grid cell, no `mode`. Otherwise it
+  same place** (a picture, `song-snippet`'s bar and transport): one grid cell, no `mode`. Otherwise it
   is hard — unless the cards differ much in height, where a cut jumps the page: then crossfade and
-  ease the cell's height along (Drückeberger, `pushluck/heightTween.ts`). The cover never fades ([frontend-ui.md](frontend-ui.md)). A card with a sideways strip
+  ease the cell's height along (`push-luck`, `pushluck/heightTween.ts`). The cover never fades ([frontend-ui.md](frontend-ui.md)). A card with a sideways strip
   needs `grid-cols-1`: a bare `grid` widens its column to the whole strip.
 - **`games/RevealScoreboard.vue` owns the table's frame** — heading and live chip inside the
   `thead`, „Name“ first, „Pkt“ last, the clock before it when a row has a duration, band, gutters,
@@ -135,8 +135,8 @@ on Firefox for Android; Chrome for Android does not show it). **Anything under a
 through Web Audio instead** — one module-level `AudioContext` for the whole app, never closed, so
 the output stream stays open *across* clips and a short clip is scheduled into a pipeline that is
 already running. The context lives in `src/ui/audio.ts` (`audioGraph()`, `START_LOOKAHEAD_SECONDS`);
-`usePlayback` (`src/ui/usePlayback.ts`) and Blockierung's `sounds.ts` are the worked examples;
-Peilung's `echolocate/engine.ts` is the one for a looping bed plus many scheduled shots.
+`usePlayback` (`src/ui/usePlayback.ts`) and `copy-blocks`'s `sounds.ts` are the worked examples;
+`echo-locate`'s `echolocate/engine.ts` is the one for a looping bed plus many scheduled shots.
 
 - **Schedule with a small lookahead**, `node.start(ctx.currentTime + 0.05)`, never at „now": the
   graph may be mid-render and drop the first samples of a clip that starts in the present.
@@ -156,7 +156,7 @@ Peilung's `echolocate/engine.ts` is the one for a looping bed plus many schedule
 - **Unlock the graph synchronously inside a `click` (or `pointerup`) handler.** A touch
   `pointerdown` is no user activation on iOS: `resume()` is refused and the round stays silent, with
   no error. A play surface that only listens to touches gets a cover button
-  for it (Peilung's, `SonarField.vue`/`EchoLocateBoard.vue`). The graph can stop again later (iOS:
+  for it (`echo-locate`'s, `SonarField.vue`/`EchoLocateBoard.vue`). The graph can stop again later (iOS:
   a call, an app switch, the lock screen): on `statechange` away from `running`, or a hidden page,
   bring the cover back and send no move that must be heard. What a hidden page stops restarts on
   every way back, not only the cover's click. Never `suspend()` the shared graph.
@@ -174,7 +174,7 @@ Peilung's `echolocate/engine.ts` is the one for a looping bed plus many schedule
 - **Synthesised samples: every write index must be an integer.** A `Float32Array` ignores
   `a[1.5] = x` without an error — the sound just has holes. Round positions computed from
   seconds × rate (`Math.round`/`Math.floor`) before indexing; nothing lints this.
-- **Noise made in the browser is levelled to the clip's loudness.** Peilung's bed and bursts
+- **Noise made in the browser is levelled to the clip's loudness.** `echo-locate`'s bed and bursts
   (`echolocate/noise.ts`) are synthesised, its clips and recordings decoded; every part is scaled to
   one RMS before the mix gain. Only then does a dB value mean the signal-to-noise ratio the ear gets,
   and no source is simply louder because of how it was made.
@@ -183,12 +183,12 @@ Peilung's `echolocate/engine.ts` is the one for a looping bed plus many schedule
   to the default. It governs everything the app plays, a game whose sound is the game included.
 - **Where the volume is set:** `SoundToggle` left of the avatar (`NavDrawer`), the same on every
   page and still there with the menu open; `VolumeSlider` beside it in the open menu. Beside the
-  transport of a game whose sound is the game (Anspielung's stop, Peilung's „Abgeben“) stands
+  transport of a game whose sound is the game (`song-snippet`'s stop, `echo-locate`'s „Abgeben“) stands
   `VolumeControl`: the slider upright, its knob the speaker — that is what explains the slider.
   The native range stays the control, invisible, with its thumb sized like the drawn knob so both
   coincide. The speaker follows the value: × at 0, one wave below the default, two from it on. Those
   games and the audio pool show `SoundOffNotice` (warning colour) at 0: the header's switch is easy
-  to miss. Every volume slider ratchets per step at the level just set; Peilung's is `silent` and
+  to miss. Every volume slider ratchets per step at the level just set; `echo-locate`'s is `silent` and
   plays its bed at the sayings' level from press to release instead (`useVolumePreview`): judge by
   what counts.
 - **Every sound reaches the speakers through `masterOutput(graph)`** (`ui/masterOutput.ts`, gain =
@@ -206,15 +206,15 @@ Peilung's `echolocate/engine.ts` is the one for a looping bed plus many schedule
 - **A hold that sparks also knocks, in every game.** `HoldButton` knocks (charge or count-in)
   wherever it throws sparks, and is then on stage itself (`useSoundStage`). `sparks: false`
   silences both — giving up celebrates nothing. No exception for a game whose sound is the game:
-  Peilung's hand-in and its cover's count-in knock too.
-- **A game's volume slider is on stage too** (`VolumeControl`): its ratchet knocks, so Anspielung's
+  `echo-locate`'s hand-in and its cover's count-in knock too.
+- **A game's volume slider is on stage too** (`VolumeControl`): its ratchet knocks, so `song-snippet`'s
   board and reveal wake the graph on any tap, like every game that knocks. Not the menu's slider:
   it is on every page, and off stage nothing may claim the device's audio.
 - **The synthesised voice is shared:** the wooden knock lives in `ui/woodKnock.ts`, the broom's
-  „wruusch“ for tidying up in `ui/whooshSound.ts` (Peilung's „Markierungen löschen“); a game
+  „wruusch“ for tidying up in `ui/whooshSound.ts` (`echo-locate`'s „Markierungen löschen“); a game
   schedules them, it does not build its own oscillators. Sound is a side note, not a
   signal: a game does not raise its level above the voice's own.
-- **Recorded clips go through `ui/recordedSounds.ts`** (Verrohrung, Blockierung): `preload()` on
+- **Recorded clips go through `ui/recordedSounds.ts`** (`turn-pipes`, `copy-blocks`): `preload()` on
   mount, `buffer(url)` in the play function, the graph from `soundGraph()` like every synthesised
   voice. A game keeps no decode cache and wakes nothing of its own.
 - **One rule for a sleeping graph: a one-shot stays silent.** A sound scheduled on a suspended
@@ -232,14 +232,14 @@ Peilung's `echolocate/engine.ts` is the one for a looping bed plus many schedule
   `decodingGraph()` instead — an `OfflineAudioContext` has no output — muted or not, so the first
   sound after unmuting is ready (`ui/recordedSounds.ts`).
 - **Feedback on an input keeps one pitch.** A pitch that follows the value reads as a hint: „the
-  target is where it gets higher“ (Farbausmalung's wheel, a scale tried and dropped). Throttle it
+  target is where it gets higher“ (`guess-hue`'s wheel, a scale tried and dropped). Throttle it
   too — knocks under ~30 ms apart overlap and clip. That ratchet is shared (`ui/ratchetSound.ts`):
-  Farbausmalung's knob per degree, Entstauber's scrubbed curve per level, Platzierung's stamp per
+  `guess-hue`'s knob per degree, `deduster`'s scrubbed curve per level, `place-patch`'s stamp per
   cell it moves on to and per tap — a tap ticks even where nothing moved, it answers the finger;
-  Anmaßung's colour picker as it opens; every volume slider per step.
-  A pitch may also name a tool: Anmaßung's brushes sink as they thicken, undo knocks below redo
+  `paint-ratio`'s colour picker as it opens; every volume slider per step.
+  A pitch may also name a tool: `paint-ratio`'s brushes sink as they thicken, undo knocks below redo
   (`paintratio/toolSound.ts`). A pitch may follow
-  the player's own progress, which says nothing about the target: Musterung climbs a scale per
+  the player's own progress, which says nothing about the target: `find-pattern` climbs a scale per
   marked block, a cover's count-in the same scale per beat (`ui/scale.ts`).
 - **A reveal that plays sound decodes it itself** (`onMounted`): the board may not have mounted
   first (reload, history, onlooker).
@@ -254,14 +254,14 @@ Peilung's `echolocate/engine.ts` is the one for a looping bed plus many schedule
   row's slot gives my rank away a moment early; the verdict has said the part that matters. Only on
   a reveal that just happened here (`animate`) — a reload is silent — and at once where nothing
   moves. Exception: a run that ends itself plays the verdict the moment it ends, in the board, and
-  its reveal stays silent (`judged: 'before'`) — Entstauber's last tile wins, a wrong tile or a
+  its reveal stays silent (`judged: 'before'`) — `deduster`'s last tile wins, a wrong tile or a
   missed beat fails (`deduster/DedusterBoard.vue`). A story whose own animation ends in a sound
-  releases its hold after that sound has fallen silent, for my first run only — Verrohrung's water,
+  releases its hold after that sound has fallen silent, for my first run only — `turn-pipes`'s water,
   its end sound to the last, then the verdict. The sound says how long it still rings
-  (`Playing.endsInS`); no guessed delay. A name tapped first releases silently. Augenmaß releases
+  (`Playing.endsInS`); no guessed delay. A name tapped first releases silently. `match-scale` releases
   at its count's last tone (`countEndsInMs`), computed from the same tone plan.
 - **The verdict is a reveal's last sound.** The cascade after it lands silently: a knock per
-  other player's marker (Farbausmalung, tried) came after the verdict and only got in the way.
+  other player's marker (`guess-hue`, tried) came after the verdict and only got in the way.
   Exception: the roster's triangle rings `VERDICT_MS` after the verdict, only for the viewer's own
   grown streak, into the gap where the other rows land silently.
 - **A sound needs its picture where the viewer looks.** The roster is usually scrolled away when

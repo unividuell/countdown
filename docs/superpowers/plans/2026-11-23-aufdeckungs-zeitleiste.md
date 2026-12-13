@@ -21,8 +21,8 @@
 ## Review Focus
 
 - A hold taken after `verdict` was reached (lab: same instance re-crossing the reveal) must not freeze or re-fire beats → Task 1 test.
-- Unmount mid-story (Verrohrung water, Augenmaß count) cancels timers and a sounding verdict; no announce after unmount → Task 1 + Task 2 tests.
-- Verrohrung name tap before the verdict: silent release, rows and roster come → Task 2 test.
+- Unmount mid-story (`turn-pipes` water, `match-scale` count) cancels timers and a sounding verdict; no announce after unmount → Task 1 + Task 2 tests.
+- `turn-pipes` name tap before the verdict: silent release, rows and roster come → Task 2 test.
 - History cards (`animate` false) mounting during a roster hold never announce → Task 1 test.
 - A registered game without a cross-game fixture fails the suite → Task 4 test.
 
@@ -58,9 +58,9 @@
 
 **Consumes:** Task 1.
 
-- [ ] Each reveal calls `provideRevealTimeline({ animate: props.animate, won: () => props.won })` (Entstauber: `judged: 'before'`; Weltanschauung: `won: () => null`).
-- [ ] Verrohrung: `hold()` at setup; `release()` after end sound + `VERDICT_GAP_MS`; a name tap before that → `releaseSilently()`. Its `playVerdict` and `held` go; until Task 3 its scoreboard reads `!reached('verdict')` for `resultsHeld`.
-- [ ] Augenmaß: `hold()`; release at `growMs + FINALE_GAP` after `story`, computed from the tone plan; its own verdict scheduling goes. Specs: verdict exactly once, after the last count tone.
+- [ ] Each reveal calls `provideRevealTimeline({ animate: props.animate, won: () => props.won })` (`deduster`: `judged: 'before'`; `spot-object`: `won: () => null`).
+- [ ] `turn-pipes`: `hold()` at setup; `release()` after end sound + `VERDICT_GAP_MS`; a name tap before that → `releaseSilently()`. Its `playVerdict` and `held` go; until Task 3 its scoreboard reads `!reached('verdict')` for `resultsHeld`.
+- [ ] `match-scale`: `hold()`; release at `growMs + FINALE_GAP` after `story`, computed from the tone plan; its own verdict scheduling goes. Specs: verdict exactly once, after the last count tone.
 - [ ] Specs move from `useRevealVerdict` timing to the timeline's; the verdict-timing tests per game keep their intent (with my row; silent on reload/background; at once under reduced motion; cut on leaving).
 - [ ] Commit: „Let the timeline play every reveal's verdict“.
 
@@ -68,7 +68,7 @@
 
 **Files:** `games/RevealScoreboard.vue` (+ spec), `games/matchscale/MatchScaleScoreboard.vue`, `games/paintratio/PaintRatioScoreboard.vue`, `games/turnpipes/TurnPipesScoreboard.vue`; delete `ui/resultsLanding.ts`'s caller in the table (keep `afterResultsLand`/`announceResults` themselves).
 
-- [ ] Specs: head cells on `head` with `headDelayMs`; fact cells (`fact-*`, „Lösung“, „Toleranz“, Kollektiv foot row, Augenmaß' head notes) on `verdict`; my row (tick 0) on `verdict`; tick ≥ 1 on `others` with `othersDelayMs`; each body row carries `data-test="row-<userId>"`.
+- [ ] Specs: head cells on `head` with `headDelayMs`; fact cells (`fact-*`, „Lösung“, „Toleranz“, Kollektiv foot row, `match-scale`' head notes) on `verdict`; my row (tick 0) on `verdict`; tick ≥ 1 on `others` with `othersDelayMs`; each body row carries `data-test="row-<userId>"`.
 - [ ] Props `animate`, `resultsDelayMs`, `resultsHeld` removed from `RevealScoreboard` and its wrappers; the table no longer announces.
 - [ ] Commit: „Write the reveal table on the timeline's beats“.
 
@@ -76,39 +76,39 @@
 
 **Files:** create `games/__tests__/revealJudging.spec.ts`, `games/__tests__/revealFixtures.ts` (one entry per `gameComponents` key).
 
-**Produces:** `revealFixtures: Record<string, { mount(): VueWrapper; mineUserId: string; judging(w: VueWrapper): boolean }>` — `judging` answers „is anything that judges my tip visible?“ in the game's own terms (DOM: `[data-judging]` with `opacity-100`; Blockierung: scene `marks` non-empty; story games: their post-story content only).
+**Produces:** `revealFixtures: Record<string, { mount(): VueWrapper; mineUserId: string; judging(w: VueWrapper): boolean }>` — `judging` answers „is anything that judges my tip visible?“ in the game's own terms (DOM: `[data-judging]` with `opacity-100`; `copy-blocks`: scene `marks` non-empty; story games: their post-story content only).
 
 - [ ] Test: every key of `gameComponents` has a fixture.
 - [ ] Test per fixture, stepping fake time in 50 ms to 10 s, `animate: true`, foreground, motion allowed:
   - `judging` ⇒ my row (`row-<mine>`) shown;
-  - my row first shown in the same step as `playVerdict` (or never `playVerdict` for Entstauber, Weltanschauung);
+  - my row first shown in the same step as `playVerdict` (or never `playVerdict` for `deduster`, `spot-object`);
   - no foreign row shown before my row + `VERDICT_MS`.
 - [ ] Games still showing judgement early run under `it.fails` with a list named `NOT_YET_ON_THE_VERDICT`; each later task removes its entry.
 - [ ] Commit: „Check every reveal judges with its verdict“.
 
-### Task 5: Farbausmalung
+### Task 5: `guess-hue`
 
 **Files:** `games/guesshue/GuessHueGame.vue`, `GuessHueReveal.vue`, `HueWheelReveal.vue`, `reveal.ts` + specs.
 
 - [ ] Sector + „Lösung“ chip on `verdict` (marked `data-judging`); foreign markers fade and knock on `others` + `othersDelayMs(tick, TIP_COLUMN, n)`; `revealDelayMs` leaves `GuessHueGame`; band grows from `others`.
 - [ ] Remove `guess-hue` from `NOT_YET_ON_THE_VERDICT`; commit.
 
-### Task 6: Platzierung, Peilung, Anmaßung
+### Task 6: `place-patch`, `echo-locate`, `paint-ratio`
 
 **Files:** `placepatch/PlacePatchReveal.vue`, `echolocate/EchoLocateReveal.vue`, `paintratio/PaintRatioReveal.vue` + specs.
 
-- [ ] Solution / map / picture on `verdict` (`data-judging`); Platzierung's foreign outlines and Peilung's foreign pins on `others` (per tick where they have one).
+- [ ] Solution / map / picture on `verdict` (`data-judging`); `place-patch`'s foreign outlines and `echo-locate`'s foreign pins on `others` (per tick where they have one).
 - [ ] Remove the three from the list; commit.
 
-### Task 7: Blockierung, Anspielung
+### Task 7: `copy-blocks`, `song-snippet`
 
 **Files:** `copyblocks/CopyBlocksReveal.vue`, `songsnippet/SongSnippetReveal.vue`, `songsnippet/StageBar.vue` + specs.
 
-- [ ] Blockierung: marks + spin on `verdict` (0.9 s again).
-- [ ] Anspielung: title and cover covered until `verdict` (if the cover costs more than a class toggle, stop and report); `StageBar` morph keeps its relative timing from `story`.
+- [ ] `copy-blocks`: marks + spin on `verdict` (0.9 s again).
+- [ ] `song-snippet`: title and cover covered until `verdict` (if the cover costs more than a class toggle, stop and report); `StageBar` morph keeps its relative timing from `story`.
 - [ ] Remove both from the list; commit.
 
-### Task 8: Musterung as a story
+### Task 8: `find-pattern` as a story
 
 **Files:** `findpattern/FindPatternReveal.vue`, `PatternGrid.vue`, `preview.ts` + specs.
 

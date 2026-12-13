@@ -1,25 +1,25 @@
-# Verrohrung — Implementation Plan
+# `turn-pipes` — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Das Spiel „Verrohrung“ (`turn-pipes`) als zehntes Rundenspiel: Rohrkacheln drehen, bis das Wasser vom Zulauf zum Abfluss durch jedes Rohr läuft.
+**Goal:** Das Spiel `turn-pipes` als zehntes Rundenspiel: Rohrkacheln drehen, bis das Wasser vom Zulauf zum Abfluss durch jedes Rohr läuft.
 
 **Architecture:** Ein neues Modulith-Modul `turnpipes` (reine Logik, kein Schema) trägt Kacheln, Wasserlauf und Generator; der Adapter `TurnPipesGameType` in `game.internal` trägt Params, Ausgänge, Schwierigkeit → Größe und Validierung. Im Frontend ein neues Spielverzeichnis `games/turnpipes/` — reine Module (Typen, Drehungen, Kacheln, Zwischenstand, Rangliste, Auflösungsansicht, Klänge) unter einem Raster aus PNG-Kacheln. Blockierungs Stummschalter wird zu einem gemeinsamen in `ui/`.
 
 **Tech Stack:** Kotlin 2.4 / Spring Boot 4.1 / Spring Modulith 2.1 · JUnit 5 + kotest-Matcher · Jackson 3 · Vue 3 + TypeScript strict + Vitest + @vue/test-utils (happy-dom) · Tailwind v4 · VueUse.
 
-**Spec:** [`docs/superpowers/specs/2026-11-18-verrohrung-design.md`](../specs/2026-11-18-verrohrung-design.md) — vor jedem Task lesen; der Plan argumentiert aus ihr.
+**Spec:** [`docs/superpowers/specs/2026-11-18-turn-pipes-design.md`](../specs/2026-11-18-turn-pipes-design.md) — vor jedem Task lesen; der Plan argumentiert aus ihr.
 
-**Referenz:** Spike-Branch `feature/pipe-puzzle-game-spike`, Stand `bd13ed45`. Dateien daraus mit `git show bd13ed45:<pfad>` — `webapp-vue/src/spike/pipes/{board,art,sounds}.ts`, `webapp-vue/src/spike/pipes/sounds/`, `webapp-vue/src/pages/c/[slug]/spike/rohre.vue`. Vorbild für jede Bauform: Blockierung (`copy-blocks`), Plan `docs/superpowers/plans/2026-10-16-blockierung.md`.
+**Referenz:** Spike-Branch `feature/pipe-puzzle-game-spike`, Stand `bd13ed45`. Dateien daraus mit `git show bd13ed45:<pfad>` — `webapp-vue/src/spike/pipes/{board,art,sounds}.ts`, `webapp-vue/src/spike/pipes/sounds/`, `webapp-vue/src/pages/c/[slug]/spike/rohre.vue`. Vorbild für jede Bauform: `copy-blocks`, Plan `docs/superpowers/plans/2026-10-16-copy-blocks.md`.
 
 **Entscheidungen dieses Plans** (die Spec überlässt sie dem Bauenden oder schweigt):
 
 1. **Generator-Grenzen:** Schritt 2 bekommt höchstens `100 × n²` weitere Züge, dann von vorn; nach 50 Neuanfängen `IllegalStateException` (im Spike nie nötig). Der Start wird höchstens 20-mal neu gewürfelt.
 2. **Start im Generator:** `TurnPipesGenerator.scramble` würfelt den Start, der Adapter ruft nach `generate` auf — beides aus `presentation`, in dieser Reihenfolge.
-3. **Gemeinsamer Stummschalter:** `ui/useGameSound.ts` (`useGameSound(): Ref<boolean>`, Schlüssel `games:sound`, Vorgabe `true`) und `ui/SoundToggle.vue` (ein Knopf, Stil über das Klassen-Attribut des Aufrufers). Blockierung stellt um.
-4. **Abgabeknopf** wie bei Blockierung: runder `HoldButton` in der Spielerfarbe, `size-20`, Aufschrift „Abgeben“; der Stummschalter rechts daneben, in der Auflösung an derselben Stelle über der Rangliste.
+3. **Gemeinsamer Stummschalter:** `ui/useGameSound.ts` (`useGameSound(): Ref<boolean>`, Schlüssel `games:sound`, Vorgabe `true`) und `ui/SoundToggle.vue` (ein Knopf, Stil über das Klassen-Attribut des Aufrufers). `copy-blocks` stellt um.
+4. **Abgabeknopf** wie bei `copy-blocks`: runder `HoldButton` in der Spielerfarbe, `size-20`, Aufschrift „Abgeben“; der Stummschalter rechts daneben, in der Auflösung an derselben Stelle über der Rangliste.
 5. **Unter der Hülle** stehen die leeren Platten im `n × n`-Raster aus der Bühne — so wird `size` aus der Bühne gebraucht, und beim Aufdecken springt nichts.
-6. **Halten sperrt das Raster** wie bei Blockierung (`useHoldLock`, `useFieldTouch`, `HoldLock`).
+6. **Halten sperrt das Raster** wie bei `copy-blocks` (`useHoldLock`, `useFieldTouch`, `HoldLock`).
 7. **Unlesbares in der Auflösung:** ein fremder Eintrag ohne lesbare Stellungen oder Outcome zeigt die Lösung; ohne Lösung bleiben die Stellungen stehen, ohne Wasser.
 8. **Neu laden auf der Auflösung** (`animate = false`) zeigt das Endbild: Wasser schon nass, Ring schon da, kein Ton.
 9. **Ton im Brett:** nur das Drehen. Wasser klingt nur in der Auflösung, jedes Mal, wenn es läuft.
@@ -79,7 +79,7 @@ Was die Spec impliziert, aber kein Task von sich aus testet — jede Zeile ist e
 
 **Frontend, geändert:** `games/copyblocks/CopyBlocksBoard.vue` + `__tests__/CopyBlocksBoard.spec.ts` (Stummschalter), `games/registry.ts`, `gamelab/games.ts`.
 
-**Doku:** `.claude/guidelines/frontend-state.md`, `docs/superpowers/specs/2026-10-16-blockierung-design.md` (Ton-Abschnitt).
+**Doku:** `.claude/guidelines/frontend-state.md`, `docs/superpowers/specs/2026-10-16-copy-blocks-design.md` (Ton-Abschnitt).
 
 Reihenfolge: Modul `turnpipes` (1–2) → Adapter (3) → Stummschalter (4) → Frontend rein (5) → Ton (6) → Brett (7) → Auflösung (8) → Spiel, Registrierung, Labor, Doku (9). Nach jedem Task sind **alle** Tests grün, Lint und Typecheck sauber:
 
@@ -232,7 +232,7 @@ EOF
 - `it is registered under a stable id and a German display name` — `"turn-pipes"`, `"Verrohrung"`.
 - `the size follows the difficulty` — `sizeFor`: `0.0 → 6`, `0.33 → 6`, `0.34 → 7`, `0.66 → 7`, `0.67 → 8`, `1.0 → 8`; `draw(difficulty = 0.9).size == 8`.
 - `everything follows the presentation seed only` — `draw(random(solution = 9, scene = 9, presentation = 2)) == draw(random(presentation = 2))`.
-- `phase two is timed - one deliberate reveal, scored on the clock` — wie bei Blockierung.
+- `phase two is timed - one deliberate reveal, scored on the clock` — wie bei `copy-blocks`.
 - `every exit carries exactly its fields` — Bühne `{size}`, Payload `{size, kinds, start}` (`kinds[0]` ist ein Code-String), Lösung `{rotations, path}`, Outcome `{correct, wet, leak}`; ein Outcome mit Leck hat `leak` mit `{at, from}`.
 - `the solution is a hit, and so is a straight turned half way` — `judge` mit `params.solution` → `qualifies`, `deviation == 0.0`, `outcome.correct`, `wet.size == size²`; dasselbe mit einem `STRAIGHT` um `+2`.
 - `the start is a miss, and the outcome says where it stopped` — `judge` mit `params.start` → nicht `qualifies`, `outcome.correct == false`.
@@ -256,7 +256,7 @@ Expected: Kompilierfehler — `TurnPipesGameType` unbekannt.
 
 - [ ] **Step 3: Den Adapter schreiben**
 
-`draw`: `size = sizeFor(context.difficulty)`, `board = TurnPipesGenerator.generate(random = random.presentation, size = size)`, `start = TurnPipesGenerator.scramble(random = random.presentation, board = board)`, `timed = context.phase == Phase.TWO`. `requiresReveal = scoresOnDuration = params.timed`. `scene`, `present`, `solution` aus den Params. `judge`: `rotations` muss ein Array mit genau `size²` Elementen sein, jedes ganzzahlig, `canConvertToInt()` (wie `FindPatternGameType.judge`) und in `0..3` — sonst `InvalidGuessException` mit Feld und Wert; dann `PipeFlow.trace`, `qualifies = flow.reached && flow.wet.size == size²`, `deviation = 0.0`, `guess = mapper.valueToTree(mapOf("rotations" to rotations))`. KDoc auf der Klasse: Verrohrung als ankündbares Spiel, `turnpipes` weiß nichts davon; alles aus `presentation`, weil die Lösung ab dem Aufdecken aus dem Brett folgt; die Integritätsdecke in einem Satz.
+`draw`: `size = sizeFor(context.difficulty)`, `board = TurnPipesGenerator.generate(random = random.presentation, size = size)`, `start = TurnPipesGenerator.scramble(random = random.presentation, board = board)`, `timed = context.phase == Phase.TWO`. `requiresReveal = scoresOnDuration = params.timed`. `scene`, `present`, `solution` aus den Params. `judge`: `rotations` muss ein Array mit genau `size²` Elementen sein, jedes ganzzahlig, `canConvertToInt()` (wie `FindPatternGameType.judge`) und in `0..3` — sonst `InvalidGuessException` mit Feld und Wert; dann `PipeFlow.trace`, `qualifies = flow.reached && flow.wet.size == size²`, `deviation = 0.0`, `guess = mapper.valueToTree(mapOf("rotations" to rotations))`. KDoc auf der Klasse: `turn-pipes` als ankündbares Spiel, `turnpipes` weiß nichts davon; alles aus `presentation`, weil die Lösung ab dem Aufdecken aus dem Brett folgt; die Integritätsdecke in einem Satz.
 
 - [ ] **Step 4: Alles laufen lassen**
 
@@ -268,7 +268,7 @@ Expected: PASS — darunter `TurnPipesGameTypeTest`, `LabServiceTest` (Schleife 
 ```bash
 git add core/src/main/kotlin/org/unividuell/countdown/core/game/internal/TurnPipesGameType.kt core/src/test/kotlin/org/unividuell/countdown/core/game/TurnPipesGameTypeTest.kt core/src/test/kotlin/org/unividuell/countdown/core/gamelab/LabServiceTest.kt core/src/test/kotlin/org/unividuell/countdown/core/songsnippet/SongSnippetBootTest.kt
 git commit -F - <<'EOF'
-Announce Verrohrung as a round game
+Announce turn-pipes as a round game
 
 A 6x6 to 8x8 board, sized by the round's difficulty, whose pipes must
 be turned until the water runs through every one of them. Phase one
@@ -307,7 +307,7 @@ EOF
 - [ ] **Step 2: Laufen lassen, scheitern sehen**
 
 Run: `cd webapp-vue && pnpm test -- SoundToggle CopyBlocksBoard`
-Expected: FAIL — `SoundToggle.vue` fehlt; Blockierung schreibt noch den alten Schlüssel.
+Expected: FAIL — `SoundToggle.vue` fehlt; `copy-blocks` schreibt noch den alten Schlüssel.
 
 - [ ] **Step 3: Schreiben und umstellen**
 
@@ -325,8 +325,8 @@ git add webapp-vue/src/ui/useGameSound.ts webapp-vue/src/ui/SoundToggle.vue weba
 git commit -F - <<'EOF'
 Share one sound switch across games
 
-Verrohrung brings the second game with sound. Whoever mutes one wants
-silence in all, so Blockierung's switch becomes a shared component
+turn-pipes brings the second game with sound. Whoever mutes one wants
+silence in all, so copy-blocks's switch becomes a shared component
 with one setting per device. Its old key is dropped; there are no
 users yet to lose it.
 
@@ -432,7 +432,7 @@ Expected: acht Dateien `PNG image data, 32 x 32, 8-bit/color RGBA`. Einmal anseh
 - `turns.spec.ts`: `rotationOf(5) == 1`, `rotationOf(-1) == 3`; `turnTo(5, 0, 'ELBOW') == 8` (nur vorwärts); `turnTo(5, 1, 'ELBOW') == 5`; `turnTo(5, 3, 'STRAIGHT') == 5` und `turnTo(6, 0, 'STRAIGHT') == 6` (schon gleichwertig); `turnTo(4, 3, 'STRAIGHT') == 5` (die nähere der zwei); `rotationsOf([4, 7]) == [0, 3]`.
 - `tiles.spec.ts`: `tileUrl` liefert für jede Art × nass/trocken eine URL; `tileUrl('INLET', false) === tileUrl('INLET', true)`.
 - `draft.spec.ts` (Bauform von `copyblocks/__tests__/draft.spec.ts`): Schlüssel trägt Spieler, Phase, Fingerabdruck; gespeichert → geladen; verworfen und entfernt: falsche Länge, Wert `4`, kaputtes JSON, `v: 2`; `null`-Speicher und ein werfender Speicher → `null` bzw. kein Fehler; `sweepDrafts` räumt eigene Einträge älter als zwei Tage, lässt jüngere und fremde stehen.
-- `scoreboard.spec.ts`: Sortierung wie bei Blockierung (Punkte absteigend, `null` zuletzt, richtig vor falsch, Dauer aufsteigend, `userId`); `durationLabel` nur bei `CLOSEST_ONLY`; `rotations` aus `entry.guess`, `null` bei falscher Länge; `outcome` `null`, wenn unlesbar.
+- `scoreboard.spec.ts`: Sortierung wie bei `copy-blocks` (Punkte absteigend, `null` zuletzt, richtig vor falsch, Dauer aufsteigend, `userId`); `durationLabel` nur bei `CLOSEST_ONLY`; `rotations` aus `entry.guess`, `null` bei falscher Länge; `outcome` `null`, wenn unlesbar.
 
 - [ ] **Step 3: Laufen lassen, scheitern sehen**
 
@@ -453,7 +453,7 @@ Expected: PASS.
 ```bash
 git add webapp-vue/src/games/turnpipes
 git commit -F - <<'EOF'
-Add Verrohrung's pure frontend pieces
+Add turn-pipes's pure frontend pieces
 
 Narrowing for every exit, quarter turns that always run clockwise, the
 eight pixel tiles exported once from the spike's painter, the draft of
@@ -512,7 +512,7 @@ Expected: PASS.
 ```bash
 git add webapp-vue/src/games/turnpipes/sounds.ts webapp-vue/src/games/turnpipes/sounds webapp-vue/src/games/turnpipes/__tests__/sounds.spec.ts
 git commit -F - <<'EOF'
-Add Verrohrung's sounds
+Add turn-pipes's sounds
 
 Five CC0 recordings from Freesound, picked by ear in the spike: a
 click per turn, running water while it flows, then a splash, a jet or
@@ -549,7 +549,7 @@ EOF
 - `a tap turns that tile a quarter, and three quick taps are three quarters` — Stellung danach `3`.
 - `a tap clicks when sound is on, and is silent when muted` — `playSound` per `vi.mock('../sounds')`.
 - `holding submits every rotation` — `HoldButton` `confirm` → `guess` mit `{ rotations }` der Länge `size²`, in `0..3`.
-- `a finger on the board keeps the hold off and turns nothing while it locks` — `useFieldTouch`-Verhalten wie bei Blockierung (`pointerdown` auf dem Raster → `HoldButton` `disabled`; Tipp auf gesperrtem Raster dreht nicht).
+- `a finger on the board keeps the hold off and turns nothing while it locks` — `useFieldTouch`-Verhalten wie bei `copy-blocks` (`pointerdown` auf dem Raster → `HoldButton` `disabled`; Tipp auf gesperrtem Raster dreht nicht).
 - `the draft is restored, saved after a tap, and a broken one falls back to the start`.
 - `sealed shows the cover over size² empty plates` — Bühne `{ size: 7 }` → 49 Platten, `RevealCover` da, `reveal` beim Start.
 
@@ -572,7 +572,7 @@ Expected: PASS.
 ```bash
 git add webapp-vue/src/games/turnpipes
 git commit -F - <<'EOF'
-Add Verrohrung's board
+Add turn-pipes's board
 
 Card-wide on a phone so an 8x8 board keeps tiles above 44 px. Plates
 stand still, pipes turn a quarter clockwise per tap; images neither
@@ -638,7 +638,7 @@ Expected: PASS.
 ```bash
 git add webapp-vue/src/games/turnpipes
 git commit -F - <<'EOF'
-Add Verrohrung's reveal and scoreboard
+Add turn-pipes's reveal and scoreboard
 
 The submitted board stays; the water runs from the inlet, sounds, and
 stops at the leak. A name in the table turns the grid to that tip and
@@ -656,7 +656,7 @@ EOF
 **Files:**
 - Create: `webapp-vue/src/games/turnpipes/TurnPipesGame.vue`
 - Test: `webapp-vue/src/games/turnpipes/__tests__/TurnPipesGame.spec.ts`
-- Modify: `webapp-vue/src/games/registry.ts`, `webapp-vue/src/gamelab/games.ts`, `.claude/guidelines/frontend-state.md`, `docs/superpowers/specs/2026-10-16-blockierung-design.md`
+- Modify: `webapp-vue/src/games/registry.ts`, `webapp-vue/src/gamelab/games.ts`, `.claude/guidelines/frontend-state.md`, `docs/superpowers/specs/2026-10-16-copy-blocks-design.md`
 
 **Interfaces:**
 - Consumes: alles aus Task 5–8; `GameProps`, `GameEmits`, `useAuth`, `useMyColorHex`, `useRevealedLive`.
@@ -679,7 +679,7 @@ Expected: FAIL.
 
 `TurnPipesGame.vue` nach `CopyBlocksGame.vue`: engt `payload`, `scene` (nur wenn `sealed`), `myGuess`, `outcome`, `solution` ein; `done = closed || myGuess !== null`; Zeilen über `scoreRows` mit `size`; Zwischenstand-Schlüssel und Löschen wie dort; `live = awardRule === 'CLOSEST_ONLY'`. Dazu Registry und `labGameList`.
 
-Doku: in `.claude/guidelines/frontend-state.md` beim Audio-Abschnitt eine Zeile — „Ton an/aus ist **ein** Schalter für alle Spiele: `useGameSound()` und `SoundToggle` aus `ui/`; kein Spiel speichert ihn selbst.“ In der Blockierung-Spec (*Ton*) den Satz zum Merken des Schalters ergänzen: „… seit Verrohrung ein gemeinsamer Schalter für alle Spiele (`ui/useGameSound.ts`).“
+Doku: in `.claude/guidelines/frontend-state.md` beim Audio-Abschnitt eine Zeile — „Ton an/aus ist **ein** Schalter für alle Spiele: `useGameSound()` und `SoundToggle` aus `ui/`; kein Spiel speichert ihn selbst.“ In der `copy-blocks`-Spec (*Ton*) den Satz zum Merken des Schalters ergänzen: „… seit `turn-pipes` ein gemeinsamer Schalter für alle Spiele (`ui/useGameSound.ts`).“
 
 - [ ] **Step 4: Alles laufen lassen**
 
@@ -693,13 +693,13 @@ Expected: PASS, Lint ohne `warning`.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add webapp-vue/src/games/turnpipes webapp-vue/src/games/registry.ts webapp-vue/src/gamelab/games.ts .claude/guidelines/frontend-state.md docs/superpowers/specs/2026-10-16-blockierung-design.md
+git add webapp-vue/src/games/turnpipes webapp-vue/src/games/registry.ts webapp-vue/src/gamelab/games.ts .claude/guidelines/frontend-state.md docs/superpowers/specs/2026-10-16-copy-blocks-design.md
 git commit -F - <<'EOF'
-Wire Verrohrung into rounds and the lab
+Wire turn-pipes into rounds and the lab
 
 The game component picks the card - cover, board or reveal - and is
 registered for real rounds and the lab. The sound switch shared since
-Blockierung is written down as the rule for every game.
+copy-blocks is written down as the rule for every game.
 
 Closes #143
 
@@ -714,4 +714,4 @@ Backend und Frontend aus diesem Worktree starten (`.claude/launch.json`, Konfigu
 - Phase eins: Brett sofort da. Phase zwei: Hülle, Halten zählt ein, Uhr im Band.
 - Tippen dreht ohne Ziehen, langes Drücken öffnet kein Menü.
 - Auflösung: Wasser läuft, Ring am Leck, Klänge; Namen und Abwählen; Neuladen zeigt das Endbild.
-- Ton aus in Verrohrung ist auch in Blockierung aus.
+- Ton aus in `turn-pipes` ist auch in `copy-blocks` aus.

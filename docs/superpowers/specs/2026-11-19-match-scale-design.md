@@ -1,11 +1,11 @@
-# Augenmaß („Match Scale“) — eine Silhouette auf die richtige Größe ziehen
+# `match-scale` — eine Silhouette auf die richtige Größe ziehen
 
 **Status:** beschlossenes Design (2026-11-19).
 
 **Baut auf:** dem [Runden-Framework](2026-08-11-round-game-selection-design.md), dem
 [Spiel-Labor](2026-08-08-game-lab-design.md) und dem Datenset-Muster der
-[Farbausmalung](2026-08-07-guess-hue-dataset-design.md) (sops-Puffer in `.local/`, Beispieldatensatz,
-Startabbruch unter `production`/`staging`). Phasen und Wertung übernimmt es von der Farbausmalung
+[`guess-hue`](2026-08-07-guess-hue-dataset-design.md) (sops-Puffer in `.local/`, Beispieldatensatz,
+Startabbruch unter `production`/`staging`). Phasen und Wertung übernimmt es von `guess-hue`
 (`GuessHueGameType`): Toleranz in Phase eins, nächster Tipp in Phase zwei, kein Aufdecken.
 
 **Steht neben:** [Anti-Cheat](2026-08-02-anti-cheat-design.md) — Decke benannt unter *Integrität*.
@@ -30,7 +30,7 @@ ist.
 
 - **Codename:** `match-scale` (Game-ID), `matchscale` (Modul), `MatchScale*` (Klassen) — der Spieler
   bringt B auf den Maßstab von A.
-- **Anzeigename:** „Augenmaß“ — schätzen mit dem bloßen Auge.
+- **Anzeigename:** „Augenmaß“ (`match-scale`) — schätzen mit dem bloßen Auge.
 
 ## Kategorien
 
@@ -82,7 +82,7 @@ Einträge dürfen mit anderen Partnern wiederkommen; so trägt auch eine kleine 
 Kontinente, 15 Paare) eine Edition. Ist jedes Paar der Kategorie gezogen, gilt die Sperre für diese
 Kategorie nicht mehr.
 
-`RoundContext.difficulty` bleibt ungenutzt, wie bei der Farbausmalung. *(Entscheidung des Entwurfs.)*
+`RoundContext.difficulty` bleibt ungenutzt, wie bei `guess-hue`. *(Entscheidung des Entwurfs.)*
 
 Faktor = `metresPerUnit(B) / metresPerUnit(A)` — wie viel länger B in Wirklichkeit ist, wenn beide
 Silhouetten gleich groß gezeichnet sind.
@@ -322,7 +322,7 @@ Nummer für beide, gezählt nach den Credits und vor den Maß-Fußnoten.
 - **Raster beim Zoomen:** offen, entschieden am Handy im Labor. Kandidaten: Raster fest am Bildschirm;
   Raster in Weltmaß, das mitzoomt (droht beim Herauszoomen zum Brei, beim Hineinzoomen zu leer zu werden);
   Weltmaß mit Stufen, bei denen Linien sich verdoppeln oder ausdünnen.
-- **Zwischenstand** wie bei Verrohrung: Lage, Faktor, Zoom gesichert, wiederhergestellt, nach dem Tipp
+- **Zwischenstand** wie bei `turn-pipes`: Lage, Faktor, Zoom gesichert, wiederhergestellt, nach dem Tipp
   gelöscht.
 
 ### Auflösung

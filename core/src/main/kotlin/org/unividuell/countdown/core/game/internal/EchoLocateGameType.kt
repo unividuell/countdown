@@ -38,7 +38,7 @@ import kotlin.math.min
  *
  * [targets] are one cell per clip, in [clipIds]' order. [toleranceRadius] is the gate's circle
  * around a target's centre, in cells, in both phases (`null` only in rounds frozen before phase two
- * had a gate). [timed] is phase two: a sealed start and the clock as the score, as in Verrohrung.
+ * had a gate). [timed] is phase two: a sealed start and the clock as the score, as in `turn-pipes`.
  */
 data class EchoLocateParams(
     val clipIds: List<UUID>,
@@ -91,7 +91,7 @@ data class EchoLocateOutcome(
 ) : GameOutcome
 
 /**
- * Peilung as an announceable game; `echolocate` knows nothing about it.
+ * `echo-locate` as an announceable game; `echolocate` knows nothing about it.
  *
  * The draws are split by publication: count and clips from the scene stream (they sound at the
  * first ping and their assets are on the wire before the reveal), the cells from the solution

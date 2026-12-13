@@ -21,7 +21,7 @@ import tools.jackson.databind.ObjectMapper
 /**
  * The frozen round. Nothing in it is secret: the template is the payload.
  *
- * [timed] is how the phase reaches [CopyBlocksGameType.requiresReveal], as in Musterung.
+ * [timed] is how the phase reaches [CopyBlocksGameType.requiresReveal], as in `find-pattern`.
  */
 data class CopyBlocksParams(
     /** Edge length of the starting cube — of the draw and of the building field. */
@@ -52,14 +52,14 @@ data class CopyBlocksOutcome(
 ) : GameOutcome
 
 /**
- * Blockierung as an announceable game; `copyblocks` knows nothing about it.
+ * `copy-blocks` as an announceable game; `copyblocks` knows nothing about it.
  *
  * Everything is drawn from the presentation stream: the template is shown from the reveal on and
  * nothing about it stays protected afterwards, so there is no secret for another stream to guard.
  * The draw order — block count, type count, template — is part of the round's identity.
  *
  * The ceiling: the solution is in the payload, so a script can send the template back unchanged —
- * a safe point in phase one, the fastest hit in phase two. Accepted, as for Musterung.
+ * a safe point in phase one, the fastest hit in phase two. Accepted, as for `find-pattern`.
  */
 @Component
 class CopyBlocksGameType(private val mapper: ObjectMapper) : GameType<CopyBlocksParams> {
@@ -83,7 +83,7 @@ class CopyBlocksGameType(private val mapper: ObjectMapper) : GameType<CopyBlocks
     override fun present(params: CopyBlocksParams) =
         CopyBlocksPayload(grid = params.grid, types = params.types, blocks = params.blocks)
 
-    /** Phase two only, as in Musterung: there the reveal starts the clock, exactly once. */
+    /** Phase two only, as in `find-pattern`: there the reveal starts the clock, exactly once. */
     override fun requiresReveal(params: CopyBlocksParams) = params.timed
 
     override fun scoresOnDuration(params: CopyBlocksParams) = params.timed

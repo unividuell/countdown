@@ -1,7 +1,7 @@
 /**
  * „Auswertung“: which rows exist, in which order, and what each cell says.
  *
- * Pure, like Guess Hue's `scoreboard.ts` — this is the half a test can assert on, and the component
+ * Pure, like `guess-hue`'s `scoreboard.ts` — this is the half a test can assert on, and the component
  * above it has nothing left to get wrong.
  */
 import type { AwardRule } from '@/api/types'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Peilung's field on a canvas. It draws and reports clicks, nothing else: what a click means is the
+ * `echo-locate`'s field on a canvas. It draws and reports clicks, nothing else: what a click means is the
  * board's business (`flow.ts`). Layers, bottom up:
  *
  *   ground · dot grid · [tolerance circles] · rings · waves · loading pulse · ping centres

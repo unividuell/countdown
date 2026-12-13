@@ -18,8 +18,8 @@ import tools.jackson.databind.node.JsonNodeFactory
  * The frozen round. [term] is the whole of it — this is the first game with **no round secret**,
  * so nothing here is withheld.
  *
- * [timed] is how the phase reaches [SpotObjectGameType.requiresReveal], the same shape Guess Hue's
- * `toleranceDeg` and Musterung's `timed` already have.
+ * [timed] is how the phase reaches [SpotObjectGameType.requiresReveal], the same shape `guess-hue`'s
+ * `toleranceDeg` and `find-pattern`'s `timed` already have.
  */
 data class SpotObjectParams(val term: String, val timed: Boolean)
 
@@ -36,7 +36,7 @@ data class SpotObjectPayload(val term: String) : GamePayload
 data class SpotObjectOutcome(val country: String?) : GameOutcome
 
 /**
- * Weltanschauung: find a named object anywhere in Street View.
+ * `spot-object`: find a named object anywhere in Street View.
  *
  * There is no stored solution — the world is large and there are arbitrarily many right answers.
  * Whoever submits is right; the other players decide afterwards whether they believe it. That is

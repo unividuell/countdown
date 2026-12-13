@@ -1,5 +1,5 @@
 /**
- * One Entstauber run, as logic without a screen: tiles fall on a fixed beat grid, each must be
+ * One `deduster` run, as logic without a screen: tiles fall on a fixed beat grid, each must be
  * hit before the next, and the first wrong tap or missed beat ends it.
  *
  * Measured with a monotonic clock and stamped after the tile has been painted, so render time is

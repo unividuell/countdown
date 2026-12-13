@@ -17,7 +17,7 @@ import { useRoundHistory } from '@/rounds/useRoundHistory'
  */
 vi.mock('@/rounds/useRoundHistory', () => ({ useRoundHistory: vi.fn() }))
 
-// Only Weltanschauung's tip grid calls `useRouter` — needed for the spot-object round below, whose
+// Only `spot-object`'s tip grid calls `useRouter` — needed for the spot-object round below, whose
 // tile is real (not stubbed), unlike every other game this file mounts.
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
@@ -49,7 +49,7 @@ const closed = (number: number, over: Partial<RoundResponse> = {}): RoundRespons
 })
 
 /**
- * A closed Weltanschauung round: the one game whose reveal tile is itself a link, built from a
+ * A closed `spot-object` round: the one game whose reveal tile is itself a link, built from a
  * `tipPath` this component has to supply — the round-card contract every other game in this file
  * ignores without noticing.
  */
@@ -204,7 +204,7 @@ describe('RoundHistory', () => {
   })
 
   // Pins the wiring bug found in review: this call site forwarded `asset-url` but not `tip-path`,
-  // so a closed Weltanschauung round's tile threw `TypeError: props.tipPath is not a function` the
+  // so a closed `spot-object` round's tile threw `TypeError: props.tipPath is not a function` the
   // moment it was opened — nothing gated the grid on the prop being present, and no other test
   // walked a spot-object round through this component.
   it('wires a tip-path into a closed spot-object round, so opening its tile does not crash', async () => {

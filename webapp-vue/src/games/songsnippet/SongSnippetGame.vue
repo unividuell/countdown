@@ -21,7 +21,7 @@ const solution = computed(() => asSongSnippetSolution(props.solution))
 const revealed = computed(() => solution.value !== null)
 
 /**
- * Worked out here rather than in the reveal card, the way Guess Hue does it: this is the place that
+ * Worked out here rather than in the reveal card, the way `guess-hue` does it: this is the place that
  * already turns `unknown` into something typed, and it leaves the card as pure composition.
  */
 const rows = computed(() =>
@@ -87,7 +87,7 @@ function onSkip(fromStage: number): void {
     Diese Runde lässt sich hier nicht anzeigen.
   </p>
   <!--
-    Board and reveal crossfade in one grid cell, as in Platzierung: both put the bar and the
+    Board and reveal crossfade in one grid cell, as in `place-patch`: both put the bar and the
     transport in the same place, so those stand still while cover, title and table fade in around
     them. The bar then makes room for the extra 15s on its own beats. `grid-cols-1`, because a bare
     `grid` widens its column to the band's every cover and pushes the bar off the card.

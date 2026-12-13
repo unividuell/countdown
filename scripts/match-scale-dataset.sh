@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Convenient paths to the local Augenmaß category files. Two directory pairs, one cipher per
+# Convenient paths to the local `match-scale` category files. Two directory pairs, one cipher per
 # plaintext file:
 #
 #   .local/games/match-scale/categories/<key>.yaml  <-> deploy/games/match-scale/categories/<key>.sops.yaml
@@ -51,7 +51,7 @@ esac
 unavailable() {
   echo "$1" >&2
   if [ "$SUBCOMMAND" = "dev-path" ]; then
-    echo "Augenmaß: staying on the bundled sample dataset." >&2
+    echo "match-scale: staying on the bundled sample dataset." >&2
     exit 0
   fi
   exit 1
@@ -129,7 +129,7 @@ each_cipher() {
         continue
       fi
       decrypt_one "$PAIR" "$CIPHER"
-      echo "Augenmaß: decrypted $PAIR/$(basename "$TARGET")" >&2
+      echo "match-scale: decrypted $PAIR/$(basename "$TARGET")" >&2
     done
   done
   [ "$FOUND" -eq 1 ] || unavailable "No encrypted ciphers found under $DEPLOY_GAME."

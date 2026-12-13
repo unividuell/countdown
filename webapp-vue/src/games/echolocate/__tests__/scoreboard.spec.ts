@@ -69,7 +69,7 @@ describe('scoreRows', () => {
     expect(row!.pingCount).toBe(2)
   })
 
-  // Phase two: points, then a hit before a miss, then the faster clock — as in Verrohrung.
+  // Phase two: points, then a hit before a miss, then the faster clock — as in `turn-pipes`.
   it('ranks a timed round by its clock, hits before misses', () => {
     const miss = { distance: 0.4, withinTolerance: false, pinOf: [0] }
     const hit = { distance: 1.2, withinTolerance: true, pinOf: [0] }

@@ -13,7 +13,7 @@ export interface HoldLock {
 }
 
 /**
- * The board under a submitting hold. Place Patch, Copy Blocks and Paint Ratio grey their field while the ring
+ * The board under a submitting hold. `place-patch`, `copy-blocks` and `paint-ratio` grey their field while the ring
  * rises, so what is about to be sent cannot change under the hold — see `HoldLock.vue`.
  */
 export function useHoldLock(): HoldLock {
@@ -48,8 +48,8 @@ export interface FieldTouch {
 
 /**
  * Every finger on a field whose submit hold [locked] says is rising. Any finger keeps the hold off,
- * and the tap of one that came down on the locked field is swallowed — Copy Blocks' and Echo
- * Locate's fields; Place Patch and Paint Ratio track their own gestures.
+ * and the tap of one that came down on the locked field is swallowed — `copy-blocks`' and Echo
+ * Locate's fields; `place-patch` and `paint-ratio` track their own gestures.
  */
 export function useFieldTouch(locked: Ref<boolean>): FieldTouch {
   const pointers = new Set<number>()
