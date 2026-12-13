@@ -1,0 +1,120 @@
+// Trailer engine: renders one frame of an edit list onto a 1080x1920 stage.
+// A classic script, not a module: comp.html is opened over file://, where module imports are blocked.
+//
+//   comp.html ── Trailer.start({ fps, end, music, clips, timeline }) ──▶ window.renderFrame(n)
+//                                                                       window.totalFrames
+//   render.mjs ── screenshots renderFrame(0 … totalFrames-1) into ffmpeg
+;(() => {
+  // Camera: (cx, cy) = centre in image fractions, w = fraction of the image width that fills
+  // the frame, rot in degrees. 9:16 frame, so the visible height is w * 16/9 image widths.
+  const cam = (cx, cy, w, rot = 0) => ({ cx, cy, w, rot })
+  const lerp = (a, b, p) => a + (b - a) * p
+  const clamp01 = (v) => Math.min(1, Math.max(0, v))
+
+  const LAYERS = `
+    <div class="layer" id="fill"><img id="imgC" /></div>
+    <div class="layer" id="sharp"><img id="imgA" /></div>
+    <div class="layer" id="soft"><img id="imgB" /></div>
+    <div class="layer" id="grade"></div>
+    <div class="layer" id="caption"></div>
+    <div class="layer" id="card"></div>
+    <div class="layer" id="white"></div>
+    <div class="layer" id="black"></div>`
+
+  const $ = (id) => document.getElementById(id)
+  const images = new Map()
+
+  async function load(src) {
+    if (!images.has(src)) {
+      const img = new Image()
+      img.src = src
+      await img.decode()
+      images.set(src, img)
+      // Oldest out: a clip is hundreds of large frames.
+      if (images.size > 6) images.delete(images.keys().next().value)
+    }
+    return images.get(src)
+  }
+
+  function place(el, img, c) {
+    const s = 1080 / (c.w * img.naturalWidth)
+    el.style.transform =
+      `translate(540px, 960px) rotate(${c.rot}deg) scale(${s}) ` +
+      `translate(${-c.cx * img.naturalWidth}px, ${-c.cy * img.naturalHeight}px)`
+  }
+
+  /**
+   * cfg.timeline: shots, each running from `t` (seconds) to the next one's. A shot is a card
+   * (`card`: html, or (secondsIn) => html), a still (`src`) or a `clip` played from frame `from`
+   * at `rate` clip frames per video frame. cfg.clips: frame count per folder under clips/.
+   */
+  function start({ fps = 30, end, music, clips = {}, timeline }) {
+    // comp.html calls this from its head, before the parser has opened a body.
+    const body = document.body ?? document.documentElement.appendChild(document.createElement('body'))
+    body.insertAdjacentHTML('afterbegin', `<div id="stage">${LAYERS}</div>`)
+
+    // Frame-exact shot borders, so a cut never falls between two frames.
+    const frameOf = (seconds) => Math.round(seconds * fps)
+    timeline.forEach((shot, i) => {
+      shot.first = frameOf(shot.t)
+      shot.last = frameOf(timeline[i + 1]?.t ?? end)
+    })
+
+    window.timeline = timeline
+    window.MUSIC = music
+    window.totalFrames = frameOf(end)
+
+    window.renderFrame = async (frame) => {
+      const shot = timeline.findLast((s) => frame >= s.first) ?? timeline[0]
+      const p = clamp01((frame - shot.first) / (shot.last - shot.first))
+      const secondsIn = (frame - shot.first) / fps
+      const secondsLeft = (shot.last - frame) / fps
+
+      const isCard = shot.card !== undefined
+      $('card').style.display = isCard ? 'flex' : 'none'
+      $('soft').style.display = shot.dof ? 'block' : 'none'
+      $('fill').style.display = isCard ? 'none' : 'block'
+
+      if (isCard) {
+        $('card').innerHTML = typeof shot.card === 'function' ? shot.card(secondsIn) : shot.card
+        // A card breathes: it creeps towards the viewer while it stands.
+        const [from, to] = shot.scale ?? [1, 1.05]
+        $('card').style.transform = `scale(${lerp(from, to, p)})`
+      } else {
+        // Video frame -> clip frame, clamped to the clip's last one.
+        const src = shot.clip
+          ? `clips/${shot.clip}/${String(Math.min(clips[shot.clip] - 1, Math.round(shot.from + (frame - shot.first) * (shot.rate ?? 1)))).padStart(4, '0')}.jpg`
+          : shot.src
+        const img = await load(src)
+        const q = shot.ease === 'in' ? p * p * p : p
+        const [from, to] = shot.cams
+        const c = {
+          cx: lerp(from.cx, to.cx, q),
+          cy: lerp(from.cy, to.cy, q),
+          // Zoom interpolates in log space, so a push-in keeps a steady pace.
+          w: Math.exp(lerp(Math.log(from.w), Math.log(to.w), q)),
+          rot: lerp(from.rot, to.rot, q),
+        }
+        for (const id of ['imgA', 'imgB', 'imgC']) {
+          const el = $(id)
+          if (el.dataset.src !== src) { el.src = src; el.dataset.src = src; await el.decode() }
+          // The fill copy is blown up around the same centre until it covers the frame.
+          place(el, img, id === 'imgC' ? { ...c, w: c.w / 2.4 } : c)
+        }
+      }
+
+      const cap = shot.caption && secondsIn < shot.captionUntil
+      $('caption').textContent = cap ? shot.caption : ''
+      if (cap) $('caption').style.opacity = Math.min(clamp01((secondsIn - 0.5) / 0.6), clamp01((shot.captionUntil - secondsIn) / 0.5))
+
+      let black = 0
+      if (shot.fadeIn) black = Math.max(black, 1 - clamp01(secondsIn / shot.fadeIn))
+      if (shot.fadeOut) black = Math.max(black, 1 - clamp01(secondsLeft / shot.fadeOut))
+      $('black').style.opacity = black
+      $('white').style.opacity = shot.flash ? 1 - clamp01(secondsIn / shot.flash) : 0
+    }
+  }
+
+  Object.assign(window, { cam, lerp, clamp01 })
+  window.Trailer = { start }
+})()
