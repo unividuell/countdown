@@ -20,9 +20,14 @@ async function headerBar(page) {
 }
 
 if (want('frame')) {
-  // The community page coming up: flip-dot board, avatars flying in. Slowed down 2.5x, as v5's boot.
-  const { browser, page } = await session('/c/huettehuette/', { height: 640, settle: 0, ...LIGHT })
-  await recordGuarded(page, 'frame', { clip: [0, 0, 360, 640], frames: 400, slow: 2.5 })
+  // The drop: the community page already at rest (the fly-in is saved for the reprise). One tap on
+  // the header countdown switches its base unit, and the flip-dot board resets in full.
+  const { browser, page } = await session('/c/huettehuette/', { height: 640, ...LIGHT })
+  const board = await clipOf(page, '[data-test="countdown"]')
+  await recordGuarded(page, 'frame', {
+    clip: [0, 0, 360, 640], frames: 300,
+    step: async (i) => { if (i === 20) await page.mouse.click(board[0] + board[2] / 2, board[1] + board[3] / 2) },
+  })
   await browser.close()
 }
 
@@ -107,6 +112,10 @@ if (want('deduster')) {
     await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
   }
 
+  // Rules and the box below them collapsed: the field and the photo carry the shot.
+  const open = page.locator('[data-test="info-box-toggle"][aria-expanded="true"]')
+  for (let k = 0; k < 5 && (await open.count()); k++) await open.first().click()
+
   // One ripple per tap: a finished ripple lingers a frame in its base style (opaque, unshifted, so a
   // disc beside the tile) until onfinish removes it. Invisible base style; the animation still shows.
   await page.addStyleTag({ content: '[data-test="deduster-field"] > span.rounded-full { opacity: 0 }' })
@@ -135,8 +144,10 @@ if (want('deduster')) {
   }
   console.log('deduster: fast-forwarded to', seen.size, 'of', cells)
 
+  // From the game header down to the collapsed boxes; the lab's own controls below stay out.
   const [, top] = await clipOf(page, '[data-test="game-header"]')
-  await recordGuarded(page, 'deduster', { clip: [0, top, 360, 640], frames: 150, step: () => answer(1000 / 30) })
+  const [, boxY, , boxH] = await clipOf(page, '[data-test="info-box"] >> nth=-1')
+  await recordGuarded(page, 'deduster', { clip: [0, top, 360, Math.ceil(boxY + boxH + 14 - top)], frames: 210, step: () => answer(1000 / 30) })
   await browser.close()
 }
 

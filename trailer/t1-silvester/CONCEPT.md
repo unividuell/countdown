@@ -51,17 +51,17 @@ Zeiten in Musikzeit = Videozeit.
 | # | Musik | Inhalt | Quelle |
 |---|---|---|---|
 | 1 | 0:00–0:04,4 Anschwellen | Aus kurzem Weiß: Kamerafahrt über den ersten Bildschirm des Originals, Sepia | Prod |
-| 2 | 0:04,4–0:21,9 Intro | Ein Schnitt auf jeden der sechs Schläge (2 × 3: 0:04,4 / 0:06,6 / 0:08,8 und 0:13,1 / 0:15,3 / 0:17,5), Sepia. Schlag 1: „2024 — 2026“. Schlag 2: altes Spiel (Farbausmalung, Rad dreht). Schlag 3: weiteres altes Spiel (bereitet der Nutzer vor). Vor Schlag 4: „RIP – Danke für 3 tolle Jahre“. Schlag 4 bis Drop: offen (Platzhalter) | Prod; altes Spiel: Original-Stack lokal (localhost:5002) |
-| 3 | 0:21,9–0:35,0 Drop (6 Takte) | Neuer Rahmen baut sich auf: Farben und Schrift, Member fliegen ein, Lautsprecher-Icon lange aus, dann an (nur sichtbar, das Icon macht keinen Ton) | lokale App, hell |
+| 2 | 0:04,4–0:21,9 Intro | Ein Schnitt auf jeden der sechs Schläge (2 × 3: 0:04,4 / 0:06,6 / 0:08,8 und 0:13,1 / 0:15,3 / 0:17,5), Sepia. Schlag 1: „2024 — 2026“. Schlag 2: Farbausmalung (Rad dreht). Schlag 3: Puzzle Schussel. Vor Schlag 4: „RIP“, Leerzeilen, „Danke für 3 tolle Jahre“. Schlag 4: Musterung (Markierung wandert). Schlag 5–6: offen (Platzhalter), endet ~1 s vor dem Drop in Weiß (wirkt wie das Ende) | Prod; alte Spiele: Original-Stack lokal (localhost:5002) |
+| 3 | 0:21,9–0:35,0 Drop (6 Takte) | Neuer Rahmen in Ruhe (Mitglieder schon da, der Einflug bleibt der Reprise), ein Tipp auf den Countdown setzt die Flip-Dot-Tafel komplett neu; dann Lautsprecher lange aus, dann an (nur sichtbar) | lokale App, hell |
 | 4 | 0:35,0–0:43,7 (4 Takte) | Terminal, schwarz (bricht das Helle bewusst): `rm firebase.json` → `docker compose up` → Boot-Logs, mittendrin abgeschnitten | simuliert |
-| 5 | 0:43,7–0:48,0 (2 Takte) | `deduster` mit Gruppenbild, früh im Spiel (ein Fünftel frei), ganze Spielkarte. Echte Kacheln werden aufgedeckt, eine Treffer-Welle pro Tipp, auf der Kachel | Labor, Seed 8; Aufnahme spult vor |
-| 6 | 0:48,0–0:56,8 | frei (Platzhalter) | – |
+| 5 | 0:43,7–0:50,2 (3 Takte) | `deduster` mit Gruppenbild, früh im Spiel, Spielkarte bis zu den zugeklappten Infoboxen. Echte Kacheln, eine Treffer-Welle pro Tipp. Endet auf dem Schlag bei 0:50,2 | Labor, Seed 8; Aufnahme spult vor |
+| 6 | 0:50,2–0:56,8 | frei (Platzhalter) | – |
 | 7 | 0:56,8–1:05,5 | 14 Runden-Poster, eins pro Schlag (14 Schläge), auf das Namensband gerahmt, fünf davon in Phase 2 (andere Farbe) · „Mehr Abwechslung“ (2 Schläge) | Labor (`?ramp=1`) |
-| 8 | 1:05,5–1:14,2 | Trophäe, ~6,5 s, dann „Wer trägt sich ein?“ (Wanderpokal: Jeder Editions-Sieger graviert sich ein, für die Ewigkeit. Nur andeuten, nicht erklären). Bis die Aufnahme da ist: Platzhalter | Aufnahme vom Nutzer, folgt |
+| 8 | 1:05,5–1:14,2 | Trophäe, ~6,5 s, dann „Wer verewigt sich?“ (Wanderpokal: Jeder Editions-Sieger graviert sich ein, für die Ewigkeit. Nur andeuten, nicht erklären). Bis die Aufnahme da ist: Platzhalter | Aufnahme vom Nutzer, folgt |
 | 9 | 1:14,2–1:20,8 Ausklang | Rangeln: volle Mitgliederleiste (fünf Spieler tippen vorher daneben), Fry dreht das `guess-hue`-Rad, trifft genau und überholt alle. Ganzer erster Bildschirm, Spiel sichtbar (kein Spoiler, Original-Spiel) · „Komplett überarbeitet.“ | Labor, hell |
 | 10 | 1:20,8–1:22,9 leiser Takt | „Komplett überarbeitet.“ (kein Gag mehr) | – |
-| 11 | 1:22,9–1:31,7 Reprise | Community-Seite baut sich erneut auf, animiert | lokale App, hell |
-| 12 | 1:31,7–1:36,1 Ausblenden | „Demnächst“ bleibt als Endbild stehen | – |
+| 11 | 1:22,9–1:31,7 Reprise | Community-Seite baut sich erneut auf: Mitglieder fliegen ein | lokale App, hell |
+| 12 | 1:31,7–1:36,1 Ausblenden | „2027“ bleibt als Endbild stehen | – |
 
 Jeder Text steht auf einer eigenen Karte, nie über einem Bild. Kein Gag: `echo-locate` und `gag-source.flac` sind raus.
 

@@ -72,3 +72,17 @@ if (want('old-game-2')) {
   })
   await browser.close()
 }
+
+if (want('old-game-3')) {
+  // Musterung (find-pattern's ancestor): the marker hops across the field, four taps, the pattern
+  // to find below it.
+  const { browser, page, top } = await oldRound('bender@github.com')
+  const [fx, fy, fw, fh] = await clipOf(page, 'canvas >> nth=0')
+  const [, py, , ph] = await clipOf(page, 'canvas >> nth=1')
+  const taps = { 15: [0.3, 0.25], 40: [0.7, 0.45], 65: [0.45, 0.7], 90: [0.6, 0.35] }
+  await record(page, 'old-game-3', {
+    clip: [0, top - 10, 360, Math.ceil(py + ph + 20 - (top - 10))], frames: 120,
+    step: async (i) => { if (taps[i]) await page.mouse.click(fx + taps[i][0] * fw, fy + taps[i][1] * fh) },
+  })
+  await browser.close()
+}
