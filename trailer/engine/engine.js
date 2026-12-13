@@ -16,8 +16,9 @@
     <div class="layer" id="sharp"><img id="imgA" /></div>
     <div class="layer" id="soft"><img id="imgB" /></div>
     <div class="layer" id="grade"></div>
-    <div class="layer" id="caption"></div>
     <div class="layer" id="card"></div>
+    <div class="layer" id="term"></div>
+    <div class="layer" id="caption"></div>
     <div class="layer" id="white"></div>
     <div class="layer" id="black"></div>`
 
@@ -36,6 +37,8 @@
     return images.get(src)
   }
 
+  const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+
   function place(el, img, c) {
     const s = 1080 / (c.w * img.naturalWidth)
     el.style.transform =
@@ -46,12 +49,14 @@
   /**
    * cfg.timeline: shots, each running from `t` (seconds) to the next one's. A shot is a card
    * (`card`: html, or (secondsIn) => html), a still (`src`) or a `clip` played from frame `from`
-   * at `rate` clip frames per video frame. cfg.clips: frame count per folder under clips/.
+   * at `rate` clip frames per video frame, a `placeholder` (name of what is still missing) or a
+   * `terminal` (lines for terminalState, needs terminal.js). cfg.clips: frame count per folder under
+   * clips/. cfg.theme: 'dark' (default) or 'light' — stage, cards, captions and fades follow it.
    */
-  function start({ fps = 30, end, music, clips = {}, timeline }) {
+  function start({ fps = 30, end, music, clips = {}, timeline, theme = 'dark' }) {
     // comp.html calls this from its head, before the parser has opened a body.
     const body = document.body ?? document.documentElement.appendChild(document.createElement('body'))
-    body.insertAdjacentHTML('afterbegin', `<div id="stage">${LAYERS}</div>`)
+    body.insertAdjacentHTML('afterbegin', `<div id="stage" data-theme="${theme}">${LAYERS}</div>`)
 
     // Frame-exact shot borders, so a cut never falls between two frames.
     const frameOf = (seconds) => Math.round(seconds * fps)
@@ -70,13 +75,22 @@
       const secondsIn = (frame - shot.first) / fps
       const secondsLeft = (shot.last - frame) / fps
 
-      const isCard = shot.card !== undefined
+      const isTerm = shot.terminal !== undefined
+      const isCard = shot.card !== undefined || shot.placeholder !== undefined
       $('card').style.display = isCard ? 'flex' : 'none'
+      $('term').style.display = isTerm ? 'block' : 'none'
       $('soft').style.display = shot.dof ? 'block' : 'none'
-      $('fill').style.display = isCard ? 'none' : 'block'
+      $('fill').style.display = isCard || isTerm ? 'none' : 'block'
 
-      if (isCard) {
-        $('card').innerHTML = typeof shot.card === 'function' ? shot.card(secondsIn) : shot.card
+      if (isTerm) {
+        const { rows, cursor } = window.terminalState(shot.terminal, secondsIn)
+        $('term').innerHTML = rows
+          .map((r, i) => `<div class="${r.startsWith('$ ') ? 'cmd' : 'log'}">${escapeHtml(r)}${cursor && i === rows.length - 1 ? '▍' : ''}</div>`)
+          .join('')
+      } else if (isCard) {
+        $('card').innerHTML = shot.placeholder !== undefined
+          ? `<div class="placeholder">Platzhalter · ${escapeHtml(shot.placeholder)}</div>`
+          : typeof shot.card === 'function' ? shot.card(secondsIn) : shot.card
         // A card breathes: it creeps towards the viewer while it stands.
         const [from, to] = shot.scale ?? [1, 1.05]
         $('card').style.transform = `scale(${lerp(from, to, p)})`

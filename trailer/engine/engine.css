@@ -27,3 +27,20 @@ html, body { margin: 0; background: #000; }
 #black, #white { opacity: 0; }
 #black { background: #000; }
 #white { background: #fff; }
+
+/* Terminal shot: black in either theme, the break under the hood. */
+#term { display: none; background: #000; color: #a1a1aa; padding: 140px 64px; box-sizing: border-box;
+  font: 34px/1.5 ui-monospace, 'SF Mono', Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+#term .cmd { color: #fff; font-weight: 600; }
+
+/* A shot whose material is still missing: plainly marked, never mistaken for the real thing. */
+#card .placeholder { border: 6px dashed currentColor; border-radius: 24px; padding: 60px 70px;
+  font-weight: 600; font-size: 56px; opacity: 0.6; }
+
+/* Light theme: white stage and cards, dark ink, fades to white. */
+#stage[data-theme='light'] { background: #fff; }
+#stage[data-theme='light'] #card { background: #fff; color: #18181b; }
+#stage[data-theme='light'] #caption { color: #18181b; text-shadow: 0 0 24px #fff, 0 0 8px #fff; }
+#stage[data-theme='light'] #grade { background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.22) 100%); }
+#stage[data-theme='light'] #fill img { filter: blur(70px) brightness(1.08); }
+#stage[data-theme='light'] #black { background: #fff; }

@@ -1,0 +1,19 @@
+const { test } = require('node:test')
+const assert = require('node:assert')
+const { terminalState } = require('./terminal.js')
+
+const L = [{ at: 0, text: 'rm firebase.json', kind: 'cmd' }, { at: 1, text: 'log a', kind: 'log' }]
+
+test('a command types in', () => assert.deepEqual(terminalState(L, 0.25, { typeCps: 20 }).rows, ['$ rm fi']))
+test('a log line appears whole', () => assert.deepEqual(terminalState(L, 1.0).rows, ['$ rm firebase.json', 'log a']))
+test('nothing before the first line', () => assert.deepEqual(terminalState(L, -0.1).rows, []))
+test('old lines scroll away', () => {
+  const many = Array.from({ length: 30 }, (_, i) => ({ at: 0, text: `l${i}`, kind: 'log' }))
+  const rows = terminalState(many, 1, { maxLines: 22 }).rows
+  assert.equal(rows.length, 22)
+  assert.equal(rows[21], 'l29')
+})
+test('the cursor blinks at 2 Hz', () => {
+  assert.equal(terminalState(L, 0.1).cursor, true)
+  assert.equal(terminalState(L, 0.3).cursor, false)
+})
