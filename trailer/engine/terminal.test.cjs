@@ -25,3 +25,16 @@ test('a bar fills with time', () => assert.deepEqual(terminalState(B, 2).rows, [
 test('the spinner turns at 10 Hz', () => assert.match(terminalState(B, 2.15).rows[0], /^ ⠙ /))
 test('a finished bar shows its check and time', () =>
   assert.deepEqual(terminalState(B, 3).rows, [' ✔ countdown-web    Started  2.0s']))
+
+// One progress bar riding under the last row, apt style, filling from `at` to `until`.
+const P = [{ at: 0, kind: 'progress', until: 4, width: 10 }, { at: 1, text: 'log a', kind: 'log' }, { at: 3, text: 'log b', kind: 'log' }]
+test('the progress bar sits under the last row', () =>
+  assert.deepEqual(terminalState(P, 1).rows, ['log a', '[==        ]  25%']))
+test('the progress bar moves down with new rows', () =>
+  assert.deepEqual(terminalState(P, 3).rows, ['log a', 'log b', '[=======   ]  75%']))
+test('the progress bar ends full', () => assert.equal(terminalState(P, 9).rows.at(-1), '[==========] 100%'))
+
+// A prompt can wait: the row shows "$ " from `at`, typing starts at `typeAt`, at its own `cps`.
+const W = [{ at: 1, typeAt: 3, cps: 10, text: 'docker', kind: 'cmd' }]
+test('a waiting prompt shows only "$ "', () => assert.deepEqual(terminalState(W, 2).rows, ['$ ']))
+test('a waiting prompt types from typeAt at its own speed', () => assert.deepEqual(terminalState(W, 3.35).rows, ['$ doc']))

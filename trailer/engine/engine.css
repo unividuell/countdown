@@ -30,9 +30,10 @@ html, body { margin: 0; background: #000; }
 
 /* Terminal shot: black in either theme, the break under the hood. */
 #term { display: none; background: #000; color: #a1a1aa; padding: 140px 64px; box-sizing: border-box;
-  font: 34px/1.5 ui-monospace, 'SF Mono', Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  font: 28px/1.5 ui-monospace, 'SF Mono', Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 #term .cmd { color: #fff; font-weight: 600; }
 #term .ok { color: #22c55e; }
+#term .svc { color: #22d3ee; }
 
 /* A shot whose material is still missing: plainly marked, never mistaken for the real thing. */
 #card .placeholder { border: 6px dashed currentColor; border-radius: 24px; padding: 60px 70px;

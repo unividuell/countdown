@@ -52,17 +52,14 @@
     { t: T(5), card: say('RIP<br><br><br><br>Danke für 3 tolle Jahre'), grade: 'sepia', scale: [1, 1.04] },
     { t: T(6), clip: 'old-game-3', from: 8, rate: 1.1, grade: 'sepia', cams: [cam(0.5, 0.48, 1), cam(0.5, 0.45, 0.9)] },
     { t: T(7), placeholder: 'Schlag 5' },
-    { t: T(8), placeholder: 'Schlag 6' },
-    // A good second of white before the drop: it should pass for the end.
-    { t: T(10) - 1.1, card: '' },
+    // 3 Hit 6 to the drop and on: the terminal on black. Firebase goes, the prompt waits (it should
+    // pass for the end); on the drop docker compose starts the own stack.
+    { t: T(8), terminal: window.TERMINAL_LINES },
 
-    // 3 Drop: the new frame at rest, a tap resets the flip-dot board; then the sound switch — off for
-    // a while, then on. The fly-in is saved for the reprise.
-    { t: T(10), clip: 'frame', from: 0, rate: 1, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.45, 0.9)], flash: 0.4 },
-    { t: T(10) + 16 * BEAT, clip: 'speaker', from: 20, rate: 1, cams: [cam(0.76, 0.3, 0.42), cam(0.76, 0.3, 0.36)] },
-
-    // 4 Under the hood: hard cut to black.
-    { t: T(16), terminal: window.TERMINAL_LINES },
+    // 4 The new frame at rest, a tap resets the flip-dot board; then the sound switch — off for a
+    // while, then on. The fly-in is saved for the reprise.
+    { t: T(14), clip: 'frame', from: 0, rate: 1, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.45, 0.9)], flash: 0.4 },
+    { t: T(14) + 16 * BEAT, clip: 'speaker', from: 20, rate: 1, cams: [cam(0.76, 0.3, 0.42), cam(0.76, 0.3, 0.36)] },
 
     // 5 The group photo, mostly covered, the whole game card, up to the hit at 0:50,2.
     { t: T(20), clip: 'deduster', from: 0, rate: 1, cams: [cam(0.5, 0.45, 0.92), cam(0.5, 0.42, 0.8)] },
