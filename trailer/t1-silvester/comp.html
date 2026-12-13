@@ -47,11 +47,11 @@
     // and 6–8). Up to the first: a camera move over the original's first screen, from white.
     { t: 0, clip: 'orig-page', from: 0, rate: 0.5, grade: 'sepia', cams: [cam(0.5, 0.5, 1), cam(0.5, 0.36, 0.78)], fadeIn: 1.5 },
     { t: T(2), card: big('2024 — 2026'), grade: 'sepia', scale: [1, 1.05] },
-    { t: T(3), clip: 'old-game-1', from: 6, rate: 1.1, grade: 'sepia', cams: [cam(0.5, 0.42, 1), cam(0.5, 0.58, 0.94)] },
-    { t: T(4), clip: 'old-game-2', from: 28, rate: 1.2, grade: 'sepia', cams: [cam(0.5, 0.5, 1), cam(0.5, 0.5, 0.92)] },
-    { t: T(5), card: say('RIP<br><br><br><br>Danke für 3 tolle Jahre'), grade: 'sepia', scale: [1, 1.04] },
-    { t: T(6), clip: 'old-game-3', from: 8, rate: 1.1, grade: 'sepia', cams: [cam(0.5, 0.48, 1), cam(0.5, 0.45, 0.9)] },
-    { t: T(7), placeholder: 'Schlag 5' },
+    { t: T(3), clip: 'old-game-3', from: 8, rate: 1.1, grade: 'sepia', cams: [cam(0.5, 0.48, 1), cam(0.5, 0.45, 0.9)] },
+    // Two bars for the wheel: hit 3 to hit 4.
+    { t: T(4), clip: 'old-game-1', from: 0, rate: 0.9, grade: 'sepia', cams: [cam(0.5, 0.42, 1), cam(0.5, 0.58, 0.92)] },
+    { t: T(6), card: say('RIP<br><br><br><br>Danke für 3 tolle Jahre'), grade: 'sepia', scale: [1, 1.04] },
+    { t: T(7), clip: 'old-game-2', from: 28, rate: 1.2, grade: 'sepia', cams: [cam(0.5, 0.5, 1), cam(0.5, 0.5, 0.92)] },
     // 3 Hit 6 to the drop and on: the terminal on black. Firebase goes, the prompt waits (it should
     // pass for the end); on the drop docker compose starts the own stack.
     { t: T(8), terminal: window.TERMINAL_LINES },
