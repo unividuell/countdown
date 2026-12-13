@@ -32,41 +32,42 @@ li.on{background:light-dark(#f4f0ff,#221c33)}
 </style>
 </head>
 <body>
-<header><h1>Trailer 1 · Silvester</h1><span>Nature Report · 110 BPM · Takt 2,18 s · Drop 0:21,1</span></header>
+<header><h1>Trailer 1 · Silvester</h1><span>Nature Report · 110 BPM · Takt 2,18 s · Drop 0:21,9</span></header>
 <main>
 <div id="tl"><svg id="sv" role="img" aria-label="Wellenform mit Abschnitten"></svg></div>
 <div class="ctl">
 <button id="pp" type="button">Abspielen</button>
-<label><input id="ins" type="checkbox" checked style="display:inline;margin-right:8px">Einschub bei 1:20</label>
+<label><input id="ins" type="checkbox" checked style="display:inline;margin-right:8px">Gag bei 1:20</label>
 <span id="now">0:00,0</span>
 <span>Klick in die Wellenform oder auf einen Abschnitt springt dorthin.</span>
 </div>
 <h2>Abschnitte</h2>
 <ol id="ls"></ol>
-<p class="note">Zeiten sind Musikzeit. Der Gag bei 1:20 wird eingeschoben und verlängert den Trailer um seine Dauer.</p>
+<p class="note">Zeiten sind Musikzeit = Videozeit. Der Gag wird überblendet, die Länge bleibt 1:36.</p>
 </main>
 <script>
 {
 const D=__DATA__;
 const S=[
- {a:0,b:3.68,n:'Anschwellen',d:'Weiß, Original-Header blendet ein',c:'old'},
- {a:3.68,b:21.13,n:'Abschied – Original (Prod)',d:'T−-Header, Mitgliederliste, Karte „Spielfrei“. Wirkt wie ein Ende: wehmütig, dankbar.',c:'old'},
- {a:21.13,b:29.86,n:'Drop: neuer Rahmen',d:'Einheitliche Farben + Typo, Member fliegen ein, Lautsprecher-Icon aus → an (hörbar)',c:'acc'},
- {a:29.86,b:38.58,n:'deduster mit Gruppenbild',d:'Seed mit dem Gruppenfoto · „Das Beste bleibt.“',c:'acc'},
- {a:38.58,b:47.31,n:'Terminal',d:'rm firebase.json → docker compose up, Boot-Logs mittendrin · schwarz',c:'term'},
- {a:47.31,b:56.03,n:'frei',d:'In v1 leer. Option: paint-ratio alt → neu (Seed 1213694359)',c:'line'},
- {a:56.03,b:64.75,n:'14 Spielnamen',d:'Game-Header, ein Name pro Schlag (14 Schläge) + 2 Schläge Schlusstext',c:'acc'},
- {a:64.75,b:73.48,n:'Trophäe',d:'~8 s, deine Aufnahme',c:'acc'},
- {a:73.48,b:80.02,n:'Ausklang: Rangeln',d:'Member überholt nach Punktzuwachs · „Komplett überarbeitet.“',c:'acc'},
- {a:80.02,b:82.2,n:'Musik stoppt: echo-locate-Gag',d:'Einschub: Nahaufnahme Brett, eine Welle läuft los, dann der hintere Teil des Spruchs (1,9 s)',c:'txt'},
- {a:82.2,b:90.93,n:'Intro kehrt wieder',d:'Neuer Rahmen, ruhig · „Demnächst“',c:'old'},
- {a:90.93,b:96.05,n:'Ausblenden',d:'„Demnächst“ bleibt als Endbild, kein Schwarz',c:'old'}
+ {a:0,b:4.41,n:'Anschwellen',d:'Weiß, Original-Header blendet ein',c:'old'},
+ {a:4.41,b:21.86,n:'Abschied – Original (Prod)',d:'T−-Header, Mitgliederliste, Karte „Spielfrei“. Wirkt wie ein Ende: wehmütig, dankbar.',c:'old'},
+ {a:21.86,b:34.95,n:'Drop: neuer Rahmen',d:'6 Takte · einheitliche Farben + Typo, Member fliegen ein, Lautsprecher-Icon aus → an (nur sichtbar)',c:'acc'},
+ {a:34.95,b:43.68,n:'Terminal',d:'rm firebase.json → docker compose up, Boot-Logs mittendrin · schwarz',c:'term'},
+ {a:43.68,b:48.04,n:'deduster mit Gruppenbild',d:'2 Takte · Seed 8, kurz vor Spielende: 2–3 Kacheln freiklicken, das Gruppenbild ist fast frei · „Das Beste bleibt.“',c:'acc'},
+ {a:48.04,b:56.76,n:'frei',d:'In v1 leer. Option: paint-ratio alt → neu (Seed 1213694359)',c:'line'},
+ {a:56.76,b:65.49,n:'14 Spielnamen',d:'Game-Header, ein Name pro Schlag (14 Schläge) + 2 Schläge Schlusstext',c:'acc'},
+ {a:65.49,b:74.21,n:'Trophäe',d:'~8 s, deine Aufnahme',c:'acc'},
+ {a:74.21,b:80.75,n:'Ausklang: Rangeln',d:'Member überholt nach Punktzuwachs · „Komplett überarbeitet.“',c:'acc'},
+ {a:80.75,b:82.94,n:'echo-locate-Gag (Überblendung)',d:'Ab ~1:19,5 Nahaufnahme Brett, Welle läuft los; Musik sinkt auf ~20 %, Spruch (1,9 s) darüber, Musik steigt bis 1:22,9 wieder',c:'txt'},
+ {a:82.94,b:91.66,n:'Intro kehrt wieder',d:'Neuer Rahmen, ruhig · „Demnächst“',c:'old'},
+ {a:91.66,b:96.05,n:'Ausblenden',d:'„Demnächst“ bleibt als Endbild, kein Schwarz',c:'old'}
 ];
-const M=[{t:10.23,n:'„Danke für 3 Jahre!“',y:14},{t:18.95,n:'„Aber …“',y:30},{t:21.13,n:'Drop',y:46},{t:80.02,n:'Musik aus',y:14}];
+const M=[{t:10.96,n:'„Danke für 3 Jahre!“',y:14},{t:19.68,n:'„Aber …“',y:30},{t:21.86,n:'Drop',y:46},{t:80.75,n:'Gag',y:14}];
 const col=k=>getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim()||'#888';
 const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+s.toFixed(1).padStart(4,'0').replace('.',',')};
 const sv=document.getElementById('sv'),tl=document.getElementById('tl'),ls=document.getElementById('ls');
-const au=new Audio('nature-report.mp3'),gag=new Audio('gag.mp3'),A=80.02;let cur=0,prev=0,inGag=false;
+const au=new Audio('nature-report.mp3'),gag=new Audio('gag.mp3'),A=80.75;let cur=0,prev=0,inGag=false;
+const duck=t=>{if(!document.getElementById('ins').checked)return 1;const L=.2;if(t<A)return t>A-.3?1-(1-L)*(t-A+.3)/.3:1;if(t<A+1.89)return L;if(t<82.94)return L+(1-L)*Math.min(1,(t-A-1.89)/(82.94-A-1.89));return 1};
 const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 ls.innerHTML=S.map((s,i)=>`<li data-i="${i}"><time>${fmt(s.a)}–${fmt(s.b)}</time> <div>${i+1} · <span class="sw" style="background:var(--${s.c==='term'?'bar':s.c})"></span><b>${esc(s.n)}</b></div><p>${esc(s.d)}</p></li>`).join('');
 function draw(){
@@ -74,7 +75,7 @@ function draw(){
  sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.style.height=H+'px';
  let g='';
  S.forEach((s,i)=>{const c=s.c==='term'?col('bar'):col(s.c);g+=`<rect x="${X(s.a)}" y="${top}" width="${X(s.b)-X(s.a)}" height="${wh}" fill="${c}" opacity=".13"/><rect x="${X(s.a)}" y="${H-30}" width="${Math.max(1,X(s.b)-X(s.a)-1)}" height="6" fill="${c}"/><text x="${X(s.a)+3}" y="${top+14}" font-size="12" font-weight="600" fill="${col('mute')}">${i+1}</text>`});
- for(let t=1.5038;t<D.dur;t+=2.181)g+=`<line x1="${X(t)}" x2="${X(t)}" y1="${top}" y2="${top+wh}" stroke="${col('line')}" stroke-width="1"/>`;
+ for(let t=0.05;t<D.dur;t+=2.1812)g+=`<line x1="${X(t)}" x2="${X(t)}" y1="${top}" y2="${top+wh}" stroke="${col('line')}" stroke-width="1"/>`;
  const n=D.peaks.length,bw=W/n;let p='';
  D.peaks.forEach((v,i)=>{const h=Math.max(1,v*wh*.46);p+=`M${(i*bw).toFixed(1)} ${(mid-h).toFixed(1)}v${(2*h).toFixed(1)}`});
  g+=`<path d="${p}" stroke="${col('wave')}" stroke-width="${Math.max(1,bw*.7)}"/>`;
@@ -92,10 +93,10 @@ function tick(){
 tl.addEventListener('click',e=>{const r=sv.getBoundingClientRect();seek((e.clientX-r.left)/r.width*D.dur)});
 ls.addEventListener('click',e=>{const li=e.target.closest('li');if(li)seek(S[+li.dataset.i].a)});
 const pp=document.getElementById('pp');
-gag.addEventListener('ended',()=>{inGag=false;au.play().catch(()=>{})});
+gag.addEventListener('ended',()=>{inGag=false});
 au.addEventListener('ended',()=>{pp.textContent='Abspielen'});
-pp.addEventListener('click',()=>{if(inGag){gag.pause();inGag=false;pp.textContent='Abspielen';return}if(au.paused){prev=au.currentTime;au.play().catch(()=>{});pp.textContent='Pause'}else{au.pause();pp.textContent='Abspielen'}});
-(function loop(){if(!au.paused){cur=au.currentTime;if(document.getElementById('ins').checked&&prev<A&&cur>=A){au.pause();au.currentTime=A;cur=A;inGag=true;gag.currentTime=0;gag.play().catch(()=>{inGag=false;au.play()})}prev=cur;tick()}requestAnimationFrame(loop)})();
+pp.addEventListener('click',()=>{if(inGag){gag.pause();inGag=false}if(au.paused){prev=au.currentTime;au.play().catch(()=>{});pp.textContent='Pause'}else{au.pause();pp.textContent='Abspielen'}});
+(function loop(){if(!au.paused){cur=au.currentTime;if(document.getElementById('ins').checked&&prev<A&&cur>=A){inGag=true;gag.currentTime=0;gag.play().catch(()=>{inGag=false})}au.volume=duck(cur);prev=cur;tick()}requestAnimationFrame(loop)})();
 const ro=new ResizeObserver(draw);ro.observe(sv);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
 new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
