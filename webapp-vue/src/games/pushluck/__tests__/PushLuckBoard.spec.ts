@@ -196,7 +196,7 @@ describe('PushLuckBoard', () => {
     await vi.advanceTimersByTimeAsync(MIN_ROLL_MS)
 
     expect(playBlow).toHaveBeenCalledTimes(1)
-    expect(button(w).classes()).toEqual(expect.arrayContaining(['push-flicker', 'push-dead']))
+    expect(button(w).classes()).toContain('push-flicker')
     expect(
       button(w).find('[data-test="risk"]').element.parentElement!.parentElement!.classList,
     ).toContain('invisible')
@@ -207,11 +207,12 @@ describe('PushLuckBoard', () => {
   })
 
   it('the button glows hotter with every click shown', async () => {
-    const glow = (w: Board) => button(w).find('.push-face').attributes('style')
+    const glow = (w: Board) =>
+      (button(w).find('.push-face').element as HTMLElement).style.getPropertyValue('--glow')
 
     const w = mountBoard({ steps: survived(4) })
 
-    expect(glow(w)).toBe(`--glow: ${glowOf(4)};`)
+    expect(glow(w)).toBe(String(glowOf(4)))
   })
 
   it('reaching the target cheers and submits once', async () => {

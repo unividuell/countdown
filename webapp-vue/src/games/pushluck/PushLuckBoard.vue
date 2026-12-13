@@ -2,7 +2,7 @@
 /** The roll's suspense: no result shows sooner after the tap. Provisional, tuned in the lab. */
 export const MIN_ROLL_MS = 600
 
-/** How long a live blow-out flickers; the game keeps the board until it has. */
+/** How long a live blow-out flares; the game keeps the board until it has. */
 export const BLOW_MS = 1000
 </script>
 
@@ -18,8 +18,8 @@ export const BLOW_MS = 1000
  *   │     Reicht mir   │
  *   └──────────────────┘
  *
- * A blow-out leaves the button burnt out, dark and blank; seen live, it first flickers three times to a
- * short circuit.
+ * A blow-out leaves the button burnt through, pale and blank; seen live, it first flares white three
+ * times, on the short circuit's bangs.
  *
  *   tap ── skip(n) ── steps grow ──┐
  *       └── MIN_ROLL_MS ───────────┴── shown: click · blown · reached
@@ -32,6 +32,7 @@ import type { AwardRule, StepView } from '@/api/types'
 import { useSoundStage } from '@/ui/useSoundAwake'
 import PushLuckBriefing from './PushLuckBriefing.vue'
 import PushLuckFrame from './PushLuckFrame.vue'
+import { START_LOOKAHEAD_SECONDS } from '@/ui/audio'
 import { glowOf } from './glow'
 import { playBlow, playClick, playLatch, playReached, playSecured } from './pushSound'
 import { asPushLuckRoll } from './types'
@@ -71,6 +72,10 @@ const ended = computed(() => blown.value || reached.value)
 const risk = computed(() => shown.value * props.payload.stepPercent)
 const glow = computed(() => glowOf(shown.value))
 
+// The bangs sound START_LOOKAHEAD_SECONDS after playBlow; the flares wait as long to land on them.
+// Until then the button keeps its glow; it ends pale by the animation's last frame, not by .push-dead.
+const flareDelay = `${START_LOOKAHEAD_SECONDS * 1000}ms`
+
 /** From the tap until its roll shows, or the request is refused. */
 const rolling = ref(false)
 /** The suspense has run out; true while nothing is rolling. */
@@ -84,7 +89,7 @@ const locked = computed(
   () => props.disabled || props.submitted || rolling.value || ended.value || securing.value,
 )
 
-/** Only a blow-out seen live flickers; one found on mount is just a burnt-out button. */
+/** Only a blow-out seen live flares; one found on mount is just a burnt-through button. */
 const flashing = ref(false)
 
 // One automatic hand-in per mount: after a failed one the player retries by hand, never a loop.
@@ -195,13 +200,17 @@ const label = computed(() => {
           :aria-label="label"
           :disabled="locked"
           class="relative aspect-square w-[56%] cursor-pointer touch-manipulation select-none disabled:cursor-not-allowed"
-          :class="{ 'push-tremble': rolling, 'push-dead': blown, 'push-flicker': flashing }"
+          :class="{
+            'push-tremble': rolling,
+            'push-dead': blown && !flashing,
+            'push-flicker': flashing,
+          }"
           @click="press"
         >
           <span
             aria-hidden="true"
             class="push-face push-disc absolute inset-0 rounded-full"
-            :style="{ '--glow': glow }"
+            :style="{ '--glow': glow, animationDelay: flareDelay }"
           />
           <!-- A blown button is blank: its number went with it. -->
           <span
@@ -261,12 +270,19 @@ const label = computed(() => {
 /* Game artwork, not app UI: the same red in light and dark. `--glow` is glowOf(clicks). */
 .push-disc {
   background: radial-gradient(circle at 35% 30%, #f87171, #dc2626 45%, #991b1b);
-  filter: brightness(var(--glow, 1));
+  filter: saturate(1) brightness(var(--glow, 1));
 }
 
-/* Burnt out: what the flicker ends on. */
+/* Burnt through: pale, what the flares fade to. Same functions as every other filter here, so
+   they interpolate. Without motion there are no flares to end on it. */
 .push-dead .push-face {
-  filter: brightness(0.3) saturate(0.4);
+  filter: saturate(0.15) brightness(1.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .push-flicker .push-face {
+    filter: saturate(0.15) brightness(1.7);
+  }
 }
 
 /* Securing is the safe way out: a light green, the same in light and dark like the button. */
@@ -296,7 +312,7 @@ button:active:not(:disabled) .push-face {
     0 6px 12px rgb(0 0 0 / 0.3);
 }
 
-/* Reduced motion: no tremble (the label dims instead), and no flicker — the button just dies. */
+/* Reduced motion: no tremble (the label dims instead), and no flares — the button just goes pale. */
 @media (prefers-reduced-motion: no-preference) {
   .push-tremble {
     animation: push-tremble 90ms linear infinite;
@@ -319,33 +335,24 @@ button:active:not(:disabled) .push-face {
   }
 }
 
-/* Three flares in one second, the most WCAG 2.3.1 allows; each up in 40 ms, then dark, each
-   weaker; the last dark is the burnt-out button. Peaks at 0, 350 and 700 ms: on pushSound's
-   BLOW_BANGS_S. Lasts BLOW_MS. */
+/* Three white flares in one second, the most WCAG 2.3.1 allows: each struck at once, like the
+   bang, then back to the glow; after the last the button fades pale. Peaks at 0, 350 and 700 ms:
+   pushSound's BLOW_BANGS_S. Grey first, then bright, is white; the other way round stays grey.
+   Lasts BLOW_MS. */
 @keyframes push-flicker {
-  0% {
-    filter: brightness(var(--glow, 1));
-  }
-  4% {
-    filter: brightness(2.6);
-  }
-  22%,
-  35% {
-    filter: brightness(0.3) saturate(0.4);
-  }
-  39% {
-    filter: brightness(2.2);
-  }
-  57%,
+  0%,
+  35%,
   70% {
-    filter: brightness(0.3) saturate(0.4);
+    filter: saturate(0) brightness(3.5);
   }
-  74% {
-    filter: brightness(1.8);
+  18%,
+  32%,
+  53%,
+  67% {
+    filter: saturate(1) brightness(var(--glow, 1));
   }
-  95%,
   100% {
-    filter: brightness(0.3) saturate(0.4);
+    filter: saturate(0.15) brightness(1.7);
   }
 }
 </style>

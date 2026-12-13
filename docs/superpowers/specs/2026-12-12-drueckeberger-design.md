@@ -193,8 +193,9 @@ Klick ──► POST step (Eingabe: keine)
 - **Der Wurf braucht Spannung:** Während der Anfrage zittert der Knopf; die Latenz ist Teil der
   Spannung, nicht Wartezeit. Eine Mindestdauer stellt der Bauende im Labor ein.
 - **Überstanden:** kurzer Klack, die Prozentzahl im Knopf steigt.
-- **Durchgebrannt:** nur der Knopf flackert dreimal in einer Sekunde auf (mehr erlaubt WCAG nicht),
-  dazu ein Kurzschluss, und bleibt dunkel und leer zurück; bei reduzierter Bewegung kein Flackern
+- **Durchgebrannt:** nur der Knopf blitzt dreimal in einer Sekunde weiß auf (mehr erlaubt WCAG
+  nicht), jeweils hart auf einem Knall des Kurzschlusses, und bleibt blass und leer zurück, kein
+  Schwarz; bei reduzierter Bewegung kein Blitzen
   ([frontend-ui.md](../../../.claude/guidelines/frontend-ui.md)). Danach geht die Abgabe von selbst raus.
 - **Gesichert:** Kasse klingelt, Abgabe geht raus.
 - Ton über `useSoundStage()` wie bei den anderen Brettern.
