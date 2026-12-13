@@ -31,7 +31,7 @@ import type { AwardRule, StepView } from '@/api/types'
 import { useSoundStage } from '@/ui/useSoundAwake'
 import PushLuckBriefing from './PushLuckBriefing.vue'
 import PushLuckFrame from './PushLuckFrame.vue'
-import { playBurst, playClick, playReached, playSecured } from './pushSound'
+import { playBurst, playClick, playLatch, playReached, playSecured } from './pushSound'
 import { asPushLuckRoll } from './types'
 import type { PushLuckPayload } from './types'
 
@@ -114,6 +114,7 @@ onBeforeUnmount(() => clearTimeout(suspense))
 function press(): void {
   if (locked.value) return
 
+  playLatch()
   rolling.value = true
   suspenseOver = false
   suspense = setTimeout(() => {

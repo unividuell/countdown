@@ -3,10 +3,11 @@ import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 import type { StepView } from '@/api/types'
 import PushLuckBoard, { MIN_ROLL_MS } from '../PushLuckBoard.vue'
-import { playBurst, playClick, playReached, playSecured } from '../pushSound'
+import { playBurst, playClick, playLatch, playReached, playSecured } from '../pushSound'
 import type { PushLuckPayload } from '../types'
 
 vi.mock('../pushSound', () => ({
+  playLatch: vi.fn(),
   playClick: vi.fn(),
   playBurst: vi.fn(),
   playReached: vi.fn(),
@@ -141,6 +142,17 @@ describe('PushLuckBoard', () => {
     await button(w).trigger('click')
 
     expect(w.emitted('skip')).toEqual([[0], [0]])
+  })
+
+  it('a tap latches at once, a locked one does not', async () => {
+    vi.useFakeTimers()
+    const w = mountBoard()
+
+    await button(w).trigger('click')
+    expect(playLatch).toHaveBeenCalledTimes(1)
+
+    await button(w).trigger('click')
+    expect(playLatch).toHaveBeenCalledTimes(1)
   })
 
   it('the result shows no earlier than MIN_ROLL_MS after the tap', async () => {

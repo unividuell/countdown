@@ -4,10 +4,12 @@ import {
   BURST_BUZZ_HZ,
   BURST_THUD_HZ,
   CLICK_HZ,
+  LATCH_HZ,
   REACHED_HZ,
   SECURED_HZ,
   playBurst,
   playClick,
+  playLatch,
   playReached,
   playSecured,
 } from '../pushSound'
@@ -18,6 +20,14 @@ vi.mock('@/ui/soundOutput', async () => (await import('@/ui/__tests__/fakeGraph'
 
 describe('pushSound', () => {
   beforeEach(resetGraph)
+
+  it('a press latches: a snap, then a knock below the release', () => {
+    playLatch()
+
+    expect(noises).toHaveLength(1)
+    expect(bodies().map(({ hz }) => hz)).toEqual([LATCH_HZ])
+    expect(LATCH_HZ).toBeLessThan(CLICK_HZ)
+  })
 
   it('a click knocks once', () => {
     playClick()
@@ -52,7 +62,7 @@ describe('pushSound', () => {
   })
 
   it('stays silent while the graph sleeps or is muted', () => {
-    const all = [playClick, playBurst, playReached, playSecured]
+    const all = [playLatch, playClick, playBurst, playReached, playSecured]
 
     graph.state = 'suspended'
     all.forEach((play) => play())

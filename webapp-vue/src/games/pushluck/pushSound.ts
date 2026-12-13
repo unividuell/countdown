@@ -1,7 +1,8 @@
 /**
  * Drückeberger's voice, synthesised into `soundOutput` like the knock: nothing to load.
  *
- *   click     one short knock: survived, the risk climbs
+ *   latch     the press: a snap, then a knock an octave below the release, like a pen clicking in
+ *   click     one short knock, the release: survived, the risk climbs
  *   burst     a short circuit: a clipped mains buzz on a bad contact, crackling sparks, three
  *             bangs on the board's three flashes, then the buzz sags and dies
  *   reached   four knocks rising, the last rings
@@ -13,6 +14,26 @@ import { QUIET, STOP_FADE_S, knocks } from '@/ui/woodKnock'
 
 /** A5: brighter than Hochstapler's stop, a click rather than a cut. */
 export const CLICK_HZ = 880
+
+/** A4: the press clicks in an octave below the release. */
+export const LATCH_HZ = 440
+const LATCH_SNAP_S = 0.01
+
+/** The button is pressed: it latches until the roll shows and the click releases it. */
+export function playLatch(): void {
+  const graph = soundGraph()
+  if (!graph) return
+
+  const at = graph.currentTime + START_LOOKAHEAD_SECONDS
+  noise(graph, soundOutput(graph), {
+    at,
+    seconds: LATCH_SNAP_S,
+    type: 'bandpass',
+    hz: 3000,
+    peak: 0.2,
+  })
+  knocks(graph).knock(at, LATCH_HZ)
+}
 
 /** A click survived. */
 export function playClick(): void {
