@@ -51,7 +51,7 @@
    * (`card`: html, or (secondsIn) => html), a still (`src`) or a `clip` played from frame `from`
    * at `rate` clip frames per video frame, a `placeholder` (name of what is still missing) or a
    * `terminal` (lines for terminalState, needs terminal.js). cfg.clips: frame count per folder under
-   * clips/. cfg.music: track path or { music, overlays } (audio.mjs). cfg.theme: 'dark' (default) or 'light' — stage, cards, captions and fades follow it.
+   * clips/. A shot's `grade: 'sepia'` tints picture and card, for the farewell. cfg.music: track path or { music, overlays } (audio.mjs). cfg.theme: 'dark' (default) or 'light' — stage, cards, captions and fades follow it.
    */
   function start({ fps = 30, end, music, clips = {}, timeline, theme = 'dark' }) {
     // comp.html calls this from its head, before the parser has opened a body.
@@ -81,6 +81,7 @@
       $('card').style.display = isCard ? 'flex' : 'none'
       $('term').style.display = isTerm ? 'block' : 'none'
       $('soft').style.display = shot.dof ? 'block' : 'none'
+      $('stage').dataset.grade = shot.grade ?? ''
       $('fill').style.display = isCard || isTerm ? 'none' : 'block'
 
       if (isTerm) {

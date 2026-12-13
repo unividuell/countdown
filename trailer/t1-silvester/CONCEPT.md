@@ -50,20 +50,20 @@ Zeiten in Musikzeit = Videozeit.
 
 | # | Musik | Inhalt | Quelle |
 |---|---|---|---|
-| 1 | 0:00–0:04,4 Anschwellen | Weiß, der Original-Header blendet ein | Prod |
-| 2 | 0:04,4–0:21,9 Intro | Abschied: T−-Header, Mitgliederliste, Karte „Spielfrei“. Atempause 0:11,0: „Danke für 3 Jahre!“, Atempause 0:19,7: Blende auf Weiß, „Aber …“ | Prod, ohne Login (nur dort die echte Mitgliederliste) |
-| 3 | 0:21,9–0:35,0 Drop (6 Takte) | Neuer Rahmen baut sich auf: Farben und Schrift, Member fliegen ein, Lautsprecher-Icon von aus auf an (nur sichtbar, das Icon macht keinen Ton) | lokale App, hell |
+| 1 | 0:00–0:04,4 Anschwellen | Aus Weiß: „2024–2026“ | – |
+| 2 | 0:04,4–0:21,9 Intro | Abschied in Sepia: ganzer erster Bildschirm des Originals (Header, Mitgliederliste, Karte „Spielfrei“), nicht beschnitten. „Danke für 3 Jahre!“, Blende auf Weiß, ~4 s nur Weiß (wirkt wie das Ende), auf der Atempause 0:19,7: „2027“ | Prod, ohne Login (nur dort die echte Mitgliederliste) |
+| 3 | 0:21,9–0:35,0 Drop (6 Takte) | Neuer Rahmen baut sich auf: Farben und Schrift, Member fliegen ein, Lautsprecher-Icon lange aus, dann an (nur sichtbar, das Icon macht keinen Ton) | lokale App, hell |
 | 4 | 0:35,0–0:43,7 (4 Takte) | Terminal, schwarz (bricht das Helle bewusst): `rm firebase.json` → `docker compose up` → Boot-Logs, mittendrin abgeschnitten | simuliert |
-| 5 | 0:43,7–0:48,0 (2 Takte) | `deduster` mit Gruppenbild, kurz vor Spielende: Das meiste Bild ist schon frei, nur 2–3 Kacheln werden noch freigeklickt · „Das Beste bleibt.“ | Labor, Seed 8; Aufnahme spult bis kurz vor Schluss vor |
+| 5 | 0:43,7–0:48,0 (2 Takte) | `deduster` mit Gruppenbild, früh im Spiel (ein Fünftel frei), ganze Spielkarte. Echte Kacheln werden aufgedeckt, eine Treffer-Welle pro Tipp, auf der Kachel | Labor, Seed 8; Aufnahme spult vor |
 | 6 | 0:48,0–0:56,8 | frei (Platzhalter) | – |
-| 7 | 0:56,8–1:05,5 | 14 Game-Header, einer pro Schlag (14 Schläge), dann 2 Schläge Schlusstext | Labor |
-| 8 | 1:05,5–1:14,2 | Trophäe, ~8 s · „Wer trägt sich ein?“ (Wanderpokal: Jeder Editions-Sieger graviert sich ein, für die Ewigkeit. Nur andeuten, nicht erklären). Bis die Aufnahme da ist: Platzhalter | Aufnahme vom Nutzer, folgt |
-| 9 | 1:14,2–1:20,8 Ausklang | Rangeln: ein Member überholt nach Punktzuwachs · „Komplett überarbeitet.“ | lokale App, hell |
-| 10 | 1:20,8–1:22,9 leiser Takt | Gag als Überblendung: Ab ~1:19,5 Nahaufnahme `echo-locate`-Brett, eine Welle läuft los. Bei 1:20,8 sinkt die Musik weich auf ~20 %, der hintere Teil des Gags (ab 1,75 s, 1,89 s lang) liegt darüber. Bis 1:22,9 steigt die Musik wieder auf voll, in die Reprise. Kein Stopp, kein Einschub, die Länge bleibt 1:36 | Labor + `music/gag-source.flac` |
-| 11 | 1:22,9–1:31,7 Reprise | Neuer Rahmen, ruhig · „Demnächst“ | lokale App, hell |
+| 7 | 0:56,8–1:05,5 | 14 Runden-Poster, eins pro Schlag (14 Schläge), auf das Namensband gerahmt · „Mehr Abwechslung“ (2 Schläge) | Labor (`?ramp=1`) |
+| 8 | 1:05,5–1:14,2 | Trophäe, ~6,5 s, dann „Wer trägt sich ein?“ (Wanderpokal: Jeder Editions-Sieger graviert sich ein, für die Ewigkeit. Nur andeuten, nicht erklären). Bis die Aufnahme da ist: Platzhalter | Aufnahme vom Nutzer, folgt |
+| 9 | 1:14,2–1:20,8 Ausklang | Rangeln: Fry überholt Bender nach einer `guess-hue`-Runde (Phase 2, zweiter Spieler trifft genau). Ausschnitt endet über dem Rätseltext · „Komplett überarbeitet.“ | Labor, hell |
+| 10 | 1:20,8–1:22,9 leiser Takt | „Komplett überarbeitet.“ (kein Gag mehr) | – |
+| 11 | 1:22,9–1:31,7 Reprise | Community-Seite baut sich erneut auf, animiert | lokale App, hell |
 | 12 | 1:31,7–1:36,1 Ausblenden | „Demnächst“ bleibt als Endbild stehen | – |
 
-Texte außer „Danke für 3 Jahre!“ sind Platzhalter; „Demnächst“ steht fest.
+Jeder Text steht auf einer eigenen Karte, nie über einem Bild. Kein Gag: `echo-locate` und `gag-source.flac` sind raus.
 
 ## Ansätze
 

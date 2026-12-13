@@ -3,6 +3,7 @@
 //   cd t1-silvester && SCALE=2 node motion.mjs deduster   -> only these, quick look
 import { mkdir } from 'node:fs/promises'
 import { open, login, BASE, session, lab, clipOf, assertNoName, recordGuarded } from '../lib.mjs'
+import { prepare } from '../record.mjs'
 
 const only = process.argv.slice(2)
 const want = (name) => only.length === 0 || only.includes(name)
@@ -32,66 +33,83 @@ if (want('speaker')) {
   if ((await toggle.getAttribute('aria-pressed')) === 'true') { await toggle.click(); await page.clock.runFor(500) }
   const box = await toggle.boundingBox()
   await recordGuarded(page, 'speaker', {
-    clip: [0, 0, 360, 120], frames: 90,
-    step: async (i) => { if (i === 30) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2) },
+    clip: [0, 0, 360, 120], frames: 150,
+    step: async (i) => { if (i === 85) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2) },
   })
   await browser.close()
 }
 
 if (want('rangeln')) {
-  // The others tip first on one guess-hue seed; Bender's tip comes last, on camera, and the reveal
-  // that follows moves the standings: the member row rearranges.
-  const seed = 5200 + Math.floor(Math.random() * 1000)
-  const path = `/c/huettehuette/lab/guess-hue?seed=${seed}`
-  const others = { Fry: 14, 'Turanga Leela': 3, 'Prof Farnsworth': 30, amy: 52, Scruffy: 8 }
-  for (const [name, presses] of Object.entries(others)) {
-    const { browser, page } = await open({ scale: 1 })
-    await page.setViewportSize({ width: 360, height: 1100 })
-    await login(page, name)
-    await page.goto(BASE + path)
-    await page.waitForTimeout(2500)
-    await page.locator('[aria-label="Farbton"]').first().focus()
-    for (let k = 0; k < presses; k++) await page.keyboard.press('ArrowRight')
+  // A real overtake: Bender tips first on a phase-two guess-hue round and leads provisionally;
+  // then Fry, recorded, hits the target the lab returned to Bender and takes the closest award.
+  // The member row moves Fry past Bender. Same as "Spieler wechseln" in the lab, one context each.
+  const seed = 8000 + Math.floor(Math.random() * 1000)
+  const path = `/c/huettehuette/lab/guess-hue?seed=${seed}&phase=TWO`
+  const tip = async (page) => {
     const hold = page.getByRole('button', { name: /Tipp bestätigen/ })
     const b = await hold.boundingBox()
-    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
-    await page.mouse.down()
-    await page.waitForTimeout(3000)
-    await page.mouse.up()
-    await page.waitForTimeout(800)
-    await browser.close()
+    return [b.x + b.width / 2, b.y + b.height / 2]
   }
 
-  const { browser, page } = await session(path, LIGHT)
-  const wheel = await page.locator('[aria-label="Farbton"]').first().boundingBox()
-  const centre = [wheel.x + wheel.width / 2, wheel.y + wheel.height / 2]
-  const ring = (deg) => [centre[0] + wheel.width * 0.445 * Math.cos((deg * Math.PI) / 180), centre[1] + wheel.width * 0.445 * Math.sin((deg * Math.PI) / 180)]
-  // Only the header with the member row: the wheel and the description stay out of the picture.
+  const first = await open({ scale: 1 })
+  await first.page.setViewportSize({ width: 360, height: 1100 })
+  await login(first.page, 'Bender')
+  const answer = first.page.waitForResponse((r) => r.url().includes('/guess-hue/guess') && r.request().method() === 'POST')
+  await first.page.goto(BASE + path)
+  await first.page.waitForTimeout(2500)
+  await first.page.locator('[aria-label="Farbton"]').first().focus()
+  for (let k = 0; k < 40; k++) await first.page.keyboard.press('ArrowRight')
+  await first.page.mouse.move(...(await tip(first.page)))
+  await first.page.mouse.down()
+  await first.page.waitForTimeout(3000)
+  await first.page.mouse.up()
+  const { payload, solution } = await (await answer).json()
+  await first.browser.close()
+
+  const { browser, context, page } = await open({ scale: Number(process.env.SCALE ?? 6), theme: 'light' })
+  await page.setViewportSize({ width: 360, height: 1100 })
+  await login(page, 'Fry')
+  await prepare(context)
+  await page.clock.install()
+  await page.clock.pauseAt(new Date(Date.now() + 5000))
+  await page.goto(BASE + path)
+  await page.waitForTimeout(1500)
+  await page.clock.runFor(3000)
+  await page.waitForTimeout(800)
+  // One key = 1°, from the round's start hue.
+  const turn = Math.round((((solution.targetHue - payload.initHue) % 360) + 360) % 360)
+  await page.locator('[aria-label="Farbton"]').first().focus()
+  for (let k = 0; k < Math.floor(turn / 10); k++) await page.keyboard.press('PageUp')
+  for (let k = 0; k < turn % 10; k++) await page.keyboard.press('ArrowRight')
+  await page.clock.runFor(500)
+  const disc = await tip(page)
+  // Header, member row and the game's name bar; the puzzle text below it is game content.
   await recordGuarded(page, 'rangeln', {
-    clip: [0, 0, 360, 230], frames: 420,
+    clip: [0, 0, 360, 275], frames: 420,
     step: async (i) => {
-      if (i === 3) { await page.mouse.move(...ring(-120)); await page.mouse.down() }
-      if (i > 3 && i <= 40) await page.mouse.move(...ring(-120 + (i - 3) * 1.4))
-      if (i === 42) await page.mouse.up()
-      if (i === 50) { await page.mouse.move(...centre); await page.mouse.down() }
-      if (i === 125) await page.mouse.up()
+      if (i === 20) { await page.mouse.move(...disc); await page.mouse.down() }
+      if (i === 100) await page.mouse.up()
     },
   })
   await browser.close()
 }
 
 if (want('deduster')) {
-  // Seed 8 draws the group photo (pool image 52 of 73, local pool). The run is played perfectly in
-  // virtual time without screenshots until three tiles are left; those three are recorded.
-  const { browser, page } = await lab('deduster', { seed: 8, height: 900, ...LIGHT })
-  const field = await page.locator('[data-test="deduster-field"]').boundingBox()
+  // Seed 8 draws the group photo (pool image 52 of 73, local pool). Played perfectly in virtual
+  // time without screenshots until a fifth of the tiles are off; then recorded, game card uncropped.
+  const { browser, page } = await lab('deduster', { seed: 8, height: 1100, ...LIGHT })
   const cells = await page.locator('[data-test="deduster-cell"]').count()
-  const cols = await page.evaluate(() => getComputedStyle(document.querySelector('[data-test="deduster-field"] .grid')).gridTemplateColumns.split(' ').length)
-  const rows = cells / cols
   const revealed = () => page.evaluate(() => [...document.querySelectorAll('[data-test="deduster-cell"]')].flatMap((c, i) => (c.classList.contains('opacity-0') ? [i] : [])))
-  const tap = (i) => page.mouse.click(field.x + ((i % cols) + 0.5) * (field.width / cols), field.y + (Math.floor(i / cols) + 0.5) * (field.height / rows))
+  // The tile's own box, measured per tap: the field moves once the cover is gone.
+  const tap = async (i) => {
+    const b = await page.locator('[data-test="deduster-cell"]').nth(i).boundingBox()
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+  }
 
-  // Hold START until the cover is gone.
+  // One ripple per tap: a finished ripple lingers a frame in its base style (opaque, unshifted, so a
+  // disc beside the tile) until onfinish removes it. Invisible base style; the animation still shows.
+  await page.addStyleTag({ content: '[data-test="deduster-field"] > span.rounded-full { opacity: 0 }' })
+
   const start = page.locator('[data-test="hold-button"]')
   const sb = await start.boundingBox()
   await page.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2)
@@ -102,22 +120,44 @@ if (want('deduster')) {
   // A newly fallen tile is answered 250 ms later: a human reaction, inside any beat.
   const seen = new Set()
   let due = null
-  const tick = async (ms) => {
-    await page.clock.runFor(ms)
-    // Walk CSS/WAAPI animations along too, or every tap's ripple stays frozen on the photo.
-    await page.evaluate((d) => window.__seek(d), ms)
+  const answer = async (ms) => {
     const now = await revealed()
     const fresh = now.find((i) => !seen.has(i))
     if (fresh !== undefined) { now.forEach((i) => seen.add(i)); due = { tile: fresh, left: 250 } }
     if (due && (due.left -= ms) <= 0) { await tap(due.tile); due = null }
   }
-  while (seen.size < cells - 3) await tick(50)
+  while (seen.size < Math.round(cells / 5)) {
+    await page.clock.runFor(50)
+    // Walk animations along too, or every tap's ripple stays frozen on the photo.
+    await page.evaluate((d) => window.__seek(d), 50)
+    await answer(50)
+  }
   console.log('deduster: fast-forwarded to', seen.size, 'of', cells)
 
-  await recordGuarded(page, 'deduster', {
-    clip: [0, field.y, 360, field.height], frames: 150,
-    step: async () => { const now = await revealed(); const fresh = now.find((i) => !seen.has(i)); if (fresh !== undefined) { now.forEach((i) => seen.add(i)); due = { tile: fresh, left: 250 } } if (due && (due.left -= 1000 / 30) <= 0) { await tap(due.tile); due = null } },
-  })
+  const [, top] = await clipOf(page, '[data-test="game-header"]')
+  await recordGuarded(page, 'deduster', { clip: [0, top, 360, 640], frames: 150, step: () => answer(1000 / 30) })
+  await browser.close()
+}
+
+if (want('posters')) {
+  // One still per game: the round poster the lab stands in front of a fresh round (?ramp=1).
+  await mkdir('shots', { recursive: true })
+  for (const id of GAMES) {
+    const { browser, page } = await session(`/c/huettehuette/lab/${id}?seed=${3000 + GAMES.indexOf(id)}&ramp=1`, { height: 1100, ...LIGHT })
+    // The whole poster, uncropped.
+    const clip = await clipOf(page, '[data-test="ramp-poster"]')
+    await assertNoName(page, clip)
+    await page.screenshot({ path: `shots/poster-${id}.png`, clip: { x: clip[0], y: clip[1], width: clip[2], height: clip[3] } })
+    console.log('poster', id)
+    await browser.close()
+  }
+  // Then: python3 poster-focus.py > shots/posters.js (shape and name band of each).
+}
+
+if (want('reprise')) {
+  // The community page coming up again at its own pace: flip-dots and avatars in motion.
+  const { browser, page } = await session('/c/huettehuette/', { height: 640, settle: 0, ...LIGHT })
+  await recordGuarded(page, 'reprise', { clip: [0, 0, 360, 640], frames: 300, slow: 1.4 })
   await browser.close()
 }
 

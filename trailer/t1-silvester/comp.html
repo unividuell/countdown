@@ -6,6 +6,12 @@
 <script src="../engine/terminal.js"></script>
 <script src="terminal-lines.js"></script>
 
+<script src="shots/posters.js"></script>
+<style>
+  /* A sentence on its own card: smaller than .big, normal case. */
+  #card .say { font-weight: 700; font-size: 80px; line-height: 1.15; text-align: center; padding: 0 90px; }
+</style>
+
 <script>
   // Music: Pixabay 146972 "Nature Report", used whole. 110.04 BPM, measured at the attacks:
   // bar n starts at T(n); phrases of 4 bars; bar 10 is the drop. Sections follow CONCEPT.md.
@@ -14,64 +20,62 @@
   const END = 96.05
 
   // Frame counts per folder under clips/.
-  const CLIPS = { 'orig-header': 150, 'orig-members': 150, 'orig-card': 150, frame: 400, speaker: 90, rangeln: 420, deduster: 150, 'echo-wave': 120 }
+  const CLIPS = { 'orig-page': 300, frame: 400, speaker: 150, rangeln: 420, deduster: 150, reprise: 300 }
 
-  // All 14 games by ID, one header per beat.
+  // All 14 games by ID, one round poster per beat, framed on its name band (raster posters: top).
   const GAMES = ['copy-blocks', 'deduster', 'echo-locate', 'find-pattern', 'guess-hue', 'match-scale', 'mix-color',
     'paint-ratio', 'place-patch', 'push-luck', 'song-snippet', 'spot-object', 'stack-floor', 'turn-pipes']
-  const headers = GAMES.map((id, k) => ({ t: T(26) + k * BEAT, src: `shots/header-${id}.png`, cams: [cam(0.33, 0.5, 0.62), cam(0.31, 0.5, 0.56)] }))
+  const posterCam = (id, w) => {
+    // Visible height as a fraction of the poster at width fraction w, on a 9:16 stage.
+    const h = ((16 / 9) * w) / POSTERS[id].aspect
+    const y = Math.min(1 - h / 2, Math.max(h / 2, POSTERS[id].band ?? 0))
+    return cam(0.5, y, w)
+  }
+  const posters = GAMES.map((id, k) => ({ t: T(26) + k * BEAT, src: `shots/poster-${id}.png`, cams: [posterCam(id, 1), posterCam(id, 0.9)] }))
 
+  // Text never lies over a picture: every line stands on a card of its own.
   const big = (text) => `<div class="big">${text}</div>`
+  const say = (text) => `<div class="say">${text}</div>`
 
   const timeline = [
-    // 1–2 Farewell: the original, from white, quiet. Thanks in the first breath, "Aber …" in the second.
-    { t: 0, clip: 'orig-header', from: 0, rate: 0.5, cams: [cam(0.5, 0.5, 1), cam(0.62, 0.5, 0.78)], fadeIn: 2.5 },
-    { t: T(2), clip: 'orig-members', from: 0, rate: 0.7, cams: [cam(0.3, 0.5, 0.9), cam(0.62, 0.5, 0.9)] },
-    { t: T(5), clip: 'orig-card', from: 20, rate: 0.6, cams: [cam(0.3, 0.3, 0.75), cam(0.5, 0.5, 1)], caption: 'Danke für 3 Jahre!', captionUntil: 7.6, fadeOut: 1.2 },
-    { t: T(9), card: big('Aber …'), scale: [1, 1.06] },
+    // 1–2 Farewell, sepia: the years, the original's first screen, thanks. Then white, long enough
+    // to pass for the end, and the turn of the year on the breath at 0:19,7.
+    { t: 0, card: big('2024–2026'), grade: 'sepia', scale: [1, 1.05], fadeIn: 1.5 },
+    { t: T(2), clip: 'orig-page', from: 0, rate: 0.5, grade: 'sepia', cams: [cam(0.5, 0.5, 1), cam(0.5, 0.36, 0.78)] },
+    { t: T(5), card: say('Danke für 3 Jahre!'), grade: 'sepia', scale: [1, 1.05] },
+    { t: T(6), clip: 'orig-page', from: 120, rate: 0.5, grade: 'sepia', cams: [cam(0.5, 0.5, 0.9), cam(0.5, 0.5, 1)], fadeOut: 1.5 },
+    { t: T(7), card: '' },
+    { t: T(9), card: big('2027'), scale: [1, 1.06] },
 
-    // 3 Drop: the new frame builds up — fly-in, the sound switch, then the board at rest.
+    // 3 Drop: the new frame builds up, then the sound switch — off for a while, then on.
     { t: T(10), clip: 'frame', from: 0, rate: 1, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.45, 0.9)], flash: 0.4 },
-    { t: T(10) + 16 * BEAT, clip: 'speaker', from: 10, rate: 1, cams: [cam(0.76, 0.3, 0.42), cam(0.76, 0.3, 0.36)] },
-    { t: T(10) + 20 * BEAT, clip: 'frame', from: 320, rate: 0.5, cams: [cam(0.5, 0.3, 0.8), cam(0.5, 0.3, 0.7)] },
+    { t: T(10) + 16 * BEAT, clip: 'speaker', from: 20, rate: 1, cams: [cam(0.76, 0.3, 0.42), cam(0.76, 0.3, 0.36)] },
 
     // 4 Under the hood: hard cut to black.
     { t: T(16), terminal: window.TERMINAL_LINES },
 
-    // 5 The best stays: the group photo, three tiles before the end.
-    { t: T(20), clip: 'deduster', from: 0, rate: 1.1, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.5, 0.85)], caption: 'Das Beste bleibt.', captionUntil: 4.2 },
+    // 5 The group photo, mostly covered, the whole game card.
+    { t: T(20), clip: 'deduster', from: 0, rate: 1, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.45, 0.9)] },
 
     // 6 Free for now.
     { t: T(22), placeholder: 'frei' },
 
-    // 7 Fourteen games, one per beat, then the count.
-    ...headers,
-    { t: T(26) + 14 * BEAT, card: big('14 Spiele') },
+    // 7 Fourteen games, one poster per beat, then the line.
+    ...posters,
+    { t: T(26) + 14 * BEAT, card: say('Mehr Abwechslung') },
 
-    // 8 The trophy: still to come.
-    { t: T(30), placeholder: 'Trophäe', caption: 'Wer trägt sich ein?', captionUntil: 8.4 },
+    // 8 The trophy, then the question.
+    { t: T(30), placeholder: 'Trophäe' },
+    { t: T(33), card: say('Wer trägt sich ein?'), scale: [1, 1.04] },
 
-    // 9 The verdict lands in the member row.
-    { t: T(34), clip: 'rangeln', from: 110, rate: 1, cams: [cam(0.5, 0.62, 1), cam(0.5, 0.66, 0.8)], caption: 'Komplett überarbeitet.', captionUntil: 4 },
+    // 9 A real overtake in the member row, then the line.
+    { t: T(34), clip: 'rangeln', from: 30, rate: 1, cams: [cam(0.5, 0.5, 1), cam(0.36, 0.52, 0.74)] },
+    { t: T(37), card: say('Komplett überarbeitet.'), scale: [1, 1.04] },
 
-    // 10 The gag: a ping on the sonar field, the wave runs out; the gag lands at T(37), music ducked.
-    { t: T(37) - 2 * BEAT, clip: 'echo-wave', from: 18, rate: 1, cams: [cam(0.5, 0.5, 0.8), cam(0.5, 0.5, 0.7)] },
-
-    // 11–12 Reprise: the new frame at rest, then the end card stands.
-    { t: T(38), clip: 'frame', from: 340, rate: 0.4, cams: [cam(0.5, 0.45, 0.9), cam(0.5, 0.45, 0.8)] },
+    // 11–12 Reprise: the community page coming up again, then the end card stands.
+    { t: T(38), clip: 'reprise', from: 0, rate: 1, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.45, 0.9)] },
     { t: T(42), card: big('Demnächst'), scale: [1, 1.04] },
   ]
 
-  Trailer.start({
-    fps: 30,
-    end: END,
-    theme: 'light',
-    clips: CLIPS,
-    timeline,
-    music: {
-      music: 'music/nature-report-146972.mp3',
-      // The gag recording is quiet (peak -20.7 dB): raised, the music ducked under it.
-      overlays: [{ src: 'music/gag-source.flac', at: T(37), from: 1.75, gain: 18, duck: { level: 0.2, down: 0.3, up: 0.6, until: T(38) } }],
-    },
-  })
+  Trailer.start({ fps: 30, end: END, theme: 'light', clips: CLIPS, timeline, music: 'music/nature-report-146972.mp3' })
 </script>

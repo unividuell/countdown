@@ -44,3 +44,7 @@ html, body { margin: 0; background: #000; }
 #stage[data-theme='light'] #grade { background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.22) 100%); }
 #stage[data-theme='light'] #fill img { filter: blur(70px) brightness(1.08); }
 #stage[data-theme='light'] #black { background: #fff; }
+
+/* Sepia grade: the farewell to the original, picture and cards alike. */
+#stage[data-grade='sepia'] #fill, #stage[data-grade='sepia'] #sharp, #stage[data-grade='sepia'] #soft,
+#stage[data-grade='sepia'] #card { filter: sepia(0.85) saturate(0.9) contrast(0.95) brightness(1.02); }
