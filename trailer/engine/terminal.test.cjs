@@ -17,3 +17,11 @@ test('the cursor blinks at 2 Hz', () => {
   assert.equal(terminalState(L, 0.1).cursor, true)
   assert.equal(terminalState(L, 0.3).cursor, false)
 })
+
+// A service coming up, docker style: spinner and bar while it runs, a check and its time once done.
+const B = [{ at: 1, kind: 'bar', text: 'countdown-web', dur: 2, done: 'Started', pad: 16, width: 10 }]
+test('a bar starts empty', () => assert.deepEqual(terminalState(B, 1).rows, [' ⠋ countdown-web    [>         ]']))
+test('a bar fills with time', () => assert.deepEqual(terminalState(B, 2).rows, [' ⠋ countdown-web    [=====>    ]']))
+test('the spinner turns at 10 Hz', () => assert.match(terminalState(B, 2.15).rows[0], /^ ⠙ /))
+test('a finished bar shows its check and time', () =>
+  assert.deepEqual(terminalState(B, 3).rows, [' ✔ countdown-web    Started  2.0s']))

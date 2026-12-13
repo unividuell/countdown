@@ -87,7 +87,7 @@
       if (isTerm) {
         const { rows, cursor } = window.terminalState(shot.terminal, secondsIn)
         $('term').innerHTML = rows
-          .map((r, i) => `<div class="${r.startsWith('$ ') ? 'cmd' : 'log'}">${escapeHtml(r)}${cursor && i === rows.length - 1 ? '▍' : ''}</div>`)
+          .map((r, i) => `<div class="${r.startsWith('$ ') ? 'cmd' : 'log'}">${escapeHtml(r).replace('✔', '<span class="ok">✔</span>')}${cursor && i === rows.length - 1 ? '▍' : ''}</div>`)
           .join('')
       } else if (isCard) {
         $('card').innerHTML = shot.placeholder !== undefined

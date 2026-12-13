@@ -1,12 +1,19 @@
 // The terminal shot: Firebase out, the own stack booting. Log lines are cut from a real local boot
 // (docker compose + Spring), trimmed to fit the frame; no hosts, paths or dataset details. It ends
 // mid-boot on purpose: the point is the boot, not "Started".
-// `at` = seconds into the shot. Logs land on half beats (0.2727 s) from the second bar on.
+// `at` = seconds into the shot. The services come up as progress bars, staggered by quarter beats
+// from the second bar on (container names as in the real stack); then the logs stream, one per
+// quarter beat.
 ;(() => {
-  const HALF = 0.5453 / 2
+  const QUARTER = 0.5453 / 4
+  const services = [
+    ['countdown-postgres', 1.9, 'Healthy'],
+    ['countdown-db-backup-1', 1.2, 'Started'],
+    ['countdown-core-1', 2.2, 'Started'],
+    ['countdown-web', 1.6, 'Started'],
+    ['countdown-db-monitor-role-1', 0.9, 'Started'],
+  ]
   const logs = [
-    ' ✔ Container countdown-postgres-1  Started',
-    ' ✔ Container countdown-postgres-1  Healthy',
     'LOG:  starting PostgreSQL 18.6',
     'LOG:  listening on port 5432',
     'LOG:  database system is ready to accept connections',
@@ -26,6 +33,8 @@
   window.TERMINAL_LINES = [
     { at: 0.25, text: 'rm firebase.json', kind: 'cmd' },
     { at: 1.35, text: 'docker compose up -d', kind: 'cmd' },
-    ...logs.map((text, i) => ({ at: 2.181 + i * HALF, text, kind: 'log' })),
+    ...services.map(([text, dur, done], i) => ({ at: 2.181 + i * QUARTER, kind: 'bar', text, dur, done, pad: 27, width: 11 })),
+    { at: 5.0, text: 'docker compose logs -f', kind: 'cmd' },
+    ...logs.map((text, i) => ({ at: 5.9 + i * QUARTER, text, kind: 'log' })),
   ]
 })()
