@@ -15,6 +15,7 @@ import org.unividuell.countdown.core.game.Phase
 import org.unividuell.countdown.core.game.RoundContext
 import org.unividuell.countdown.core.game.StepContext
 import org.unividuell.countdown.core.game.StepRandom
+import org.unividuell.countdown.core.pushluck.Risk
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
 
@@ -49,7 +50,7 @@ class PushLuckGameType(private val mapper: ObjectMapper) : GameType<PushLuckPara
     override fun draw(random: GameRandom, context: RoundContext): PushLuckParams {
         // N is the secret: from the solution stream, never from a published one.
         val target = if (context.phase == Phase.ONE) {
-            val range = targetRange(context.difficulty)
+            val range = Risk.targetRange(context.difficulty)
 
             random.solution.nextIntBetween(min = range.first, maxInclusive = range.last)
         } else {
@@ -130,7 +131,7 @@ class PushLuckGameType(private val mapper: ObjectMapper) : GameType<PushLuckPara
         val roll = input?.get("roll")?.takeIf { it.isInt }?.intValue()?.takeIf { it in 0..99 }
             ?: throw InvalidStepException("a stored click needs a roll 0..99")
 
-        val burst = roll < stage * params.stepPercent
+        val burst = Risk.bursts(roll = roll, stage = stage, stepPercent = params.stepPercent)
 
         return PushLuckRoll(burst = burst, reached = !burst && params.target != null && stage + 1 == params.target)
     }
@@ -141,14 +142,5 @@ class PushLuckGameType(private val mapper: ObjectMapper) : GameType<PushLuckPara
 
         /** Stage 0..101: from stage 100 on a click always bursts. */
         const val STAGES = 102
-
-        /**
-         * N from a window three wide that moves with difficulty: 0.0 -> 6..8, 1.0 -> 14..16.
-         * Narrow, so difficulty sets N more than luck does. At 14..16 one of five gets there ~86 %.
-         */
-        fun targetRange(difficulty: Double): IntRange {
-            val low = 6 + Math.floor(8 * difficulty).toInt()
-            return low..(low + 2)
-        }
     }
 }

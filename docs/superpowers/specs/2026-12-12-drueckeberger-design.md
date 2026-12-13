@@ -10,7 +10,7 @@ Phasen, Punkte, Auflösungs-Takt und Zwischenstand übernimmt es von
 
 **Berührt:** eine Erweiterung am Spielvertrag (das Spiel bestimmt, was von einem Zug gespeichert wird) samt
 ihren Aufrufern in `PlayService` und `LabService`, den Adapter `PushLuckGameType` (id
-`push-luck`) in `game.internal`, im Frontend `games/pushluck/` plus Einträge in `games/registry.ts` und
+`push-luck`) in `game.internal`, die reinen Regeln im Modul `pushluck` (`Risk`), im Frontend `games/pushluck/` plus Einträge in `games/registry.ts` und
 `gamelab/games.ts`. Keine Migration, keine neue Abhängigkeit.
 
 ## Zweck & Spielidee

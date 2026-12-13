@@ -10,6 +10,7 @@ import org.unividuell.countdown.core.game.internal.PushLuckParams
 import org.unividuell.countdown.core.game.internal.PushLuckPayload
 import org.unividuell.countdown.core.game.internal.PushLuckRoll
 import org.unividuell.countdown.core.game.internal.PushLuckSolution
+import org.unividuell.countdown.core.pushluck.Risk
 import org.unividuell.countdown.core.rng.SeededRandom
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
@@ -73,14 +74,12 @@ class PushLuckGameTypeTest {
     }
 
     @Test
-    fun `target stays in its range`() {
+    fun `target covers its window`() {
         val low = (0 until 1000).map { draw(random = random(solution = it), difficulty = 0.0).target!! }
         val high = (0 until 1000).map { draw(random = random(solution = it), difficulty = 1.0).target!! }
 
-        low.all { it in 6..8 } shouldBe true
-        high.all { it in 14..16 } shouldBe true
-        low.toSet() shouldBe (6..8).toSet()
-        high.toSet() shouldBe (14..16).toSet()
+        low.toSet() shouldBe Risk.targetRange(difficulty = 0.0).toSet()
+        high.toSet() shouldBe Risk.targetRange(difficulty = 1.0).toSet()
         (0 until 50).all { draw(random = random(solution = it), phase = Phase.TWO).target == null } shouldBe true
     }
 
@@ -94,19 +93,9 @@ class PushLuckGameTypeTest {
     }
 
     @Test
-    fun `the first click never bursts`() {
-        answer(params = phaseTwo, stage = 0, roll = 0).burst shouldBe false
-    }
-
-    @Test
-    fun `roll equal to the risk survives`() {
+    fun `a click bursts by the risk rule`() {
         answer(params = phaseTwo, stage = 5, roll = 5).burst shouldBe false
         answer(params = phaseTwo, stage = 5, roll = 4).burst shouldBe true
-    }
-
-    @Test
-    fun `the last click always bursts`() {
-        answer(params = phaseTwo, stage = 100, roll = 99).burst shouldBe true
     }
 
     @Test
