@@ -67,7 +67,7 @@ Wörtlich die des Bild-Pools:
 
 **Das Problem.** Handys nehmen in Formaten auf, die die JVM nicht lesen kann: iOS als m4a/AAC,
 Android-Rekorder und Messenger oft als Ogg oder WebM mit Opus. Das JDK liest WAV von Haus aus
-(`javax.sound.sampled`), MP3 über JLayer (schon eine Abhängigkeit, wegen Anspielung). AAC und Opus
+(`javax.sound.sampled`), MP3 über JLayer (schon eine Abhängigkeit, wegen `song-snippet`). AAC und Opus
 gehen nicht ohne ffmpeg, und das ist im Buildpacks-Image nicht enthalten.
 
 **Die Entscheidung.** Der **Browser dekodiert** die gewählte Datei mit `decodeAudioData` — also alles,

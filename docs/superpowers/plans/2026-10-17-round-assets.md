@@ -4,7 +4,7 @@
 
 **Goal:** Ein Asset-Modell für alle Spiele: Spiele erzeugen benannte Assets mit Sichtbarkeit, das Framework speichert sie in `game.round_assets`, prüft einmal für Runde und Labor, und liefert „ab Stufe n“ vorab verschlüsselt (ChaCha20-Poly1305) aus — der Schlüssel kommt mit der Stufe.
 
-**Architecture:** Zuerst drei reine bzw. isolierte Bausteine im Modul `game`: Sichtbarkeitsregel, Versiegeln (mit Golden-Vektor in `shared/`), Speicher. Dann ein Umstellungs-Task, der Spielvertrag, Materialisierung, Tor, Runden-Antwort, Labor und die drei Asset-Spiele auf einmal umzieht (der Vertrag lässt sich nicht halb ändern) und die drei Spieltabellen löscht. Danach Platzierungs unkomprimiertes Stück, die Frontend-Grundlage (`@noble/ciphers`, Helfer, Composable), das Durchreichen von `assets`, Platzierung unter der Hülle, eine Messung auf dem Handy, Musterungs Umzug, Leitlinien.
+**Architecture:** Zuerst drei reine bzw. isolierte Bausteine im Modul `game`: Sichtbarkeitsregel, Versiegeln (mit Golden-Vektor in `shared/`), Speicher. Dann ein Umstellungs-Task, der Spielvertrag, Materialisierung, Tor, Runden-Antwort, Labor und die drei Asset-Spiele auf einmal umzieht (der Vertrag lässt sich nicht halb ändern) und die drei Spieltabellen löscht. Danach `place-patch`s unkomprimiertes Stück, die Frontend-Grundlage (`@noble/ciphers`, Helfer, Composable), das Durchreichen von `assets`, `place-patch` unter der Hülle, eine Messung auf dem Handy, `find-pattern`s Umzug, Leitlinien.
 
 **Tech Stack:** Kotlin 2.4 / Spring Boot 4.1 / Spring Modulith 2.1 / Spring Data JDBC / PostgreSQL 18 · JCA `ChaCha20-Poly1305` · JUnit 5 + kotest-Matcher + mockk + Testcontainers · Vue 3 + TypeScript strict + Vitest + `@vue/test-utils` (happy-dom) · `@noble/ciphers`.
 
@@ -30,9 +30,9 @@
   - Sichtbarkeit in der DB: `SCENE` | `STAGE` (mit `stage`) | `AFTER_GUESS`.
   - Verfahren: ChaCha20-Poly1305, Schlüssel 32 Bytes, Nonce 12 Bytes zufällig, Tag 16 Bytes; Format `nonce ‖ ciphertext ‖ tag` (Klartext + 28 Bytes). Ein Schlüssel **je Asset**.
   - Chiffrat: `Content-Type: application/octet-stream`; Klartext: Medientyp des Assets. `Cache-Control: private, max-age=86400, immutable` unverändert.
-  - Namen: Anspielung `clip-0` … `clip-4` (ab Stufe 0…4), `solution` (nach dem Tipp); Entstauber `photo` (Szene); Platzierung `board`, `patch` (ab Stufe 0); Musterung `board`, `pattern` (ab Stufe 0).
+  - Namen: `song-snippet` `clip-0` … `clip-4` (ab Stufe 0…4), `solution` (nach dem Tipp); `deduster` `photo` (Szene); `place-patch` `board`, `patch` (ab Stufe 0); `find-pattern` `board`, `pattern` (ab Stufe 0).
   - Frontend-Abhängigkeit `"@noble/ciphers": "^2.4.0"`, Import `@noble/ciphers/chacha.js`. **Kein** `crypto.subtle` — die App muss auf dem Handy über LAN-IP per HTTP laufen.
-- **Zwischenstand:** Ab Task 4 passt das Backend nicht mehr zum Frontend; erst nach Task 8 laufen Anspielung, Entstauber und Platzierung wieder im Browser, nach Task 10 Musterung. Jeder Task hält seine Testsuite grün.
+- **Zwischenstand:** Ab Task 4 passt das Backend nicht mehr zum Frontend; erst nach Task 8 laufen `song-snippet`, `deduster` und `place-patch` wieder im Browser, nach Task 10 `find-pattern`. Jeder Task hält seine Testsuite grün.
 
 ## Review Focus
 
@@ -387,7 +387,7 @@ fun `the table refuses a stage row without a key`() {
 
 ### Task 4: Backend auf benannte, versiegelte Assets umstellen
 
-Der Vertrag lässt sich nicht halb ändern: `GameType`, Materialisierung, Tor, Runden-Antwort, Labor und die drei Asset-Spiele ziehen in einem Task um. Musterung bleibt hier unberührt (Task 10).
+Der Vertrag lässt sich nicht halb ändern: `GameType`, Materialisierung, Tor, Runden-Antwort, Labor und die drei Asset-Spiele ziehen in einem Task um. `find-pattern` bleibt hier unberührt (Task 10).
 
 **Files:**
 - Modify: `game/RoundAssets.kt` (+ `RoundAsset`, `RoundAsset.sealed()`), `game/GameType.kt`, `game/GameCatalog.kt`
@@ -430,7 +430,7 @@ Der Vertrag lässt sich nicht halb ändern: `GameType`, Materialisierung, Tor, R
 - `PlayService.asset`: Runde auflösen wie heute (größere Nummer → Historie, `closed`; kleinere → `RoundNotFoundException`). Passt `roundGameId` nicht zur aufgelösten Zeile oder fehlt der Name → `AssetNotFoundException`. Betrachter: `AssetViewer(closed = <Historie>, revealed = play != null, stage = play?.stage ?: 0, guessed = play?.guessedAt != null)`. `AfterGuess` ohne Play-Row → `NotRevealedException`, mit Play-Row ohne Tipp → `AssetForbiddenException`. Szene und Stufen-Chiffrat ohne Play-Row.
 - `RoundResponses.announced`: `roundGameId = current.roundGame.id`, `assetKeys = keysFor(headers = assets.headers(id), viewer = AssetViewer(closed = current.closed, revealed = mine != null, stage = mine?.stage ?: 0, guessed = hasGuessed))`.
 - Labor: `LabRoundStore.assets` wird `List<StoredAsset>?`, `assetsOf(…, produce: () -> List<StoredAsset>)`. `LabService.respond` erzeugt nur, wenn der Tester aufgedeckt hat (`revealed`), sonst `emptyMap()` — vor dem Öffnen kein Deezer-Download. Betrachter: `AssetViewer(closed = false, revealed = revealed, stage = myStage, guessed = mine != null)`. `AfterGuess` ohne Eintrag → `LabAssetForbiddenException`; unbekannter Name → `LabAssetNotFoundException`.
-- Adapter: Anspielung `clip-$i` → `FromStage(i)`, `audio/wav`; `solution` → `AfterGuess`, `audio/mpeg` (das heruntergeladene MP3). Entstauber `photo` → `Scene`, `image/jpeg`. Platzierung `board` (`PlacePatchImages.board(frozen)`, `image/jpeg`) und `patch` (`PlacePatchImages.patch(…)`, `image/png`) → `FromStage(0)`. Ist das Pool-Bild weg: Warnung loggen wie heute, `emptyList()`.
+- Adapter: `song-snippet` `clip-$i` → `FromStage(i)`, `audio/wav`; `solution` → `AfterGuess`, `audio/mpeg` (das heruntergeladene MP3). `deduster` `photo` → `Scene`, `image/jpeg`. `place-patch` `board` (`PlacePatchImages.board(frozen)`, `image/jpeg`) und `patch` (`PlacePatchImages.patch(…)`, `image/png`) → `FromStage(0)`. Ist das Pool-Bild weg: Warnung loggen wie heute, `emptyList()`.
 
 - [ ] **Step 1: Write the failing tests — echte Runde** (`RoundAssetGateTest`, neu geschrieben). Fake `gated-fake`: drei Stufen, `requiresReveal = false`, `produceAssets` = `scene` (Szene, `image/jpeg`, `[98]`), `clip-0` (`FromStage(0)`, `audio/wav`, `[0]`), `clip-1` (`FromStage(1)`, `[1]`), `solution` (`AfterGuess`, `audio/mpeg`, `[99]`). Ankündigen wie heute mit `store.announce`, dann `assets.storeAll(roundGameId = id, assets = gatedGame.produceAssets(params).map { it.sealed() })`. Den Hinweis „laufende Runde zuerst ankündigen, sonst materialisiert `play.asset` sie“ aus dem alten Test behalten.
 
@@ -569,7 +569,7 @@ Expected: Start ohne Fehler. **Lehnt Flyway ab**, weil die angewandten Migration
 
 ---
 
-### Task 5: Platzierungs Stück unkomprimiert
+### Task 5: Stück von `place-patch` unkomprimiert
 
 **Files:**
 - Modify: `core/src/main/kotlin/org/unividuell/countdown/core/imagepool/ImageFit.kt` (+ `pngUncompressed`)
@@ -611,7 +611,7 @@ fun `the patch's size does not depend on where it was cut or how it frays`() {
 
 - [ ] **Step 4: Run tests to verify they pass** — wie Step 2, Expected: PASS
 
-- [ ] **Step 5: Commit** (`Encode Platzierung's patch uncompressed`) — Body: warum (Größe → Position, Spec *Integrität*).
+- [ ] **Step 5: Commit** (`Encode place-patch's patch uncompressed`) — Body: warum (Größe → Position, Spec *Integrität*).
 
 ---
 
@@ -715,7 +715,7 @@ it('revokes its object URL when the scope ends')
 
 ---
 
-### Task 7: `assets` statt `assetUrl` durch alle Hüllen; Entstauber und Anspielung
+### Task 7: `assets` statt `assetUrl` durch alle Hüllen; `deduster` und `song-snippet`
 
 **Files:**
 - Modify: `webapp-vue/src/rounds/RoundCard.vue` (Prop `assets?: RoundAssets` statt `assetUrl`), `rounds/RoundHistory.vue` (`roundAssets(props.slug, item)` je Eintrag), `pages/c/[slug]/index.vue` (`computed(() => roundAssets(slug, round))`), `pages/c/[slug]/lab/[game]/index.vue` (`computed(() => labAssets(…))`)
@@ -723,7 +723,7 @@ it('revokes its object URL when the scope ends')
 - Modify: `games/deduster/types.ts` (`SCENE_ASSET_KEY` → `PHOTO_ASSET = 'photo'`), `games/songsnippet/types.ts` (`clipAsset(stage: number): string` → `` `clip-${stage}` ``, `SOLUTION_ASSET = 'solution'`; die lokale Konstante in `SongPlayerReveal.vue` entfällt)
 - Test: `rounds/__tests__/RoundCard.spec.ts`, `RoundHistory.spec.ts`, `games/deduster/__tests__/DedusterGame.spec.ts`, `games/songsnippet/__tests__/SongSnippetBoard.spec.ts`, `SongPlayerReveal.spec.ts`, `SongSnippetGame.spec.ts`
 
-Platzierung und Musterung bleiben in diesem Task unberührt (Task 8, Task 10).
+`place-patch` und `find-pattern` bleiben in diesem Task unberührt (Task 8, Task 10).
 
 **Interfaces:**
 - Consumes: `RoundAssets`, `roundAssets`, `labAssets`, `loadSealed`, `fetchAssetBlob` (Task 6).
@@ -756,13 +756,13 @@ it('plays the solution from the plain solution asset', async () => { /* fetch(ur
 - [ ] **Step 4: Run the full frontend gate**
 
 Run: `cd webapp-vue && pnpm test && pnpm lint && pnpm typecheck`
-Expected: PASS (Platzierung/Musterung deklarieren noch `assetUrl` — bis Task 8/10 bekommen sie zur Laufzeit nichts, ihre Unit-Tests montieren direkt).
+Expected: PASS (`place-patch`/`find-pattern` deklarieren noch `assetUrl` — bis Task 8/10 bekommen sie zur Laufzeit nichts, ihre Unit-Tests montieren direkt).
 
 - [ ] **Step 5: Commit** (`Pass named round assets to every game`)
 
 ---
 
-### Task 8: Platzierung lädt unter der Hülle
+### Task 8: `place-patch` lädt unter der Hülle
 
 **Files:**
 - Modify: `webapp-vue/src/games/placepatch/types.ts` (`BOARD_ASSET_KEY`/`PATCH_ASSET_KEY` → `BOARD_ASSET = 'board'`, `PATCH_ASSET = 'patch'`)
@@ -796,9 +796,9 @@ it('lays the cover in the scene state it is given', () => { /* sceneState 'prepa
 
 - [ ] **Step 4: Run the full frontend gate** — `cd webapp-vue && pnpm test && pnpm lint && pnpm typecheck`, Expected: PASS
 
-- [ ] **Step 5: Im Browser prüfen** — Dev-Server (`.claude/launch.json`), Labor, Platzierung Phase zwei: im Netzwerk-Log laufen `…/assets/board` und `…/assets/patch` **vor** dem `POST …/reveal`, danach kein Asset-Request mehr; das Bild erscheint. Dasselbe für Entstauber (Foto vor dem Aufdecken) und Anspielung (Stufe 0, Skip auf Stufe 1, Lösung nach Aufgeben). Belege über `read_network_requests`, nicht per `fetch`-Sonde.
+- [ ] **Step 5: Im Browser prüfen** — Dev-Server (`.claude/launch.json`), Labor, `place-patch` Phase zwei: im Netzwerk-Log laufen `…/assets/board` und `…/assets/patch` **vor** dem `POST …/reveal`, danach kein Asset-Request mehr; das Bild erscheint. Dasselbe für `deduster` (Foto vor dem Aufdecken) und `song-snippet` (Stufe 0, Skip auf Stufe 1, Lösung nach Aufgeben). Belege über `read_network_requests`, nicht per `fetch`-Sonde.
 
-- [ ] **Step 6: Commit** (`Preload Platzierung's pictures under the cover`)
+- [ ] **Step 6: Commit** (`Preload place-patch's pictures under the cover`)
 
 ---
 
@@ -806,13 +806,13 @@ it('lays the cover in the scene state it is given', () => { /* sceneState 'prepa
 
 Kein Commit. Die Spec verlangt die Zahl, bevor weitergebaut wird.
 
-- [ ] **Step 1: Vorübergehend messen** — in `openSealed` die Dauer mit `performance.now()` messen und im Labor sichtbar ausgeben (eine Zeile unter der Platzierung-Karte). **Nicht committen.**
-- [ ] **Step 2: Den Nutzer bitten**, über die LAN-IP auf dem Handy das Labor zu öffnen: Platzierung, Phase zwei, aufdecken; die angezeigten Millisekunden für `board` + `patch` nennen. Dazu einmal Anspielung, Stufe 4 (`clip-4`).
-- [ ] **Step 3: Entscheiden** — Platzierungs Stufe 0 zusammen ≤ 16 ms: weiter mit Task 10. Darüber: **anhalten**, Zahlen dem Nutzer vorlegen (Ausweg aus der Spec-Diskussion: Entschlüsseln im Web Worker). Messcode zurücknehmen (`git checkout -- webapp-vue/src`), `git status` sauber.
+- [ ] **Step 1: Vorübergehend messen** — in `openSealed` die Dauer mit `performance.now()` messen und im Labor sichtbar ausgeben (eine Zeile unter der `place-patch`-Karte). **Nicht committen.**
+- [ ] **Step 2: Den Nutzer bitten**, über die LAN-IP auf dem Handy das Labor zu öffnen: `place-patch`, Phase zwei, aufdecken; die angezeigten Millisekunden für `board` + `patch` nennen. Dazu einmal `song-snippet`, Stufe 4 (`clip-4`).
+- [ ] **Step 3: Entscheiden** — Stufe 0 von `place-patch` zusammen ≤ 16 ms: weiter mit Task 10. Darüber: **anhalten**, Zahlen dem Nutzer vorlegen (Ausweg aus der Spec-Diskussion: Entschlüsseln im Web Worker). Messcode zurücknehmen (`git checkout -- webapp-vue/src`), `git status` sauber.
 
 ---
 
-### Task 10: Musterung zieht um
+### Task 10: `find-pattern` zieht um
 
 **Files:**
 - Modify: `core/src/main/kotlin/org/unividuell/countdown/core/findpattern/FindPatternImages.kt` (`board`/`pattern` liefern PNG-`ByteArray`; der Klassen-Kommentar zu `data:`-URIs wird durch den Grund für Assets ersetzt)
@@ -837,7 +837,7 @@ Kein Commit. Die Spec verlangt die Zahl, bevor weitergebaut wird.
 // types.spec.ts
 it('accepts a payload without pictures', () => { /* asFindPatternPayload({cols, rows, patternLength}) !== null */ })
 // FindPatternGame.spec.ts
-it('keeps the cover preparing until both sealed pictures are loaded', async () => { /* wie Platzierung */ })
+it('keeps the cover preparing until both sealed pictures are loaded', async () => { /* wie `place-patch` */ })
 it('draws board and pattern from the opened pictures', async () => { /* src beginnen mit 'blob:' */ })
 // FindPatternReveal.spec.ts — Brett-Bild aus boardSrc
 ```
@@ -848,16 +848,16 @@ it('draws board and pattern from the opened pictures', async () => { /* src begi
 
 - [ ] **Step 4: Run tests to verify they pass** — beide Befehle aus Step 2, Expected: PASS. Dann `cd webapp-vue && pnpm lint && pnpm typecheck`, Expected: PASS.
 
-- [ ] **Step 5: Im Browser prüfen** — Labor, Musterung Phase eins und zwei: Bilder erscheinen; in Phase zwei laufen beide Asset-Requests vor dem `POST …/reveal`.
+- [ ] **Step 5: Im Browser prüfen** — Labor, `find-pattern` Phase eins und zwei: Bilder erscheinen; in Phase zwei laufen beide Asset-Requests vor dem `POST …/reveal`.
 
-- [ ] **Step 6: Commit** (`Move Musterung's pictures to sealed assets`)
+- [ ] **Step 6: Commit** (`Move find-pattern's pictures to sealed assets`)
 
 ---
 
 ### Task 11: Leitlinien und Gesamtprüfung
 
 **Files:**
-- Modify: `.claude/guidelines/game-rounds.md` — Abschnitt „Assets before the reveal“ und die Absätze zu Asset-Tor und Aufräumen (heute ab „Binary round assets follow the same stage-gating“ bis „the reason the clip is worth storing“) beschreiben das neue Modell: drei Sichtbarkeiten, eine Regel, `game.round_assets`, Stufen-Assets vorab versiegelt mit Schlüssel je Asset, Runden-ID in der URL, nichts wird freigegeben bis zur Archivierung. Neu die Größenregel: *die Größe eines „ab Stufe n“-Assets ist vor der Stufe öffentlich und darf die Lösung nicht eingrenzen* (Beispiel: Platzierungs unkomprimiertes Stück).
+- Modify: `.claude/guidelines/game-rounds.md` — Abschnitt „Assets before the reveal“ und die Absätze zu Asset-Tor und Aufräumen (heute ab „Binary round assets follow the same stage-gating“ bis „the reason the clip is worth storing“) beschreiben das neue Modell: drei Sichtbarkeiten, eine Regel, `game.round_assets`, Stufen-Assets vorab versiegelt mit Schlüssel je Asset, Runden-ID in der URL, nichts wird freigegeben bis zur Archivierung. Neu die Größenregel: *die Größe eines „ab Stufe n“-Assets ist vor der Stufe öffentlich und darf die Lösung nicht eingrenzen* (Beispiel: `place-patch`s unkomprimiertes Stück).
 - Modify: `.claude/guidelines/cross-runtime-parity.md` — `shared/round-assets/seal-vectors.json` als weiteres Golden-Vektor-Paar nennen.
 - Modify: `.claude/guidelines/frontend.md` oder `frontend-state.md` (wo Browser-APIs stehen) — keine Secure-Context-APIs ohne Ausweichweg (LAN-HTTP aufs Handy); Krypto über `@noble/ciphers`.
 - Modify: `.claude/guidelines/game-lab.md`, falls es das Asset-Tor des Labors beschreibt — Stufe 0 erst nach dem Öffnen.

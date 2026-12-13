@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * How Peilung is played, in the singular or plural of the round's clips. Text only — the folding
+ * How `echo-locate` is played, in the singular or plural of the round's clips. Text only — the folding
  * lives in `ui/InfoBox`.
  */
 const props = defineProps<{ clips: number }>()

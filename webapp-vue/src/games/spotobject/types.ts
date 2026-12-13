@@ -1,5 +1,5 @@
 /**
- * Weltanschauung's wire shapes. There is no round secret — the term is the whole payload, and a
+ * `spot-object`'s wire shapes. There is no round secret — the term is the whole payload, and a
  * guess is judged by its shape alone (see the backend's `SpotObjectGameType.judge`). What is here
  * is narrowed by hand for the same reason every other game's types are: `payload`, `outcome` and
  * every stored guess arrive as `unknown` by contract.

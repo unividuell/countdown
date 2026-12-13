@@ -62,7 +62,7 @@ class SongSnippetGameTypeTest {
     @Test
     fun `it is registered under a stable id and a German display name`() {
         game.id shouldBe "song-snippet"
-        game.displayName shouldBe "Anspielung"
+        game.displayName shouldBe "Songblitz"
     }
 
     @Test

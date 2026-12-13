@@ -42,7 +42,7 @@ class FindPatternGameTypeTest {
     @Test
     fun `it is registered under a stable id and a German display name`() {
         game.id shouldBe "find-pattern"
-        game.displayName shouldBe "Musterung"
+        game.displayName shouldBe "Muster"
     }
 
     @Test

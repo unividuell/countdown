@@ -1,4 +1,4 @@
-# Guess Hue — das Scoreboard
+# `guess-hue` — das Scoreboard
 
 **Status:** beschlossenes Design (2026-08-16).
 

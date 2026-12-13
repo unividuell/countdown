@@ -19,16 +19,18 @@ breakpoints upward (`sm:`/`md:` add, never `md:`-down to fix a desktop layout wr
   ([frontend.md](frontend.md)). Code ported from `huettehuette` carries `dark:` classes: strip them
   on the way in.
 - **No hover-only affordances.** Hover may enhance, never carry.
-- **44px is the tap floor.** Named exceptions: a strip that must stay whole beats it — Blockierung's
-  hotbar never scrolls, so its slots shrink on a narrow phone (`CopyBlocksBoard`); Anmaßung's tools
+- **44px is the tap floor.** Named exceptions: a strip that must stay whole beats it — `copy-blocks`'s
+  hotbar never scrolls, so its slots shrink on a narrow phone (`CopyBlocksBoard`); `paint-ratio`'s tools
   are 32px wide (44 tall) and the row never wraps, the colour picker gives way (`PaintRatioBoard`);
-  the drawer's pool links are packed likewise (`NavDrawer`); Anspielung's give-up × is 36px, small
+  the drawer's pool links are packed likewise (`NavDrawer`); `song-snippet`'s give-up × is 36px, small
   on purpose next to the transport it must not be mistaken for (`SongSnippetBoard`).
+  A control drawn smaller may meet the floor in a hit test computed in code — `match-scale`'s 32px
+  handle catches on 44px (`ScaleField`) — never through invisible elements stretched over it.
 - **What changes round to round goes in a box's headline.** `InfoBox` and `AwardBox` fold, and
   folded is their usual state, so a figure only in the body goes unread: the stake, a tolerance
   (`AwardBox`'s `detail`).
 - **A tolerance's sign follows its deviation.** „± 1,0“ only where a guess can miss on both sides
-  (Anmaßung); a distance is never negative, so its bound is „≤ 1,5“ (Peilung).
+  (`paint-ratio`); a distance is never negative, so its bound is „≤ 1,5“ (`echo-locate`).
 - **An image under a gesture must not take the touch.** A long press on an `<img>` opens the OS
   image menu and fires `pointercancel` mid-gesture. Give the image
   `pointer-events-none [-webkit-touch-callout:none]` and let its container own the pointer.
@@ -80,7 +82,7 @@ breakpoints upward (`sm:`/`md:` add, never `md:`-down to fix a desktop layout wr
   reduced motion, in a hidden tab and wherever `Element.animate` is missing. `HoldButton`.
 - **A one-shot SMIL `<animate>` inserted after its SVG mounted never plays visibly.** Its timeline
   started at mount, so it jumps to the end state. Use a CSS animation: it starts on insertion.
-  Hochstapler's falling cuts.
+  `stack-floor`'s falling cuts.
 - **An element animated in from nothing is `inert` until it arrives**, not merely invisible, or it
   is tabbable and a hold on it completes unseen. Bind `:inert="!ready || undefined"`: a plain
   `false` stays in the DOM and stays in effect.
@@ -129,7 +131,7 @@ the ancestor chain answers all three. `HueWheel`.
   starts the hold, `keyup` abandons it, `event.repeat` is ignored, the default is prevented. The
   residual limit (someone who cannot hold a key) belongs in the spec, not in a cheaper fallback.
   `ui/HoldButton.vue`.
-- **`HoldButton` `autoHold` is the same ceremony without a finger** (Anrührung's full glass). A
+- **`HoldButton` `autoHold` is the same ceremony without a finger** (`mix-color`'s full glass). A
   caller gates it on `useCurtainOpen()`, or it charges unseen under the ramp poster.
 - **A board whose hold button can be covered draws the hold itself, large, on the play area — and
   a touch there cancels it.** A palm resting on the button while painting would submit unseen.
@@ -139,13 +141,13 @@ the ancestor chain answers all three. `HueWheel`.
   then even from half the hold on. Anything new that should move with the hold takes that curve
   rather than a timing of its own. `progress` reports the ring as shown, so a board's `HoldLock`
   follows it. The count-in (`beats`) is exempt from all of it: its ring is a metronome.
-- **A hold that ends something does not celebrate.** Giving up (Anspielung) is a plain hold:
+- **A hold that ends something does not celebrate.** Giving up (`song-snippet`) is a plain hold:
   `sparks: false`, no knocks, its name only while held.
 - **A surface where play starts drags at its rim stays off the screen's side edges.** The OS owns a
   touch that starts there (Android: both edges are „back“, iOS Safari: the left), and no web API
   excludes the zone. Keep such a surface inside the page gutter; a drag begun inside may still
-  leave it under pointer capture. The bleed stays where nothing drags (Entstauber: taps), the
-  player easily works around the rim (Platzierung) or play happens centrally (Blockierung).
+  leave it under pointer capture. The bleed stays where nothing drags (`deduster`: taps), the
+  player easily works around the rim (`place-patch`) or play happens centrally (`copy-blocks`).
   `PaintRatioBoard`.
 - **A container that reads raw pointer events exempts whatever it nests.** `pointerdown` bubbles: a
   press on a nested button starts the container's drag, and a radius dead zone only suppresses the
@@ -165,7 +167,7 @@ the ancestor chain answers all three. `HueWheel`.
   0 × 0. Wrap it in a sized box (`size-24 shrink-0`; `RevealCover`, `PlacePatchBoard`).
 - **A resting transform is `none`, never `scale(1)`.** Under a parent's `opacity` (a greyed
   hold), Safari clips a transformed element to its box: the 1px ring outside a round button
-  flattens at 12, 3, 6 and 9 o'clock (iOS simulator, Anmaßung's „Signieren“).
+  flattens at 12, 3, 6 and 9 o'clock (iOS simulator, `paint-ratio`'s „Signieren“).
 - **A percentage width needs a parent that has a width.** In a flex column with `items-center` a
   child is shrink-to-fit, so a `w-[72%]` grandchild resolves against max-content — and a widthless
   inline `<svg viewBox>` contributes 300px. Give the wrapper `w-full`, and drop the container's
@@ -194,7 +196,7 @@ the ancestor chain answers all three. `HueWheel`.
   which the fixed layout hands the un-widthed column. `GuessHueScoreboard`.
 - **A fixed column is as wide as its widest content, measured, plus ~2 px.** There is no web font
   (SF on Apple, Roboto on Android), so measure in the browser — a span with the cell's classes,
-  `getBoundingClientRect`. A lone wide label may take two lines (Entstauber's „Max [ms]“); a state
+  `getBoundingClientRect`. A lone wide label may take two lines (`deduster`'s „Max [ms]“); a state
   chip may overhang into empty head cells. `RevealScoreboard`'s points column.
 - **`w-full` and a negative inline margin are mutually exclusive.** A bleed (`-mx-4`) only widens a
   box whose width is `auto`; with a definite width CSS drops the right margin and the box merely
@@ -206,6 +208,9 @@ the ancestor chain answers all three. `HueWheel`.
   guard in `app-header.spec.ts`.
 - **`<main>` owns the side gutter; a page's column sets width and rhythm only:**
   `mx-auto max-w-* py-8`, nothing sideways (`page-gutter.spec.ts`).
+- **`aspect-ratio` is a floor for content in the flow, not a cap.** A square box grows taller
+  when an in-flow child needs it; `absolute` children keep it square. Any `overflow` but
+  `visible` on the box or its flex child turns that off and scrolls instead.
 - **Two screens that must not jump share one measurement, not two matching numbers.** Where a
   board and its reveal show the same thing in the same place, the size is one named class both
   spell out (`song-cover.css`, `hue-wheel.css`); a slot one fills with a control and the other with
@@ -236,6 +241,9 @@ the ancestor chain answers all three. `HueWheel`.
   wraps stays self-describing.
 - **A panel that stays in the DOM needs `inert`, not just `aria-hidden`** — the latter leaves it
   focusable. `:inert="!open || undefined"`, as above. `NavDrawer`.
+- **A flash stays at three per second at most (WCAG 2.3.1), and none under reduced motion.** Count
+  any second of it, not the average. A flash over the ground is in `on-surface`, so it reads on
+  either. `push-luck`'s button flaring as it blows.
 - **Every `<button>` states `cursor-pointer`.** Tailwind v4's preflight resets buttons to
   `cursor: default`; add `disabled:cursor-not-allowed` where it can be disabled.
 
@@ -245,7 +253,7 @@ the ancestor chain answers all three. `HueWheel`.
   nothing else, and sets `inert` on that area — glass stops a finger, not a keyboard. Its rules and
   stake stay outside both: the sealed round is when they are read at leisure.
 - **The sealed card lays out the board's rows under the cover**, the same component with nothing
-  live (Peilung's `EchoLocateControls`, hand-in off): otherwise START grows the card below the
+  live (`echo-locate`'s `EchoLocateControls`, hand-in off): otherwise START grows the card below the
   field and everything under it jumps. Only the cover's area may differ.
 - **The game owns the cover's state.** It knows whether its scene stands (`preparing | ready |
 failed`); a failed scene offers a retry and never a reveal, so a broken load costs no attempt.

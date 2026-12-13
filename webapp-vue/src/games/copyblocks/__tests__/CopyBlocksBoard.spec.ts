@@ -114,7 +114,7 @@ describe('CopyBlocksBoard', () => {
     expect(bar.classList).not.toContain('bg-scrim/75')
   })
 
-  // As in Place Patch: the tip is the player's, so the button wears their colour. That colour
+  // As in `place-patch`: the tip is the player's, so the button wears their colour. That colour
   // may be dark or light, so its edge takes the mode's ink and its label reads against the fill.
   it('submits from a button in the player’s colour', () => {
     const w = mountBoard()
@@ -230,7 +230,7 @@ describe('CopyBlocksBoard', () => {
       return wrapper
     }
 
-    // As in Place Patch: the field greys and says what is happening, so the build cannot
+    // As in `place-patch`: the field greys and says what is happening, so the build cannot
     // change under a hold that is about to send it.
     it('greys the field and shows „Abgeben …“ while the ring rises', async () => {
       const wrapper = await withABlock()

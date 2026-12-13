@@ -1,6 +1,6 @@
 /**
  * The clock a client-measured run reads: monotonic time, cancellable delays, and "after the next
- * paint". Injected, so a run's logic is tested with a fake one. Shared by Entstauber and Hochstapler.
+ * paint". Injected, so a run's logic is tested with a fake one. Shared by `deduster` and `stack-floor`.
  */
 export interface RunClock {
   now(): number

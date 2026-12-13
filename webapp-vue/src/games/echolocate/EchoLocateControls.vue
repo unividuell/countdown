@@ -45,7 +45,7 @@ const { onPress, onAdjust, onRelease } = useVolumePreview()
     </p>
   </div>
 
-  <!-- As Anspielung's play row: „Abgeben“ stays centred, the volume left and the broom right of it.
+  <!-- As `song-snippet`'s play row: „Abgeben“ stays centred, the volume left and the broom right of it.
        The side tracks are `minmax(0,1fr)`, so neither can shift the middle. -->
   <div
     data-test="echo-locate-hand-in-row"

@@ -1,4 +1,4 @@
-// The steps a progress climbs, by ear: Musterung's marked blocks, a cover's count-in.
+// The steps a progress climbs, by ear: `find-pattern`'s marked blocks, a cover's count-in.
 
 const C5_HZ = 523.25
 /** Semitones above C of the major scale's steps. */

@@ -847,7 +847,7 @@ describe('lab page', () => {
   })
 
   // The URL's phase runs ahead of the round: assets named after it would reach the game one render
-  // before the round's steps, and Peilung would load the new phase's draft against the old pings.
+  // before the round's steps, and `echo-locate` would load the new phase's draft against the old pings.
   it('addresses the assets by the phase of the loaded round, not the URL', async () => {
     let resolveSecond: (value: unknown) => void = () => {}
     vi.spyOn(api, 'openLabRound')

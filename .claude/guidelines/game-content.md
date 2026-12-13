@@ -40,4 +40,4 @@ public, because the free GitHub Actions runners require it.
   muted — comes from the entry, never re-rolled per round.
 
 Concrete shape, and what is checked versus looked at:
-[the Guess Hue dataset spec](../../docs/superpowers/specs/2026-08-07-guess-hue-dataset-design.md).
+[the `guess-hue` dataset spec](../../docs/superpowers/specs/2026-08-07-guess-hue-dataset-design.md).

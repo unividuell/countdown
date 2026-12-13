@@ -4,7 +4,7 @@
 
 **Goal:** Das Aufdecken einer versiegelten Runde wird vom eigenen Bildschirm zur Hülle über dem schon gemounteten Spiel; das 3 · 2 · 1 wandert vom Band in einen Halteknopf.
 
-**Architecture:** Server: ein dritter Ausgang `GameType.scene(params)` (Vorgabe `null`), ausgeliefert in jeder Antwort einer angekündigten Runde. Client: jede Spielkomponente bekommt `sealed`, `scene` und das Ereignis `reveal`; Musterung und Weltanschauung legen eine gemeinsame `RevealCover` über ihre Spielfläche. `RoundCard` und die Laborseite mounten das Spiel auch versiegelt und verlieren ihren eigenen Aufdeck-Screen, das Briefing-Register und die Zeremonie im Band.
+**Architecture:** Server: ein dritter Ausgang `GameType.scene(params)` (Vorgabe `null`), ausgeliefert in jeder Antwort einer angekündigten Runde. Client: jede Spielkomponente bekommt `sealed`, `scene` und das Ereignis `reveal`; `find-pattern` und `spot-object` legen eine gemeinsame `RevealCover` über ihre Spielfläche. `RoundCard` und die Laborseite mounten das Spiel auch versiegelt und verlieren ihren eigenen Aufdeck-Screen, das Briefing-Register und die Zeremonie im Band.
 
 **Tech Stack:** Kotlin 2.4 / Spring Boot 4.1 · JUnit 5 + kotest-Matcher + mockk + Testcontainers · Vue 3 + TypeScript strict + Vitest + @vue/test-utils (happy-dom) · Tailwind v4.
 
@@ -112,7 +112,7 @@ In `FindPatternGameTypeTest.kt`, neben den Payload-Feld-Set-Test:
 
 Import `org.unividuell.countdown.core.game.internal.FindPatternScene`.
 
-In `GuessHueGameTypeTest.kt`, `SongSnippetGameTypeTest.kt`, `SpotObjectGameTypeTest.kt` je ein Test mit dem vorhandenen `draw`-Helfer der Datei (Guess Hue und Weltanschauung: `draw(phase = Phase.TWO)`; Anspielung: `draw()`):
+In `GuessHueGameTypeTest.kt`, `SongSnippetGameTypeTest.kt`, `SpotObjectGameTypeTest.kt` je ein Test mit dem vorhandenen `draw`-Helfer der Datei (`guess-hue` und `spot-object`: `draw(phase = Phase.TWO)`; `song-snippet`: `draw()`):
 
 ```kotlin
     @Test
@@ -280,7 +280,7 @@ A sealed game will be mounted under a cover before it is revealed,
 and it may prepare whatever carries no part of the puzzle. scene()
 is the third way out of the server for that, next to present() and
 solution(), and null by default so a game that says nothing hands
-out nothing early. Musterung sends its layout, which the payload
+out nothing early. `find-pattern` sends its layout, which the payload
 already repeats; the other games have no scene.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -526,7 +526,7 @@ Template: `<button …/>` wird zu `<button …>…</button>` mit Inhalt, und im 
 - [ ] **Step 4: Tests grün**
 
 Run: `cd webapp-vue && pnpm vitest run src/ui/__tests__/ src/games/guesshue/`
-Expected: PASS — die Farbausmalung-Specs unverändert grün.
+Expected: PASS — die `guess-hue`-Specs unverändert grün.
 
 - [ ] **Step 5: Commit**
 
@@ -540,7 +540,7 @@ hold is the count-in: 3, 2, 1 on the button while the ring fills,
 and letting go aborts. A release hides the digit rather than counting
 it back up, and a new press always starts at 3 instead of resuming a
 ring that is still running back. Without beats nothing changes, so
-Guess Hue's confirm stays a plain disc.
+`guess-hue`'s confirm stays a plain disc.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 MSG
@@ -749,7 +749,7 @@ MSG
 
 ---
 
-### Task 4: Musterung versiegelt
+### Task 4: `find-pattern` versiegelt
 
 **Files:**
 - Modify: `webapp-vue/src/games/findpattern/types.ts`
@@ -939,16 +939,16 @@ Die Seitenverhältnisse stimmen, weil der Server beide Bilder aus quadratischen 
 - [ ] **Step 4: Tests grün, Lint, Typen**
 
 Run: `cd webapp-vue && pnpm vitest run src/games/findpattern/ && pnpm lint && pnpm typecheck`
-Expected: PASS — alle bisherigen Musterung-Specs unverändert grün.
+Expected: PASS — alle bisherigen `find-pattern`-Specs unverändert grün.
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add webapp-vue/src/games/findpattern
 git commit -F - <<'MSG'
-Set Musterung up under the reveal cover
+Set find-pattern up under the reveal cover
 
-A sealed Musterung round now mounts the board: an empty grid in the
+A sealed find-pattern round now mounts the board: an empty grid in the
 layout the server hands out before the reveal, under the cover, with
 its rules readable below. The payload only fills in the two images,
 so the cover can drop in the render that brings them.
@@ -959,7 +959,7 @@ MSG
 
 ---
 
-### Task 5: Weltanschauung versiegelt
+### Task 5: `spot-object` versiegelt
 
 **Files:**
 - Modify: `webapp-vue/src/games/spotobject/useStreetView.ts`
@@ -1111,7 +1111,7 @@ defineExpose({ retry })
 (Die vorhandene `defineEmits`-Zeile ersetzen; das Destrukturieren um `ready` erweitern; die Formatierung macht Prettier.)
 
 `SpotObjectGame.vue`:
-- Props ergänzen: `sealed?: boolean` („Sealed: the map mounts under the cover before the reveal, `payload` still `null`.“), `scene?: unknown` („Declared, never read: Weltanschauung's scene is the loaded map, not data.“).
+- Props ergänzen: `sealed?: boolean` („Sealed: the map mounts under the cover before the reveal, `payload` still `null`.“), `scene?: unknown` („Declared, never read: `spot-object`'s scene is the loaded map, not data.“).
 - Emits: `{ guess: [unknown]; skip: [number]; giveUp: []; reveal: [] }`.
 - Script:
   ```ts
@@ -1161,7 +1161,7 @@ Expected: PASS.
 ```bash
 git add webapp-vue/src/games/spotobject
 git commit -F - <<'MSG'
-Set Weltanschauung up under the reveal cover
+Set spot-object up under the reveal cover
 
 Its payload is the term alone, so its scene is time: the map mounts
 under the cover and loads config and Maps script before the reveal
@@ -1193,7 +1193,7 @@ MSG
 - Test: jede Datei mit einem `RoundResponse`- oder `LabRoundResponse`-Fixture (`pnpm typecheck` listet sie; bekannt: `rounds/__tests__/{useRound,useRoundHistory,RoundHistory}.spec.ts`)
 
 **Interfaces:**
-- Consumes: `sealed`/`scene`/`reveal` an Musterung (Task 4) und Weltanschauung (Task 5); `RoundResponse.scene` vom Server (Task 1).
+- Consumes: `sealed`/`scene`/`reveal` an `find-pattern` (Task 4) und `spot-object` (Task 5); `RoundResponse.scene` vom Server (Task 1).
 - Produces: `RoundResponse.scene: unknown`, `LabRoundResponse.scene: unknown`. `RoundCard` ohne Prop `step`; mountet das Spiel in den Gesichtern `sealed`, `playing`, `done` mit `:sealed="face === 'sealed'"`, `:scene`, `@reveal`. `gameBriefings` und `labBriefings` existieren nicht mehr. Die Seite und das Labor benutzen `useStartCeremony` nicht mehr.
 
 - [ ] **Step 1: Tests umschreiben (failing)**
@@ -1598,4 +1598,4 @@ Auf einem echten Handy, Labor `/c/<slug>/lab/find-pattern?seed=42&phase=TWO` und
 1. Hülle über der Spielfläche, Regeln darunter lesbar und aufklappbar.
 2. START halten → 3 · 2 · 1 im Knopf; bei „2“ loslassen → Ziffer blendet aus, kein Hochzählen; sofort wieder halten → beginnt bei 3.
 3. Durchhalten → Hülle ist weg, sobald das Spiel da ist, ohne Ausblenden; das Band zeigt die Stoppuhr.
-4. Weltanschauung im Flugmodus öffnen → „Das Spiel konnte nicht geladen werden.“, Netz an, „Nochmal versuchen“ → Karte steht, START erscheint.
+4. `spot-object` im Flugmodus öffnen → „Das Spiel konnte nicht geladen werden.“, Netz an, „Nochmal versuchen“ → Karte steht, START erscheint.

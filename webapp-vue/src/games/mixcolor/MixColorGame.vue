@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Anrührung: the board until the server reveals the recipe, then the reveal. The one place
+ * `mix-color`: the board until the server reveals the recipe, then the reveal. The one place
  * `unknown` becomes typed.
  */
 import { computed } from 'vue'

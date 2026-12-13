@@ -65,6 +65,8 @@ A plugin module's code arrow points **host → plugin** (the adapter lives in th
 off the host's data. Migrations follow the code graph, so the plugin's schema migrates **before**
 the host's — an FK against the code arrow cannot be created.
 
+- **Every game is a plugin, however small:** its rules go in its own module, the adapter stays in
+  `game.internal`. `push-luck`'s are two functions (`pushluck.Risk`) and still get one.
 - **A plugin owns no table where it can avoid it:** a game *produces* what it would store and the
   host stores it (`game.round_assets`, [game-rounds.md](game-rounds.md), „Round assets“). No state,
   no schema.

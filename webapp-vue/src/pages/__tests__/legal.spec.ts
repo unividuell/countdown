@@ -33,11 +33,11 @@ describe('legal', () => {
     expect(html).not.toMatch(/eingegebene Koordinate/)
   })
 
-  it('credits the block sounds of Blockierung, with author and license', () => {
+  it('credits the block sounds of copy-blocks, with author and license', () => {
     const wrapper = mount(Legal)
     const html = wrapper.html()
 
-    expect(html).toContain('Klänge in Blockierung')
+    expect(html).toContain('Klänge in Blockbau')
     for (const author of [
       'carrigsound',
       'Snoman',

@@ -76,7 +76,7 @@ class PlayServiceTimedTest(
         @Primary
         fun steppingClock() = SteppingClock(Instant.parse("2026-08-25T10:00:00Z"))
 
-        /** Right/wrong plus a deliberate reveal — the shape Musterung has in phase two. */
+        /** Right/wrong plus a deliberate reveal — the shape `find-pattern` has in phase two. */
         @Bean
         fun timedGame(): GameType<TimedParams> = object : GameType<TimedParams> {
             override val id = "timed-fake"
@@ -93,7 +93,7 @@ class PlayServiceTimedTest(
             override fun scoresOnDuration(params: TimedParams) = true
         }
 
-        /** Revealed once, scored on its own number — the shape Entstauber has. */
+        /** Revealed once, scored on its own number — the shape `deduster` has. */
         @Bean
         fun untimedRevealGame(): GameType<TimedParams> = object : GameType<TimedParams> {
             override val id = "untimed-reveal-fake"

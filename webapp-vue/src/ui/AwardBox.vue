@@ -6,8 +6,8 @@
  * guess gets the point, in phase two only the best one does. The one sentence underneath it can
  * only be said by the game — and it differs per phase, because phase one asks "what counts as
  * correct" while phase two asks "who wins among the correct ones". Hence two slots, not one: a
- * shared wording would be wrong for half the games — Farbausmalung and Weltanschauung have no
- * gate at all in phase two, while Musterung and Song-Snippet do.
+ * shared wording would be wrong for half the games — `guess-hue` and `spot-object` have no
+ * gate at all in phase two, while `find-pattern` and `song-snippet` do.
  */
 import { computed } from 'vue'
 import InfoBox from '@/ui/InfoBox.vue'

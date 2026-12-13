@@ -58,9 +58,9 @@ class SpotObjectConfiguration {
         }
 
         if (loaded.isSample) {
-            logger.warn { "Weltanschauung is running on the bundled sample term list (${loaded.origin}) — local development only" }
+            logger.warn { "spot-object is running on the bundled sample term list (${loaded.origin}) — local development only" }
         } else {
-            logger.info { "Weltanschauung loaded ${loaded.terms.size} terms from ${loaded.origin}" }
+            logger.info { "spot-object loaded ${loaded.terms.size} terms from ${loaded.origin}" }
         }
 
         return SpotObjectTerms(loaded.terms)

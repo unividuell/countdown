@@ -50,7 +50,7 @@ class LabControllerTest(@Autowired val mockMvc: MockMvc) {
         seed = seed,
         phase = phase,
         game = "guess-hue",
-        displayName = "Farbausmalung",
+        displayName = "Farbgespür",
         awardRule = AwardRule.ALL_QUALIFYING,
         awardPoints = 1,
         difficulty = 0.0,

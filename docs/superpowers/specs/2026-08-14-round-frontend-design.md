@@ -43,7 +43,7 @@ interface GameType<P : Any> {
 **`params`, nicht die Phase.** Die Phase steckt bereits in den Params — `GuessHueParams.toleranceDeg`
 zeigt es vor —, und ein Spiel darf die Antwort auch an seinem Inhalt festmachen, nicht nur an der Phase.
 
-**Guess Hue antwortet `false`, in jeder Phase.** Es wertet nicht auf Zeit; ein Refresh bringt dem
+**`guess-hue` antwortet `false`, in jeder Phase.** Es wertet nicht auf Zeit; ein Refresh bringt dem
 Trickser nichts, und ein Klick vor dem Rad wäre eine Hürde ohne Zweck.
 
 Aus der Antwort folgen zwei Verhalten, und sie unterscheiden sich genau in einem Punkt — wie oft
@@ -59,7 +59,7 @@ Die „genau einmal“-Regel wird serverseitig durchgesetzt und mit demselben Mu
 Runde“: `INSERT … ON CONFLICT (round_game_id, user_id) DO NOTHING`, und null betroffene Zeilen heißt
 „schon aufgedeckt“. Kein Lesen-dann-Prüfen, damit zwei gleichzeitige Klicks nicht beide durchkommen.
 Damit beantwortet diese Scheibe die offene Frage 5 der Anti-Cheat-Spec („harter Lockout oder
-idempotent?“) nicht mit einem Entweder-oder, sondern mit **pro Spiel** — und Guess Hue bleibt beim
+idempotent?“) nicht mit einem Entweder-oder, sondern mit **pro Spiel** — und `guess-hue` bleibt beim
 idempotenten Verhalten, das dort bereits begründet ist.
 
 ### Warum es (noch) keine Vorschau-Stufe gibt
@@ -183,7 +183,7 @@ hat heute kein Spiel, das ihn auslöst, und ist genau deshalb nur so prüfbar; d
 inklusive Wiederkehrer; der Roster-Nachzug nach dem Tipp; der 409-Pfad einer veralteten Runde, der neu
 lädt statt einen Fehler zu zeigen; und die vorläufige Punktzahl unter `CLOSEST_ONLY`.
 
-**Backend**: `requiresReveal` je Phase für Guess Hue; „genau einmal“ mit einem **gefälschten Spieltyp**,
+**Backend**: `requiresReveal` je Phase für `guess-hue`; „genau einmal“ mit einem **gefälschten Spieltyp**,
 der `true` antwortet (wie `GameCatalogTest` es für den Katalog vormacht) — sonst wäre die Regel
 ungetesteter Code; der Rundennummern-Vergleich in beiden Richtungen; und die neuen Antwortfelder unter
 der Feldmengen-Disziplin, die diese Spec-Reihe eingeführt hat.

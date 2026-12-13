@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * „Auswertung“ for Blockierung: the shared table — K/D right behind the name, the clock when the
+ * „Auswertung“ for `copy-blocks`: the shared table — K/D right behind the name, the clock when the
  * round was timed. The name is a button — tapping it shows that player's tip in the reveal's view.
  * The star on „K/D“ points at the legend beneath the table.
  */

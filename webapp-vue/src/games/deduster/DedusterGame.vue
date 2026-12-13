@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Entstauber: which card the round is on, and the one place `unknown` becomes typed.
+ * `deduster`: which card the round is on, and the one place `unknown` becomes typed.
  *
  * `skip` and `giveUp` are declared but never emitted — one stage, one attempt, and both exits are
  * the framework's. `solution` is declared and never read: the photo under the dust is the reward,
@@ -47,7 +47,7 @@ const hasRevealedLive = useRevealedLive(done)
     Diese Runde lässt sich hier nicht anzeigen.
   </p>
   <!--
-    Board and evaluation crossfade in one grid cell, as in Platzierung: both put the photo in the
+    Board and evaluation crossfade in one grid cell, as in `place-patch`: both put the photo in the
     same place, so the leftover dust fades off it. Cover → board stays hard, and so does every tile
     inside the run.
   -->

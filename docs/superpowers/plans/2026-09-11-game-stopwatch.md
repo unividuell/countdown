@@ -1381,7 +1381,7 @@ Expected: **82** — 79 vor diesem Plan, plus `font.spec.ts`, `elapsedClock.spec
 
 - [ ] **Step 3: Look at it, knowingly**
 
-Der Dev-Server bedient den Haupt-Checkout, nicht diesen Worktree: `pnpm dev` von hier aus zeigt fremden Code. Wer hinsehen will, checkt den Branch im Haupt-Checkout aus und öffnet eine Runde eines getimten Spiels (Musterung oder Weltanschauung in Phase zwei) oder — billiger — das Labor unter `/c/{slug}/lab/{game}` mit `phase=TWO`.
+Der Dev-Server bedient den Haupt-Checkout, nicht diesen Worktree: `pnpm dev` von hier aus zeigt fremden Code. Wer hinsehen will, checkt den Branch im Haupt-Checkout aus und öffnet eine Runde eines getimten Spiels (`find-pattern` oder `spot-object` in Phase zwei) oder — billiger — das Labor unter `/c/{slug}/lab/{game}` mit `phase=TWO`.
 
 Worauf zu achten ist, und was der Test nicht sehen kann:
 1. Das Punktfeld schließt oben, unten und rechts bündig mit dem Band ab; die letzte Ziffer bleibt frei von der Rundung der Karte.

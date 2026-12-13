@@ -1,5 +1,5 @@
 /**
- * The ranking of „Peilung“: which rows exist, in which order, what each cell says. Pure, like the
+ * The ranking of `echo-locate`: which rows exist, in which order, what each cell says. Pure, like the
  * other games' `scoreboard.ts`.
  */
 import type { AwardRule } from '@/api/types'
@@ -52,7 +52,7 @@ function pingsOf(steps: readonly unknown[] | undefined, grid: number): Point[] {
 
 /**
  * Every entry of the round as a row. Phase one: the nearest to the clips first. Phase two runs on
- * the clock: points, a hit before a miss, the faster time — as in Verrohrung. A row that cannot be
+ * the clock: points, a hit before a miss, the faster time — as in `turn-pipes`. A row that cannot be
  * shown goes last and ties go by user id, so a reload shows the same picture.
  *
  * Such a row — a give-up, or a guess or outcome that cannot be read — stays, but says nothing

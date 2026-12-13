@@ -11,8 +11,8 @@ Assets vor seiner Stufe preis, benannt unter *Integrität*.
 
 **Berührt:** `GameType`/`GameCatalog`, `RoundMaterialiser`, `PlayService`, `RoundResponses`,
 `RoundController`, `AnnouncementService`, `MaterialisationSchedule`,
-`LabService`/`LabRoundStore`/`LabController` samt `LabRoundResponse`, die Adapter von Anspielung,
-Entstauber, Platzierung und Musterung, die Module `songsnippet`, `deduster`, `placepatch`, `findpattern`,
+`LabService`/`LabRoundStore`/`LabController` samt `LabRoundResponse`, die Adapter von `song-snippet`,
+`deduster`, `place-patch` und `find-pattern`, die Module `songsnippet`, `deduster`, `placepatch`, `findpattern`,
 ein neues Flyway-Skript im Schema `game`, im Frontend die neue Abhängigkeit `@noble/ciphers`,
 `api/rounds.ts`, `api/assets.ts`, `gamelab/api.ts`,
 `RoundCard`/`RoundHistory`/`pages/c/[slug]/index.vue` und die vier Spielverzeichnisse, dazu
@@ -25,19 +25,19 @@ verbogen:
 
 - Der Schlüssel ist zugleich Identität und Sichtbarkeit: vor dem Tipp ist `key in 0..stage` abrufbar.
 - Alles andere sind magische Zahlen: `SCENE_ASSET_KEY = 98`, `SOLUTION_ASSET_KEY = 99`, dazu
-  `assetStage(params, key)` als Notlösung für Platzierungs zwei Bilder hinter einem Reveal.
+  `assetStage(params, key)` als Notlösung für die zwei Bilder von `place-patch` hinter einem Reveal.
 - Die Regel, wer ein Asset sehen darf, steht doppelt: in `PlayService.asset` und `LabService.asset`.
 - Fünf Lebenszyklus-Methoden für ein Anliegen: `produceAssets`, `materialised`, `asset`,
   `releaseStageAssets`, `releaseAssets`.
 - Eine Tabelle derselben Form je Spielmodul (`songsnippet.round_audio`, `deduster.round_images`,
   `placepatch.round_images`), je mit Entity, Repository und Store.
-- Platzierung speichert den Bildausschnitt und rechnet Brett und Stück bei jedem Abruf neu; das Labor
+- `place-patch` speichert den Bildausschnitt und rechnet Brett und Stück bei jedem Abruf neu; das Labor
   liefert dieselben Bilder über `produceAssets`. Zwei Wege zu denselben Bytes.
-- Musterung schickt ihre zwei Bilder als `data:`-URIs im Payload, weil das Tor vor dem Tipp nur ein Bild
+- `find-pattern` schickt seine zwei Bilder als `data:`-URIs im Payload, weil das Tor vor dem Tipp nur ein Bild
   pro Stufe zuließ.
-- **Platzierung lädt auf der Uhr.** In Phase zwei startet die gewertete Uhr beim Aufdecken; erst danach
+- **`place-patch` lädt auf der Uhr.** In Phase zwei startet die gewertete Uhr beim Aufdecken; erst danach
   dürfen Brett und Stück (einige hundert KB) geladen werden. Das bricht die Regel der Hülle: „beim
-  Eintreffen des Payloads wird nichts mehr vorbereitet, nur noch eingesetzt.“ Musterung entgeht dem nur,
+  Eintreffen des Payloads wird nichts mehr vorbereitet, nur noch eingesetzt.“ `find-pattern` entgeht dem nur,
   weil ihre Bilder im Payload stecken.
 
 Vor dem nächsten Bildspiel soll ein Modell stehen, das ein neues Spiel nicht mehr verbiegen muss — und
@@ -51,8 +51,8 @@ das keine Bytes auf die Uhr legt.
 - **Ein Speicher** für eingefrorene Runden-Bytes, im Schema `game`.
 - **Ein Weg zu den Bytes:** erzeugt einmal bei der Materialisierung, danach nur gelesen.
 - **Nichts lädt auf der Uhr.** Was mit einer Stufe sichtbar wird, liegt schon vorher verschlüsselt beim
-  Client; mit der Stufe kommt nur der Schlüssel. Das repariert Platzierung.
-- Musterung zieht auf denselben Weg um.
+  Client; mit der Stufe kommt nur der Schlüssel. Das repariert `place-patch`.
+- `find-pattern` zieht auf denselben Weg um.
 
 ## Nicht-Ziele
 
@@ -60,7 +60,7 @@ das keine Bytes auf die Uhr legt.
   nicht gebaut und nicht Teil dieser Arbeit. Mit einer Tabelle wird es später ein einziges `DELETE`.
 - Assets, die *nach* der Materialisierung entstehen oder sich ändern.
 - Andere Ablage als Postgres-`BYTEA` (Objektspeicher, Dateisystem).
-- Spiele ohne Binärdaten (Farbausmalung, Street-View-Spiel, Blockierung) — sie bleiben unberührt bis auf
+- Spiele ohne Binärdaten (`guess-hue`, Street-View-Spiel, `copy-blocks`) — sie bleiben unberührt bis auf
   den geänderten Prop-Typ von `assetUrl`.
 - Ein Auffüll-Mechanismus im Framework. Würde die Größe eines Stufen-Assets die Lösung eingrenzen, macht
   das Spiel sie selbst konstant (siehe *Integrität*).
@@ -73,7 +73,7 @@ das keine Bytes auf die Uhr legt.
 - **Das Labor bekommt keine eigene Regel.** Es ruft dieselbe Funktion wie die echte Runde; wo es heute
   abweicht, gleicht es sich an (siehe *Sichtbarkeit*).
 - **Keine Lösung vor dem Tipp — auch nicht verschlüsselt.** „Nach dem Tipp“ wird nie vorab geliefert:
-  schon die Größe des Chiffrats könnte sie verraten (Anspielung: Die Größe des Vorschau-MP3s
+  schon die Größe des Chiffrats könnte sie verraten (`song-snippet`: Die Größe des Vorschau-MP3s
   identifiziert den Titel im Deezer-Pool).
 
 ## Rahmen
@@ -139,10 +139,10 @@ Client ── GET …/assets/board ──► Chiffrat ─┐
   die einen Zustand ändert (Aufdecken, nächste Stufe), bringt die neu geöffneten mit.
 - **Der Client** lädt die Chiffrate der nächsten Stufe, solange die Hülle liegt (Zustand `preparing` aus
   dem Hüllen-Design); `ready` erst danach. Trifft der Schlüssel ein, wird nur entschlüsselt und
-  eingesetzt. Wann ein Spiel spätere Stufen vorlädt (Anspielung: alle Clips oder nur den nächsten),
+  eingesetzt. Wann ein Spiel spätere Stufen vorlädt (`song-snippet`: alle Clips oder nur den nächsten),
   entscheidet das Spiel im Frontend.
 - **Was beim Eintreffen bleibt:** entschlüsseln und das Bild dekodieren. Das ist die neue Grenze der
-  Hüllen-Regel — Millisekunden statt einer Netzwerkrunde. Musterung dekodiert schon heute beim
+  Hüllen-Regel — Millisekunden statt einer Netzwerkrunde. `find-pattern` dekodiert schon heute beim
   Eintreffen.
 
 ### Sichtbarkeit — eine Regel, zwei Aufrufer
@@ -200,10 +200,10 @@ Labor: dieselbe Regel, LabRoundStore im Speicher, einmal erzeugt und verschlüss
 - **Idempotent:** Beim Announce-Rennen materialisieren beide Aufrufer. Existieren für die Runde schon
   Assets, wird nichts erzeugt; das Einfügen hält dem Rennen zusätzlich über den Unique-Key stand. Weil
   Schlüssel zufällig sind, dürfen die Zeilen des Verlierers nie die des Gewinners ersetzen.
-- **Fehler beim Erzeugen** behalten die heutige Semantik des jeweiligen Spiels: Entstauber und
-  Platzierung liefern bei fehlendem Bild nichts und loggen eine Warnung; Anspielung wirft.
+- **Fehler beim Erzeugen** behalten die heutige Semantik des jeweiligen Spiels: `deduster` und
+  `place-patch` liefern bei fehlendem Bild nichts und loggen eine Warnung; `song-snippet` wirft.
 - **Freigeben: gar nicht.** Alles bleibt bis zur (noch nicht gebauten) Archivierung liegen, auch die
-  Stufenleiter von Anspielung. Damit hat die Historie immer alles, was die Runde hatte.
+  Stufenleiter von `song-snippet`. Damit hat die Historie immer alles, was die Runde hatte.
 
 ### Speicher
 
@@ -267,10 +267,10 @@ Fällt weg: `assetStage`, `materialised`, `asset`, `releaseStageAssets`, `releas
 
 | Spiel | Assets (Name → Sichtbarkeit) | Was sich ändert |
 |---|---|---|
-| **Anspielung** | `clip-0` … `clip-4` → ab Stufe 0 … 4; `solution` → nach dem Tipp | `round_audio` mit Entity/Repo/Store fällt weg; `SongSnippetStages.SOLUTION_KEY` fällt weg; `SnippetCutter.ladder` liefert die fünf Clips, das MP3 hängt der Adapter an. Clips kommen verschlüsselt; Anspielung hat keine Uhr, daher lädt jeder Clip erst, wenn seine Stufe öffnet (kein Vorladen) |
-| **Entstauber** | `photo` → Szene | `deduster.round_images` mit Entity/Repo/Store fällt weg |
-| **Platzierung** | `board`, `patch` → ab Stufe 0 | speichert die **fertigen** Bilder statt des Ausschnitts; `placepatch.round_images` mit Entity/Repo/Store fällt weg; das Rechnen beim Abruf entfällt. Das Stück wird unkomprimiert kodiert (*Integrität*). **Lädt nicht mehr auf der Uhr:** Chiffrate unter der Hülle, `ready` erst danach |
-| **Musterung** | `board`, `pattern` → ab Stufe 0 | `boardImage`/`patternImage` verlassen Payload; `FindPatternImages` liefert PNG-Bytes statt `data:`-URIs; Chiffrate unter der Hülle wie Platzierung |
+| **`song-snippet`** | `clip-0` … `clip-4` → ab Stufe 0 … 4; `solution` → nach dem Tipp | `round_audio` mit Entity/Repo/Store fällt weg; `SongSnippetStages.SOLUTION_KEY` fällt weg; `SnippetCutter.ladder` liefert die fünf Clips, das MP3 hängt der Adapter an. Clips kommen verschlüsselt; `song-snippet` hat keine Uhr, daher lädt jeder Clip erst, wenn seine Stufe öffnet (kein Vorladen) |
+| **`deduster`** | `photo` → Szene | `deduster.round_images` mit Entity/Repo/Store fällt weg |
+| **`place-patch`** | `board`, `patch` → ab Stufe 0 | speichert die **fertigen** Bilder statt des Ausschnitts; `placepatch.round_images` mit Entity/Repo/Store fällt weg; das Rechnen beim Abruf entfällt. Das Stück wird unkomprimiert kodiert (*Integrität*). **Lädt nicht mehr auf der Uhr:** Chiffrate unter der Hülle, `ready` erst danach |
+| **`find-pattern`** | `board`, `pattern` → ab Stufe 0 | `boardImage`/`patternImage` verlassen Payload; `FindPatternImages` liefert PNG-Bytes statt `data:`-URIs; Chiffrate unter der Hülle wie `place-patch` |
 
 Die Schemas `songsnippet`, `deduster` und `placepatch` haben danach keine Tabelle mehr. Ihre
 Migrationsordner werden **gelöscht**, nicht per Drop-Skript abgebaut.
@@ -283,10 +283,10 @@ eingrenzen. `game-rounds.md` nimmt das neben die Regel der drei Zufallsströme a
 
 | Spiel | was die Größe sagt | Decke |
 |---|---|---|
-| Anspielung | Clips haben feste Dauer, also feste Größe | nichts |
-| Musterung | Kompressibilität der Farbverteilung | nichts, was beim Suchen hilft |
-| Platzierung, Brett | die JPEG-Größe hängt vom Foto ab | Wer die Pool-Originale hat (Admins, Hochlader; Entstauber zeigt Pool-Fotos vorab in Farbe), erkennt das Foto. Ohne das Stück grenzt das die Position nicht ein. Hingenommen |
-| Platzierung, Stück | **muss konstant sein.** Als komprimiertes PNG folgte die Größe der Textur bei (x, y); wer das Foto hat, rechnet alle Kandidaten vor und vergleicht — in „schnellster exakter Treffer“ entscheidet das die Runde | Das Stück wird als **unkomprimiertes PNG** kodiert: die Größe hängt nur von seinen Maßen ab, nicht von der Position. Ein Test sichert das |
+| `song-snippet` | Clips haben feste Dauer, also feste Größe | nichts |
+| `find-pattern` | Kompressibilität der Farbverteilung | nichts, was beim Suchen hilft |
+| `place-patch`, Brett | die JPEG-Größe hängt vom Foto ab | Wer die Pool-Originale hat (Admins, Hochlader; `deduster` zeigt Pool-Fotos vorab in Farbe), erkennt das Foto. Ohne das Stück grenzt das die Position nicht ein. Hingenommen |
+| `place-patch`, Stück | **muss konstant sein.** Als komprimiertes PNG folgte die Größe der Textur bei (x, y); wer das Foto hat, rechnet alle Kandidaten vor und vergleicht — in „schnellster exakter Treffer“ entscheidet das die Runde | Das Stück wird als **unkomprimiertes PNG** kodiert: die Größe hängt nur von seinen Maßen ab, nicht von der Position. Ein Test sichert das |
 
 Rand-Fall: Der Reveal-Request trug keine Rundennummer. Endete das Halten knapp nach dem Rundenwechsel
 (eine Runde beginnt zu ihrer eigenen Startzeit), deckte er die nächste Runde auf, deren Chiffrat nicht
@@ -309,7 +309,7 @@ Dauertext für `deploy/README.md`.
 ## Backup
 
 Keine Änderung an `deploy/compose.yaml`. `game.round_assets` landet im täglichen Dump und wächst mit
-jeder Runde: eine Anspielung-Runde ≈ 4,5 MB (Stufenleiter als WAV plus MP3), eine Bildrunde einige
+jeder Runde: eine `song-snippet`-Runde ≈ 4,5 MB (Stufenleiter als WAV plus MP3), eine Bildrunde einige
 hundert KB. Bei sieben Spielen im Wechsel grob 1 MB pro Runde im Schnitt. Überragt die Tabelle den
 Rest, kommt der Split nach `deployment-server.md` („Split a dump on table data …“).
 
@@ -329,8 +329,8 @@ immer.
 - Name und genaue Form des Schlüssel-Felds in der Runden-Antwort.
 - Ob das Dekodieren beim Eintreffen über `createImageBitmap` oder `<img>` läuft.
 - **Messen, nicht schätzen:** Entschlüsseln in reinem JS ist langsamer als nativ. Der Plan misst auf
-  einem Handy die Zeit für Platzierungs Stufe 0 (Brett plus unkomprimiertes Stück, ≈ 0,7 MB; geschätzt
-  7–10 ms) und den größten Clip (Anspielung `clip-4`). Liegt Stufe 0 spürbar über einem Frame, kommt das
+  einem Handy die Zeit für Stufe 0 von `place-patch` (Brett plus unkomprimiertes Stück, ≈ 0,7 MB; geschätzt
+  7–10 ms) und den größten Clip (`song-snippet` `clip-4`). Liegt Stufe 0 spürbar über einem Frame, kommt das
   Ergebnis zurück ins Gespräch, bevor weitergebaut wird.
 - Testzuschnitt (TDD): Regel als reine Funktion, Tor und Schlüssel beider Aufrufer, Idempotenz der
   Materialisierung, Ver-/Entschlüsseln über beide Laufzeiten (ein Kotlin-Chiffrat entschlüsselt im
@@ -343,12 +343,12 @@ immer.
 - Ein zufälliger Schlüssel je Asset, gespeichert neben dem Chiffrat.
 - Entschlüsseln im Frontend mit `@noble/ciphers` statt WebCrypto, damit das Handy über LAN-HTTP
   weiter funktioniert. Kein WebCrypto-Pfad daneben.
-- Platzierungs Stück unkomprimiert, damit seine Größe die Position nicht verrät; die Größe des Bretts
+- Das Stück von `place-patch` unkomprimiert, damit seine Größe die Position nicht verrät; die Größe des Bretts
   (verrät das Foto) hingenommen. Kein Auffüllen im Framework.
 - `round_games`-ID in der Asset-URL; der Helfer lädt bei gescheitertem Entschlüsseln einmal neu.
 - Reveal am Rundenwechsel: eigener PR (#105) statt Teil dieser Arbeit.
 - Sichtbarkeit wird mit den Bytes gespeichert, statt beim Abruf das Spiel zu fragen.
-- Platzierung speichert fertige Bilder statt des Ausschnitts.
+- `place-patch` speichert fertige Bilder statt des Ausschnitts.
 - Migrationsordner löschen plus DB-Reset statt Drop-Skripte.
 - Fremdschlüssel von `round_assets` auf `round_games`.
 - Namen der Assets je Spiel wie in der Tabelle oben.

@@ -41,7 +41,7 @@ class GuessHueGameTypeTest(@Autowired val game: GuessHueGameType) {
     @Test
     fun `it is registered under a stable id and a German display name`() {
         game.id shouldBe "guess-hue"
-        game.displayName shouldBe "Farbausmalung"
+        game.displayName shouldBe "Farbgespür"
     }
 
     @Test

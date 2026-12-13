@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** How Platzierung is played. Text only — the folding lives in `ui/InfoBox`. */
+/** How `place-patch` is played. Text only — the folding lives in `ui/InfoBox`. */
 </script>
 
 <template>

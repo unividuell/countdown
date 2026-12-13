@@ -30,7 +30,7 @@ function row(over: Partial<Row> & { userId: string }): Row {
 }
 
 const TIP: ScoreboardColumn<Row> = { key: 'tip', label: 'Tipp', width: '3.5rem', align: 'end' }
-/** The tips column with the solution standing over it, as Farbausmalung and Musterung have it. */
+/** The tips column with the solution standing over it, as `guess-hue` and `find-pattern` have it. */
 const SOLVED_TIP: ScoreboardColumn<Row> = { ...TIP, fact: 'Lösung' }
 
 /** The component is generic, so `InstanceType<typeof …>['$props']` cannot reach its props. */
@@ -329,7 +329,7 @@ describe('RevealScoreboard', () => {
   })
 
   it('leaves a cell bare — no ground, no padding — when its content brings its own', () => {
-    // Musterung's chips are a pattern, not a row of table cells: they sit tight against each other
+    // `find-pattern`'s chips are a pattern, not a row of table cells: they sit tight against each other
     // and against the cell's edge, so the cell must not inset or tint them.
     const wrapper = mountBoard({
       columns: [{ ...TIP, ground: () => null }],
@@ -378,7 +378,7 @@ describe('RevealScoreboard', () => {
   })
 
   // An invisible name is still a button: tapped, it would replay someone else's tip before the
-  // verdict (Verrohrung's water) or lay their painting on the picture early.
+  // verdict (`turn-pipes`'s water) or lay their painting on the picture early.
   it('lets nobody reach a row before it has landed', async () => {
     const wrapper = mountBoard({
       animate: true,
@@ -436,7 +436,7 @@ describe('RevealScoreboard', () => {
     }
   })
 
-  it('keeps the gutters and the flush edges Guess Hue set', () => {
+  it('keeps the gutters and the flush edges guess-hue set', () => {
     const wrapper = mountBoard()
 
     expect(wrapper.get('table').classes()).toContain('border-spacing-x-1')

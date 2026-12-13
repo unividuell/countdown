@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * „Auswertung“ for Augenmaß: the shared table with the tip as B's length and its signed distance
+ * „Auswertung“ for `match-scale`: the shared table with the tip as B's length and its signed distance
  * from the truth, in tenths of the round's unit. The name is a button — tapping it toggles
  * that player's outline on the reveal's field.
  *

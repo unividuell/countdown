@@ -19,9 +19,9 @@ const props = withDefaults(
     state: SceneState
     /** The reveal is on its way — the card's `busy`, reaching the game as `disabled`. */
     busy: boolean
-    /** Whether the reveal starts a scored clock. Entstauber's does not; it starts a run. */
+    /** Whether the reveal starts a scored clock. `deduster`'s does not; it starts a run. */
     timed?: boolean
-    /** One line under the button — Entstauber's after a reload. */
+    /** One line under the button — `deduster`'s after a reload. */
     note?: string | null
     /** The count-in's beat, handed to the button. */
     beatMs?: number
@@ -95,7 +95,7 @@ watch(
         @confirm="emit('start')"
       />
     </div>
-    <!-- A game may bring its own line here — Peilung names its count, large. -->
+    <!-- A game may bring its own line here — `echo-locate` names its count, large. -->
     <slot name="note">
       <p v-if="props.note" data-test="reveal-cover-note" class="max-w-xs text-sm">
         {{ props.note }}

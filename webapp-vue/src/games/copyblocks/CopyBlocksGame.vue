@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Blockierung: which card the round is on, and the one place `unknown` becomes typed.
+ * `copy-blocks`: which card the round is on, and the one place `unknown` becomes typed.
  *
  * `skip` and `giveUp` are declared but never emitted — one stage, one attempt, and both exits are
  * the framework's. `solution` and `scene` are declared and never read: the judged outcome carries

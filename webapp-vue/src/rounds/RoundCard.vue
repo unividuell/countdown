@@ -193,7 +193,7 @@ async function onGiveUp(): Promise<void> {
         `reload()`, which can land a *different* round in place (the day boundary passed underneath
         the click) without this `RoundCard` ever unmounting. Without the key the component instance
         would survive that change carrying the previous round's local state — a half-turned wheel
-        angle, in Guess Hue's case — the same reasoning the lab applies keyed on `round.seed`.
+        angle, in `guess-hue`'s case — the same reasoning the lab applies keyed on `round.seed`.
       -->
         <component
           :is="component"

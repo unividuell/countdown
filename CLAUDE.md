@@ -57,7 +57,7 @@ Binding project conventions live in [`.claude/guidelines/`](.claude/guidelines/R
   - **[Multi-tenancy](.claude/guidelines/multi-tenancy.md)** — `community_id` scoping, `CommunityAccess`, communities under `/c/`.
   - **[Cross-runtime parity](.claude/guidelines/cross-runtime-parity.md)** — logic computed identically in Kotlin and TS: golden vectors in `shared/`, bit-exact ops only, no `Long` > 2⁵³ in JSON.
 - **Games**
-  - **[Game rounds](.claude/guidelines/game-rounds.md)** — how a round gets a game and a guess becomes points: materialisation, the secret's two exits, round assets, judging vs. awarding, stages.
+  - **[Game rounds](.claude/guidelines/game-rounds.md)** — a game is named by its ID (names: `docs/superpowers/game-names.md`); how a round gets a game and a guess becomes points: materialisation, the secret's two exits, round assets, judging vs. awarding, stages.
   - **[Game integrity](.claude/guidelines/game-integrity.md)** — anti-cheat as built: pictures not values, nothing derived in the client, server-authoritative time, the named ceiling.
   - **[Game content](.claude/guidelines/game-content.md)** — curated puzzle data is a secret in a public repo: never in plaintext, `.local/` → `sops -e`, sample set for tests.
   - **[Game lab](.claude/guidelines/game-lab.md)** — non-prod harness for mini-game review: two-gate, 404 not 403, in-memory round store; the lab adapts to the game, never the reverse.

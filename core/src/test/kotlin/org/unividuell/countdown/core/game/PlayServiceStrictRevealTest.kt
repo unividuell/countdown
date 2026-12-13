@@ -33,7 +33,7 @@ import java.util.UUID
 
 /**
  * The `true` branch of [org.unividuell.countdown.core.game.GameType.requiresReveal] has no real game
- * to exercise it: Guess Hue answers `false` in both phases (see [GuessHueGameTypeTest]). This test
+ * to exercise it: `guess-hue` answers `false` in both phases (see [GuessHueGameTypeTest]). This test
  * adds a fake [GameType] via [StrictRevealGame] so "exactly once" has something to run against.
  *
  * A **separate** Spring context from [PlayServiceTest] on purpose: adding this second game to the

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Musterung: which card the round is on, and the one place `unknown` becomes typed.
+ * `find-pattern`: which card the round is on, and the one place `unknown` becomes typed.
  *
  * `skip` and `giveUp` are declared but never emitted — this game has one stage and one attempt, and
  * both exits are the framework's, not the game's. Declaring them keeps the component contract the

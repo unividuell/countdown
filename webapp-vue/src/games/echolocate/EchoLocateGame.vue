@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Peilung: which card the round is on, and the one place `unknown` becomes typed.
+ * `echo-locate`: which card the round is on, and the one place `unknown` becomes typed.
  *
  *   [sealed: empty field under the shared cover ──hold──▶ reveal] ──▶ board ──(solution)──▶ reveal
  *

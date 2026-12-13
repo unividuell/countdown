@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Platzierung: which card the round is on, and the one place `unknown` becomes typed.
+ * `place-patch`: which card the round is on, and the one place `unknown` becomes typed.
  *
  * `skip` and `giveUp` are declared but never emitted — one stage, one attempt, and both exits are the
  * framework's. Declaring them keeps the contract the same shape for every game.

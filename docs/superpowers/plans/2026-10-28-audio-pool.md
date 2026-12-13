@@ -301,7 +301,7 @@
   - `api/audio.ts`: `AudioClipResponse`, `AudioListResponse` (Felder wie Task 4), `communityAudioBase(slug)`, `globalAudioBase()`, `clipUrl(base, id)`, `listClips(base)`, `deleteClip(base, id)`.
   - `AudioPool.vue`, Prop `base: string`, `defineExpose({ enqueue })`.
 
-- [ ] **Step 1: Write the failing tests** — `AudioPool.spec.ts` mit `vi.mock('@/ui/usePlayback', …)` wie in den Anspielung-Specs:
+- [ ] **Step 1: Write the failing tests** — `AudioPool.spec.ts` mit `vi.mock('@/ui/usePlayback', …)` wie in den `song-snippet`-Specs:
   - `shows the quota, file names and durations` — „12 von 200“, „spruch.wav“, „1,5 s“ (`toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })`).
   - `hides the quota and the uploader from someone who only sees their own`
   - `loads nothing until a play button is tapped` — nach dem Mount kein `setSource`; Tipp auf Zeile 1 → `setSource('/api/communities/alpha/audio/c1')`, dann `restart`.

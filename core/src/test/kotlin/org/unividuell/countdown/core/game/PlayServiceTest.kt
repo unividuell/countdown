@@ -439,7 +439,7 @@ class PlayServiceTest(
         ).previousRoundNumber shouldBe older
     }
 
-    /** Guess Hue asks for no deliberate reveal, so how long anybody sat on the round stays theirs. */
+    /** `guess-hue` asks for no deliberate reveal, so how long anybody sat on the round stays theirs. */
     @Test
     fun `a round without a deliberate reveal publishes no duration`() {
         val (community, _) = aCommunity("No Duration")

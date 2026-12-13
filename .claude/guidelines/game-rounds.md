@@ -3,6 +3,13 @@
 How a community's round gets a game, and how a guess becomes points. Reasoning:
 `docs/superpowers/specs/2026-08-11-round-game-selection-design.md`.
 
+## A game is named by its ID
+
+Code, comments, logs, tests, docs and PRs say `` `push-luck` ``, never its display name: that
+lives only in `GameType.displayName` and changes. Display and former names:
+[`docs/superpowers/game-names.md`](../../docs/superpowers/game-names.md). User-facing text is the
+exception.
+
 ## The run is the round coordinate, not the community
 
 A community is permanent, its countdown recurs: every run has its own round -58. Everything that
@@ -87,7 +94,7 @@ visibility), a media type, plain bytes, and exactly one visibility.
   rows before the edition is archived (a single `DELETE`, not built).
 - **A failure per asset omits the asset, it never throws.** `produceAssets` runs inside
   `materialise`'s transaction, so a throw rolls back the whole announce and every retry draws anew,
-  possibly another game. Log a warning and leave the asset out (Peilung: a clip gone from the pool
+  possibly another game. Log a warning and leave the asset out (`echo-locate`: a clip gone from the pool
   stays silent, the other still sounds).
 - **Sealed ahead, key with the stage.** A stage asset may be fetched before its stage, so no
   transfer lands on the scored clock; the stage that opens it brings the key (`assetKeys` in the
@@ -102,9 +109,9 @@ POST /reveal ──► payload + assetKeys ─┴─► open (noble) ──► i
 ```
 
 - **`AfterGuess` is never sent ahead, not even sealed.** The ciphertext's size is public (plaintext
-  + 28 bytes), and the size of Anspielung's preview MP3 identifies the track in the pool.
+  + 28 bytes), and the size of `song-snippet`'s preview MP3 identifies the track in the pool.
 - **The size of a `FromStage` asset is public before its stage and must not narrow the solution** —
-  the scene rule again. If it would, the game makes it constant (Platzierung's patch is an
+  the scene rule again. If it would, the game makes it constant (`place-patch`'s patch is an
   uncompressed PNG; a compressed one is as large as the texture at the spot is busy). The framework
   does not pad. A size that only names the photo is accepted where it narrows nothing else.
 - **The asset URL carries the `round_games` id (`?round=`).** Round numbers restart with each run
@@ -121,7 +128,7 @@ leave no field to forget to blank. Sorting `others` by `guessedAt` stays: an ord
 
 **`durationMs` is the one exception**, published on both types under exactly
 `GameType.scoresOnDuration(params)`: where elapsed time is the ranking, the duration *is* the
-outcome. `requiresReveal` and `scoresOnDuration` are two questions (Entstauber: `true`/`false`).
+outcome. `requiresReveal` and `scoresOnDuration` are two questions (`deduster`: `true`/`false`).
 
 ## The game judges, the framework awards
 
@@ -139,7 +146,7 @@ outcome. `requiresReveal` and `scoresOnDuration` are two questions (Entstauber: 
 
 ## A client's time claim is checked against the server's span — as a floor only
 
-A game whose client measures what it scores (Entstauber's reaction times) overrides
+A game whose client measures what it scores (`deduster`'s reaction times) overrides
 `judge(params, guess, context)` and reads `GuessContext.sinceRevealMs`.
 
 - **Floor:** no run reaches the server before it could have ended, and latency only lengthens the
@@ -172,7 +179,7 @@ A game whose client measures what it scores (Entstauber's reaction times) overri
 An evaluation across a round takes a row lock on the round (`SELECT … FOR UPDATE`), or the moment
 the points move loses an update. Rounds do not block each other.
 
-**Nothing foreign inside that lock.** `judge` may do network I/O (Weltanschauung asks Google), so it
+**Nothing foreign inside that lock.** `judge` may do network I/O (`spot-object` asks Google), so it
 runs *before* the lock; held across a foreign call the lock queues every write of the round behind
 the slowest response and pins a JDBC connection. Params (written once) and the play row (every
 write is conditional) are safe to read unlocked.
@@ -234,7 +241,7 @@ available ones, and the lab answers 404 for the others.
 
 ## Difficulty: the framework says how hard, the game says what that means
 
-`RoundContext.difficulty` is `0.0`–`1.0`; the game decides what it changes (Peilung: one clip or
+`RoundContext.difficulty` is `0.0`–`1.0`; the game decides what it changes (`echo-locate`: one clip or
 two). `difficultyOf` (`Difficulty.kt`) is its one source for a real round:
 
 - **A game's first appearance in the edition is `0.0`**, however late — whoever meets a game first
@@ -248,8 +255,8 @@ two). `difficultyOf` (`Difficulty.kt`) is its one source for a real round:
 ## Stages generalise the framework, not the game
 
 - **`round_plays.stage` belongs to the framework;** a single-stage game always writes `0`.
-- **`stagesScore(params)` separates two ladders:** stages *are* the score (Anspielung: a wrong
-  guess costs a stage) or stages *count steps* (Peilung: pings, then one guess `judge` scores).
+- **`stagesScore(params)` separates two ladders:** stages *are* the score (`song-snippet`: a wrong
+  guess costs a stage) or stages *count steps* (`echo-locate`: pings, then one guess `judge` scores).
   `guessActionFor` (`PlayFlow.kt`) takes it without a default and is the one decision the lab
   replays too.
 - **A wrong guess advances the round only where stages score and under `ALL_QUALIFYING`;**
@@ -260,11 +267,13 @@ two). `difficultyOf` (`Difficulty.kt`) is its one source for a real round:
 - **Giving up is `guessed_at` set with no `guess`:** not qualifying, zero points, solution gate
   open.
 - **A stage can carry data: the step.** `GameType.step(params, stage, input)` answers one move
-  (Peilung's ping). The input is stored, the answer never: `step` is pure and recomputed from the
-  frozen params. `round_plays.steps` holds one entry per stage (JSON `null` without input), written
-  with the stage in one statement. `MyPlayDto.steps` carries input and answer, `OtherPlayDto.steps`
-  only inputs. A step answer may read the earlier inputs (`StepContext`); `judge` sees the stored
-  inputs (`GuessContext.steps`).
+  (`echo-locate`'s ping). What the game chooses to store (`storedStep`, by default the input) is stored,
+  the answer never: `step` is pure and recomputed from the frozen params. `push-luck` stores a
+  server roll; its `StepRandom` is `SecureRandom` in production, fixed in tests.
+  `round_plays.steps` holds one entry per stage (JSON `null` without input), written with the
+  stage in one statement. `MyPlayDto.steps` carries input and answer, `OtherPlayDto.steps`
+  only the stored steps. A step answer may read the earlier stored steps (`StepContext`); `judge`
+  sees them all (`GuessContext.steps`).
 - **A ladder unlimited for the player is finite for the row:** `stages` is a hidden ceiling
-  (Peilung: 999 pings + 1). Peilung does not charge its steps in the score: phase two on time
+  (`echo-locate`: 999 pings + 1). `echo-locate` does not charge its steps in the score: phase two on time
   rewards few steps by itself.

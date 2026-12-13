@@ -74,7 +74,7 @@ cd core && SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GITHUB_CLIENTSECRET="$GITH
 The secret goes in as an environment variable rather than a start argument, so it stays out of
 the process list. With the test login off, `/login/start` sends you on to GitHub.
 
-## Guess Hue: checking the dataset
+## `guess-hue`: checking the dataset
 
 The production dataset doesn't live in the repo (see
 [game-content.md](../.claude/guidelines/game-content.md)). There is no test that grades it.
@@ -83,7 +83,7 @@ What can be checked mechanically — every field present and typed, `hue` in `0.
 the app checks while parsing, on every single start. Whether the texts are any good is
 looked at, not asserted.
 
-So the check is: point the app at the buffer file and read its first Guess Hue log line.
+So the check is: point the app at the buffer file and read its first `guess-hue` log line.
 The buffer file lives in the main checkout, so a relative path from a worktree won't reach
 it; `./scripts/guess-hue-dataset.sh decrypt` prints the absolute one (also in its error
 message, if the file is already there).
@@ -94,7 +94,7 @@ cd core && GUESS_HUE_DATASET_PATH=<path from the script output> ./mvnw spring-bo
 ```
 
 It either names the dataset and how it is composed —
-`Guess Hue loaded 118 entries from … — 70 from 2024-03-03, 48 from 2026-08-16` — or it
+`guess-hue loaded 118 entries from … — 70 from 2024-03-03, 48 from 2026-08-16` — or it
 refuses to start and names the entry index and the field that is wrong. That line is also
 the only place the current entry counts live; no document repeats them.
 
@@ -126,19 +126,19 @@ Without one, everything else keeps working — only this one convenience doesn't
 decrypted file lands gitignored in the main checkout under `.local/games/guess-hue/dataset.yaml`
 and is never committed.
 
-## Weltanschauung: term list, the two Maps keys, and the signing secret
+## `spot-object`: term list, the two Maps keys, and the signing secret
 
-Four environment variables, same "fails fast rather than looking healthy" rule as Guess Hue:
+Four environment variables, same "fails fast rather than looking healthy" rule as `guess-hue`:
 
 - `SPOT_OBJECT_TERMS_PATH` — path to the decrypted term list. Empty means the bundled sample;
   under `production`/`staging` that refuses to start (see `SpotObjectConfiguration`). Handed
-  over exactly like the Guess Hue dataset: paste the real terms into
+  over exactly like the `guess-hue` dataset: paste the real terms into
   `.local/games/spot-object/terms.yaml` in the **main checkout** (never a worktree), run
   `./scripts/spot-object-terms.sh encrypt`, then commit the resulting
   `deploy/games/spot-object/terms.sops.yaml`. **Never commit a real term in plaintext** — see
   [game-content.md](../.claude/guidelines/game-content.md). Locally,
   `./scripts/spot-object-terms.sh dev-path` (wired into `.claude/launch.json`) decrypts on
-  demand and answers empty on a machine without the age key, same as Guess Hue's script.
+  demand and answers empty on a machine without the age key, same as `guess-hue`'s script.
 - `SPOT_OBJECT_MAPS_API_KEY` — the **browser** key: handed to the client via
   `GET /api/spot-object/config` for the Maps JavaScript API, and also embedded (still
   server-side) in the signed `/api/spot-object/shot` redirect the browser follows to fetch a

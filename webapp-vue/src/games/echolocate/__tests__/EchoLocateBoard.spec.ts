@@ -509,7 +509,7 @@ describe('EchoLocateBoard', () => {
     expect(w.emitted('guess')).toEqual([[{ pins: [{ x: 7, y: 8 }], rings: [[1.5], [], [3]] }]])
   })
 
-  // As in Place Patch: the tip is the player's, so the button wears their colour, its label inked
+  // As in `place-patch`: the tip is the player's, so the button wears their colour, its label inked
   // against it.
   it('hands in from a button in my colour', () => {
     const w = mountBoard({ myColorHex: '#fde047' })
@@ -769,7 +769,7 @@ describe('EchoLocateBoard', () => {
       expect(status(w).text()).toContain('Markieren')
     })
 
-    // As Anspielung's skip beside play: „Abgeben“ centred, the broom right next to it, one middle line.
+    // As `song-snippet`'s skip beside play: „Abgeben“ centred, the broom right next to it, one middle line.
     it('puts the broom beside „Abgeben“, a round icon button without text', () => {
       const w = mountBoard()
       const row = w.get('[data-test="echo-locate-hand-in-row"]')
@@ -845,7 +845,7 @@ describe('EchoLocateBoard volume', () => {
 })
 
 describe('EchoLocateBoard volume feedback', () => {
-  // The bed is Peilung's feedback; a ratchet on top would judge the wrong sound.
+  // The bed is `echo-locate`'s feedback; a ratchet on top would judge the wrong sound.
   it('sets its slider silent', () => {
     const w = mountBoard()
 

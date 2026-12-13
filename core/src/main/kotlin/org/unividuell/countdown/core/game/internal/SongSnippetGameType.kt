@@ -49,7 +49,7 @@ private data class SongSnippetGuess(
 )
 
 /**
- * Song Snippet as an announceable game. The adapter lives here and `songsnippet` knows nothing
+ * `song-snippet` as an announceable game. The adapter lives here and `songsnippet` knows nothing
  * about it — the same reasoning as GuessHueGameType, and this round of contract changes is
  * exactly the case that reasoning exists for.
  */
@@ -62,7 +62,7 @@ class SongSnippetGameType(
 ) : GameType<SongSnippetParams> {
 
     override val id = "song-snippet"
-    override val displayName = "Anspielung"
+    override val displayName = "Songblitz"
     override val paramsType = SongSnippetParams::class.java
 
     override fun draw(random: GameRandom, context: RoundContext): SongSnippetParams {

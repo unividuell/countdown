@@ -1,5 +1,5 @@
 /*
- * Peilung's sound happens in the browser. A pink bed loops for the whole round; a ping's answer is
+ * `echo-locate`'s sound happens in the browser. A pink bed loops for the whole round; a ping's answer is
  * one shot per source its wave reaches, all scheduled against one start on the shared graph.
  *
  *   bed  ─▶ gain ─┐

@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
-# Convenient path to the local, opt-in Guess Hue dataset. See core/README.md
-# ("Guess Hue: checking the dataset") for context and
+# Convenient path to the local, opt-in `guess-hue` dataset. See core/README.md
+# ("`guess-hue`: checking the dataset") for context and
 # docs/superpowers/specs/2026-08-07-guess-hue-dataset-design.md ("storage and handoff")
 # for the full path an entry takes.
 #
@@ -54,7 +54,7 @@ unavailable() {
     echo "$line" >&2
   done
   if [ "$SUBCOMMAND" = "dev-path" ]; then
-    echo "Guess Hue: staying on the bundled sample dataset." >&2
+    echo "guess-hue: staying on the bundled sample dataset." >&2
     exit 0
   fi
   exit 1
@@ -170,7 +170,7 @@ case "$SUBCOMMAND" in
     # must not overwrite those.
     if [ ! -f "$PLAINTEXT" ]; then
       decrypt_cipher
-      echo "Guess Hue: decrypted the real dataset to $PLAINTEXT" >&2
+      echo "guess-hue: decrypted the real dataset to $PLAINTEXT" >&2
     fi
 
     echo "$PLAINTEXT"

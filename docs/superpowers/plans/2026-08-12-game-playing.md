@@ -354,7 +354,7 @@ interface RoundPlayRepository : CrudRepository<RoundPlay, UUID> {
      *
      * One statement rather than read-then-write, and `DO UPDATE` rather than `DO NOTHING`, because
      * the counter is the point: `revealed_at` stays the first timestamp — it is the round's clock —
-     * while `reveal_count` records that somebody looked again. No lockout: Guess Hue has no time
+     * while `reveal_count` records that somebody looked again. No lockout: `guess-hue` has no time
      * scoring, so a refresh buys a trickster nothing, while a lockout would only punish bad wifi.
      *
      * Inside `ON CONFLICT DO UPDATE` the existing row is addressed by the **table name without its
@@ -1047,7 +1047,7 @@ interface GameSolution
  * somebody else's away, is the same for every game and lives in `awardFor` and `pointsFor`.
  */
 data class Judgement(
-    /** Eligible for points at all: Guess Hue's tolerance in phase one, unconditionally true in two. */
+    /** Eligible for points at all: `guess-hue`'s tolerance in phase one, unconditionally true in two. */
     val qualifies: Boolean,
     /**
      * Distance from the solution, smaller is better, `0.0` = perfect. The one value the framework
@@ -1118,7 +1118,7 @@ In `GameExceptionHandler.kt`:
         ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.message ?: "invalid guess")
 ```
 
-- [ ] **Step 6: Guess Hue urteilen und lösen lassen**
+- [ ] **Step 6: `guess-hue` urteilen und lösen lassen**
 
 In `GuessHueGameType.kt` ergänzen — Outcome und Solution als eigene Typen, danach die zwei Methoden:
 
@@ -2382,7 +2382,7 @@ class PlayService(
 
     /**
      * Idempotent: the first call writes the clock, every later one only counts up. No hard lockout —
-     * Guess Hue has no time scoring, so a refresh buys a trickster nothing while a lockout would only
+     * `guess-hue` has no time scoring, so a refresh buys a trickster nothing while a lockout would only
      * punish bad wifi. The threshold at which repeated reveals become a signal arrives with the first
      * time-scored game; inventing it now would mean inventing it without data.
      */

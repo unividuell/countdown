@@ -40,7 +40,7 @@ const props = defineProps<{
   draftKey: string | null
   awardRule: AwardRule | null
   awardPoints: number | null
-  /** The viewer's avatar colour: the submit button wears it, as in Place Patch. */
+  /** The viewer's avatar colour: the submit button wears it, as in `place-patch`. */
   myColorHex: string
 }>()
 
@@ -139,7 +139,7 @@ function remove(cell: Cell | null): void {
   playSound('break', gone.type)
 }
 
-// As in Place Patch: while the submit ring rises the field is greyed, a finger on it cancels the
+// As in `place-patch`: while the submit ring rises the field is greyed, a finger on it cancels the
 // hold, and the tap that finger makes builds nothing — what is being sent cannot change under it.
 const { progress: holdProgress, locked, onProgress, unlock } = useHoldLock()
 const { touching, onDown: onFieldDown, onUp: onFieldUp, takeTap } = useFieldTouch(locked)
@@ -175,7 +175,7 @@ function submit(): void {
 
 <template>
   <div data-test="copy-blocks-board" class="flex flex-col gap-6">
-    <!-- Card-wide, like Platzierung's: the outer box cancels RoundSurface's padding, so the build
+    <!-- Card-wide, like `place-patch`'s: the outer box cancels RoundSurface's padding, so the build
          field and the cover run edge to edge; the bottom padding, cancelled by `-mb-4`, keeps the
          rules' gap. -->
     <div class="relative -mx-4 -mt-4 -mb-4 pb-4">

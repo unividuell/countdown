@@ -25,7 +25,7 @@ data class TowerResult(val bars: List<Bar>, val missed: Boolean) {
 }
 
 /**
- * Hochstapler's tower: where the sliding bar is, what is left once its overhang is cut, and the
+ * `stack-floor`'s tower: where the sliding bar is, what is left once its overhang is cut, and the
  * whole tower from a list of click times. Pure and integer-only.
  *
  * Mirrored in `webapp-vue/src/games/stackfloor/tower.ts`; both assert `shared/stack-floor/tower.json`.

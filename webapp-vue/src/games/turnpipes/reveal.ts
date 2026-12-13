@@ -1,5 +1,5 @@
 /**
- * What the reveal's grid shows for the selected name. Pure, like Blockierung's `reveal.ts`.
+ * What the reveal's grid shows for the selected name. Pure, like `copy-blocks`'s `reveal.ts`.
  */
 import type { ScoreRow } from './scoreboard'
 import { endSoundOf } from './sounds'

@@ -23,7 +23,7 @@ import { playVerdict } from '@/ui/verdictSound'
 import { soundOnStage } from '@/ui/useSoundAwake'
 import { expectJudgesWithVerdict } from '@/games/__tests__/judgesWithVerdict'
 
-/** The possibilities are told and the board is whole again: Musterung's story ends. */
+/** The possibilities are told and the board is whole again: `find-pattern`'s story ends. */
 const STORY_ENDS_MS = ARMED_MS + RESTORE_AT_MS + RESTORE_MS
 const stopVerdict = vi.fn()
 vi.mock('@/ui/verdictSound', () => ({ playVerdict: vi.fn(() => ({ stop: stopVerdict })) }))

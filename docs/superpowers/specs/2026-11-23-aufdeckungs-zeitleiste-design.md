@@ -5,8 +5,8 @@
 Jede Aufdeckung baut ihr Timing selbst: eigene `setTimeout`s ab Mount, CSS-Verzögerungen ab dem
 Scharfschalten (zwei Frames später — zwei Uhren), eigene Ruhe-Regeln (Reload, Hintergrund,
 reduzierte Bewegung), eigene Verdict-Aufrufe. Kein Spiel sagt, *was* bei ihm urteilt. Darum rutscht
-immer wieder Urteilendes vor das Verdict: Blockierungs Fehler, Farbausmalungs Sektor, Platzierungs
-Lösung, Peilungs Ziele, Anmaßungs Bild, Anspielungs Titel, die „Lösung“ im Tabellenkopf — alle bei
+immer wieder Urteilendes vor das Verdict: der Fehler von `copy-blocks`, der Sektor von `guess-hue`, die
+Lösung von `place-patch`, die Ziele von `echo-locate`, das Bild von `paint-ratio`, der Titel von `song-snippet`, die „Lösung“ im Tabellenkopf — alle bei
 0,9 s oder früher, das Verdict bei 1,9 s.
 
 ## Regel
@@ -34,15 +34,15 @@ Drei Arten, wie ein Spiel das Urteil erreicht:
 
 | Art | `verdict` fällt | Spiele |
 |---|---|---|
-| ohne Erzählung | mit `story` (0,9 s) | Farbausmalung, Platzierung, Peilung, Anmaßung, Anspielung, Blockierung, Weltanschauung |
-| mit Erzählung | wenn das Spiel seinen Halt löst | Augenmaß (Tonfolge), Verrohrung (Wasser + Endsound), Musterung (Möglichkeiten, Brett zurück) |
-| schon geurteilt | direkt nach `head`, ohne Ton | Entstauber (Verdict im Brett) |
+| ohne Erzählung | mit `story` (0,9 s) | `guess-hue`, `place-patch`, `echo-locate`, `paint-ratio`, `song-snippet`, `copy-blocks`, `spot-object` |
+| mit Erzählung | wenn das Spiel seinen Halt löst | `match-scale` (Tonfolge), `turn-pipes` (Wasser + Endsound), `find-pattern` (Möglichkeiten, Brett zurück) |
+| schon geurteilt | direkt nach `head`, ohne Ton | `deduster` (Verdict im Brett) |
 
-Weltanschauung hat kein Verdict (`won` fehlt): Urteil still, nur Zeilen und Roster.
+`spot-object` hat kein Verdict (`won` fehlt): Urteil still, nur Zeilen und Roster.
 
-**Eine Erzählung darf das Urteil schrittweise zeigen** — das ist ihr Inhalt (Augenmaß' B wächst
-auf die Lösung zu, Musterungs Möglichkeiten erscheinen nacheinander). Das Verdict schließt sie ab.
-Musterung ändert sich darum im Ablauf nicht, sie wird nur portiert. *(Einordnung: Entscheidung des
+**Eine Erzählung darf das Urteil schrittweise zeigen** — das ist ihr Inhalt (bei `match-scale` wächst B
+auf die Lösung zu, bei `find-pattern` erscheinen die Möglichkeiten nacheinander). Das Verdict schließt sie ab.
+`find-pattern` ändert sich darum im Ablauf nicht, es wird nur portiert. *(Einordnung: Entscheidung des
 Entwurfs.)*
 
 ## Schnittstelle (Vorschlag, Namen dem Bauenden überlassen)
@@ -50,7 +50,7 @@ Entwurfs.)*
 `games/revealTimeline.ts`:
 
 - `provideRevealTimeline({ animate, won, judged? })` — in jedem `*Reveal.vue` (dort liegen
-  `animate` und `won`; Tabelle und Bild sind Kinder). `judged: 'before'` für Entstauber.
+  `animate` und `won`; Tabelle und Bild sind Kinder). `judged: 'before'` für `deduster`.
 - `useRevealTimeline()` — in Bild, Tabelle, Marker-Komponenten.
 - `reached(beat): Readonly<Ref<boolean>>` — für CSS: Klasse kippt beim Schlag, Verzögerungen
   *relativ* zum Schlag (Muster von `resultsHeld` heute).
@@ -67,45 +67,45 @@ Die Zeitleiste besitzt: Verdict-Ton (außer `judged: 'before'`), Roster-Meldung
 
 - Verdict spielt die Zeitleiste bei `verdict`: nur `animate`, nicht im Hintergrund; still +
   `animate` (reduzierte Bewegung) sofort; Reload stumm. Wie heute.
-- **Keine Ausnahme für Augenmaß:** seine Tonfolge endet, das Spiel löst den Halt, die Zeitleiste
+- **Keine Ausnahme für `match-scale`:** seine Tonfolge endet, das Spiel löst den Halt, die Zeitleiste
   spielt das geteilte Verdict. `playCount` verliert `won`. Den Lösezeitpunkt rechnet das Spiel aus
   demselben Tonplan wie die Tonfolge (`growMs` + Abstand nach dem letzten Ton), damit Timer- und
   Audio-Uhr nicht auseinanderlaufen.
-- Fremde Marker klopfen bei `others` + ihrer Staffel (Farbausmalung). Mein Marker nie.
-- Wiederholungen per Namens-Tipp (Verrohrung) laufen außerhalb der Zeitleiste, ohne Verdict.
+- Fremde Marker klopfen bei `others` + ihrer Staffel (`guess-hue`). Mein Marker nie.
+- Wiederholungen per Namens-Tipp (`turn-pipes`) laufen außerhalb der Zeitleiste, ohne Verdict.
   Ein Tipp vor dem Urteil löst den Halt **stumm**: Zeilen und Roster kommen, das Verdict nicht
   (wie heute). Die Schnittstelle braucht dafür ein stilles Lösen. *(Entscheidung des Entwurfs.)*
 
 ## Tabelle
 
 `RevealScoreboard` liest die Zeitleiste statt `animate`/`resultsDelayMs`/`resultsHeld`: Kopf auf
-`head` — außer den Fakten-Zellen (`fact`: „Lösung“, „Toleranz“, Anmaßungs Kollektiv-Zeile,
-Augenmaß' Kopfnotizen), die urteilen und darum auf `verdict` kommen —, meine Zeile (Tick 0) auf
+`head` — außer den Fakten-Zellen (`fact`: „Lösung“, „Toleranz“, die Kollektiv-Zeile von `paint-ratio`,
+die Kopfnotizen von `match-scale`), die urteilen und darum auf `verdict` kommen —, meine Zeile (Tick 0) auf
 `verdict`, Tick ≥ 1 auf `others` mit `(tick − 1) · rowStagger`.
 Die drei Props entfallen. `tickOfRow` bleibt wie jetzt (meine zuerst, ohne eigene Zeile bleibt
 Tick 0 leer).
 
 ## Pro Spiel
 
-- **Farbausmalung:** Sektor auf `verdict`; fremde Marker + Klopfen auf `others`;
+- **`guess-hue`:** Sektor auf `verdict`; fremde Marker + Klopfen auf `others`;
   Band-Wachstum auf `others` — es macht Platz für die Bahnen fremder Marker und bleibt an die
   Zeilen gekoppelt. `revealDelayMs` wandert aus
   `GuessHueGame` in die Zeitleiste.
-- **Musterung:** Erzählung: Möglichkeiten ab `story`, Brett zurück, dann Halt lösen. Fremde
+- **`find-pattern`:** Erzählung: Möglichkeiten ab `story`, Brett zurück, dann Halt lösen. Fremde
   Umrisse erscheinen von selbst, mit ihrer Zeile auf `others`.
-- **Platzierung:** Lösung auf `verdict`; fremde Umrisse erscheinen von selbst, jeder mit seiner
+- **`place-patch`:** Lösung auf `verdict`; fremde Umrisse erscheinen von selbst, jeder mit seiner
   Zeile auf `others`.
-- **Peilung:** Karte auf `verdict`; die Pins der anderen stehen ungefragt auf der Karte, sie kommen
+- **`echo-locate`:** Karte auf `verdict`; die Pins der anderen stehen ungefragt auf der Karte, sie kommen
   auf `others`.
-- **Anmaßung:** Bild auf `verdict`. Fremde Ebenen nur per Tipp — kein Schlag.
-- **Blockierung:** Fehler + Drehung auf `verdict` (zurück auf 0,9 s).
-- **Anspielung:** Titel und Cover verdeckt bis `verdict` — nur wenn billig; der Treffer zeigt
+- **`paint-ratio`:** Bild auf `verdict`. Fremde Ebenen nur per Tipp — kein Schlag.
+- **`copy-blocks`:** Fehler + Drehung auf `verdict` (zurück auf 0,9 s).
+- **`song-snippet`:** Titel und Cover verdeckt bis `verdict` — nur wenn billig; der Treffer zeigt
   sich meist schon durch die Weiterleitung.
-- **Augenmaß:** Erzählung: B wächst mit Tonfolge ab `story`, Halt lösen am Ende. Fremde Umrisse
+- **`match-scale`:** Erzählung: B wächst mit Tonfolge ab `story`, Halt lösen am Ende. Fremde Umrisse
   nur per Tipp.
-- **Verrohrung:** Erzählung: Drehen, Wasser, Endsound + Atempause, Halt lösen.
-- **Entstauber:** `judged: 'before'`.
-- **Weltanschauung:** nur Tabelle.
+- **`turn-pipes`:** Erzählung: Drehen, Wasser, Endsound + Atempause, Halt lösen.
+- **`deduster`:** `judged: 'before'`.
+- **`spot-object`:** nur Tabelle.
 
 ## Zahlen
 
@@ -120,7 +120,7 @@ die erst bei `verdict` sichtbar wird (bzw. ein Marker, den sie setzt). Ein gemei
 jede registrierte Aufdeckung gegen eine Fake-Zeitleiste ein und prüft: vor `verdict` ist nichts
 Gekennzeichnetes sichtbar, danach alles. Ein neues Spiel fällt durch, sobald es in der Registry
 steht und keine Fixture mitbringt. Fixtures für alle Aufdeckungen liegen an einem Ort. Ausnahme:
-Erzählungen (Augenmaß, Musterung, Verrohrung) zeigen schrittweise — ihr Urteilendes zählt erst ab
+Erzählungen (`match-scale`, `find-pattern`, `turn-pipes`) zeigen schrittweise — ihr Urteilendes zählt erst ab
 dem Ende ihrer Erzählung, der Spec prüft dort das Lösen des Halts statt der Sichtbarkeit.
 
 ## Ziele / Nicht-Ziele
@@ -142,5 +142,5 @@ dem Ende ihrer Erzählung, der Spec prüft dort das Lösen des Halts statt der S
 ## Dem Bauenden überlassen
 
 Namen, ob `reached` pro Schlag oder ein `beat`-Ref, Testhilfe (Fake-Zeitleiste für Specs),
-Reihenfolge der Migration (Vorschlag: Tabelle + Farbausmalung zuerst, dann Spiel für Spiel),
+Reihenfolge der Migration (Vorschlag: Tabelle + `guess-hue` zuerst, dann Spiel für Spiel),
 die Zahl für `head`.

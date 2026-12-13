@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** How Blockierung is played. Text only — the folding lives in `ui/InfoBox`. */
+/** How `copy-blocks` is played. Text only — the folding lives in `ui/InfoBox`. */
 </script>
 
 <template>

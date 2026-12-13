@@ -6,7 +6,7 @@ Baut auf [Spielauswahl-Sperre](2026-11-26-game-selection-cooldown-design.md) (PR
 
 [#37](https://github.com/unividuell/countdown/issues/37): Der Admin einer Community bestimmt, wie oft
 ein Spiel drankommt — pro Spiel `aus | selten | normal | häufig`, Standard `normal`. Eine Community ohne
-Musikfreunde schaltet „Anspielung“ ab, eine mit Lieblingsspiel stellt es auf `häufig`.
+Musikfreunde schaltet `song-snippet` ab, eine mit Lieblingsspiel stellt es auf `häufig`.
 
 ## Ziele
 

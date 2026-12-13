@@ -1,6 +1,6 @@
 /**
- * „Auswertung“ for Entstauber: which rows exist, in which order, what each cell says. Pure, like
- * Musterung's — the half a test can assert on.
+ * „Auswertung“ for `deduster`: which rows exist, in which order, what each cell says. Pure, like
+ * `find-pattern`'s — the half a test can assert on.
  */
 import type { AwardRule } from '@/api/types'
 import type { GameEntry } from '@/games/GameEntry'

@@ -2,16 +2,16 @@
 
 ## Warum
 
-Bisher gab es nur „Ton an/aus“, und das galt nur für die Dekoklänge. Anspielung und Peilung lassen
+Bisher gab es nur „Ton an/aus“, und das galt nur für die Dekoklänge. `song-snippet` und `echo-locate` lassen
 sich gar nicht regeln. Ein Regler gibt einen Pegel für alles; in den beiden Hörspielen steht er
 direkt bei den Bedienelementen, weil der Mute-Knopf im Header leicht übersehen wird.
 
 ## Ziele
 
-- Eine Lautstärke für **alles**, was die App abspielt: Dekoklänge, Anspielung, Peilung (auch die
+- Eine Lautstärke für **alles**, was die App abspielt: Dekoklänge, `song-snippet`, `echo-locate` (auch die
   Audio-Vorschau im Pool, die über `usePlayback` läuft).
 - Mute und Lautstärke sind **ein** Zustand.
-- Wer in Anspielung, Peilung oder der Pool-Vorschau stumm geschaltet ist, wird gewarnt.
+- Wer in `song-snippet`, `echo-locate` oder der Pool-Vorschau stumm geschaltet ist, wird gewarnt.
 
 ## Nicht-Ziele
 
@@ -45,8 +45,8 @@ Gain = Wert² (das Ohr hört logarithmisch; 0,8 → 0,64 ≈ −4 dB).
 
 ```
 Dekoklänge ─▶ soundOutput ─┐
-Anspielung (usePlayback) ──┼─▶ Master-Gain (Wert²) ─▶ destination
-Peilung (EchoEngine) ──────┘
+song-snippet (usePlayback)─┼─▶ Master-Gain (Wert²) ─▶ destination
+echo-locate (EchoEngine) ──┘
 ```
 
 - `soundOutput` verliert seinen eigenen Mute-Gain-Watch nicht: Mute heißt weiterhin auch „nichts
@@ -54,7 +54,7 @@ Peilung (EchoEngine) ──────┘
 - `usePlayback`s Fallback über das `<audio>`-Element setzt `element.volume`; unter iOS wirkungslos,
   hingenommen.
 - **Die künstliche Reduzierung der Dekoklänge fällt:** `VOLUME = 0.35` in `woodKnock.ts` (und seine
-  Verwendung in Triangel, Wusch) wird entfernt. Peilungs internes `MASTER_GAIN` bleibt — es ist ein
+  Verwendung in Triangel, Wusch) wird entfernt. Das interne `MASTER_GAIN` von `echo-locate` bleibt — es ist ein
   Mischverhältnis vor dem Limiter, kein Nutzerpegel.
 
 ## Komponente `VolumeSlider`
@@ -66,10 +66,10 @@ Orte:
 
 - **Menü** (Drawer und Dialog): in der Zeile, in der bisher der Name stand, links vom Mute-Knopf.
   Der Name entfällt. Reiht sich in den Tab-Zyklus ein.
-- **Anspielung**, Board und Auflösung: linke Spur der Play-Zeile, links neben Stopp, mit Luft.
-- **Peilung**, beide Phasen: linke Spur der Abgeben-Zeile, wie in Anspielung.
+- **`song-snippet`**, Board und Auflösung: linke Spur der Play-Zeile, links neben Stopp, mit Luft.
+- **`echo-locate`**, beide Phasen: linke Spur der Abgeben-Zeile, wie in `song-snippet`.
 
-## Peilung
+## `echo-locate`
 
 - **Hörprobe:** Solange am Regler gezogen wird, läuft das Bett-Rauschen (rosa, auf `REF_RMS`
   gepegelt) mit Gain 1 statt `bedDb` durch `MASTER_GAIN` und Limiter — der Pegel, mit dem die
@@ -80,7 +80,7 @@ Orte:
 
 ## Warnung bei Mute
 
-Anspielung, Peilung und die Audio-Vorschau im Pool zeigen bei Wert 0 einen Hinweis „Ton ist aus“
+`song-snippet`, `echo-locate` und die Audio-Vorschau im Pool zeigen bei Wert 0 einen Hinweis „Ton ist aus“
 bei ihren Bedienelementen. *Meine Entscheidung, Ort/Wortlaut im Bau festzulegen.*
 
 ## Risiken

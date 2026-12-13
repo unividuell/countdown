@@ -1,5 +1,5 @@
 /**
- * Anrührung's wire shapes. Narrowed from `unknown`: a stale round of another game may be junk.
+ * `mix-color`'s wire shapes. Narrowed from `unknown`: a stale round of another game may be junk.
  */
 
 export interface MixColorPigment {

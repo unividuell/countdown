@@ -5,7 +5,7 @@ import type { ScoreRow } from '../tips'
 import { testTimeline } from '@/games/__tests__/timelineTiming'
 
 // The table itself — band, gutters, cascade, live chip, the pulse's nesting — is
-// `RevealScoreboard`'s and tested there. Weltanschauung brings the least of any game: its tip is a
+// `RevealScoreboard`'s and tested there. `spot-object` brings the least of any game: its tip is a
 // photo shown above the card, so all this file decides is the clock column.
 
 function row(over: Partial<ScoreRow> & { userId: string }): ScoreRow {

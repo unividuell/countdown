@@ -1,4 +1,4 @@
-// A cover's count-in, heard: 3, 2, 1 on the beat, GO with the full ring — Musterung's marking run.
+// A cover's count-in, heard: 3, 2, 1 on the beat, GO with the full ring — `find-pattern`'s marking run.
 //
 //   face    3    2    1    GO
 //   pitch   C5   D5   E5   F5 (rings out)

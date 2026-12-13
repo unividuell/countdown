@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Playing Peilung: the field, a line saying what a click does now, the hold that hands in and beside
+ * Playing `echo-locate`: the field, a line saying what a click does now, the hold that hands in and beside
  * it the broom that clears the marks.
  *
  *   ┌──────────────┐
@@ -105,7 +105,7 @@ const status = computed(() => statusLine(flow.value))
 const hasRings = computed(() => flow.value.rings.some((ring) => ring.length > 0))
 const canHandIn = computed(() => !props.disabled && guessOf(flow.value) !== null)
 
-// As in Place Patch: while the hand-in ring rises the field greys, a finger on it cancels the
+// As in `place-patch`: while the hand-in ring rises the field greys, a finger on it cancels the
 // hold, and its tap pings nothing — the pins cannot change under a hold about to send them.
 const { progress: holdProgress, locked: holdLocked, onProgress, unlock: unlockHold } = useHoldLock()
 const { touching, onDown: onFieldDown, onUp: onFieldUp, takeTap } = useFieldTouch(holdLocked)

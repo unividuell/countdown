@@ -1,5 +1,5 @@
 /**
- * Synthesised noise, so Peilung needs no downloaded recordings for wind and birds. Every
+ * Synthesised noise, so `echo-locate` needs no downloaded recordings for wind and birds. Every
  * buffer is mono and levelled to the same loudness (RMS) as a clip, so a knob's dB is the
  * signal-to-noise ratio the ear gets.
  */

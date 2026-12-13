@@ -24,6 +24,12 @@ ships through the committed file repository `core/maven-repo/` — see
   JDK-serialized there, so a principal class that changes incompatibly ships with a `__root`
   migration that empties `spring_session` (`V2` is the precedent) — or every old session answers
   500 instead of 401.
+- **Sessions last: 30 days idle, sliding** (`server.servlet.session.timeout`); the cookie carries
+  `max-age: 400d`. Spring Session writes the cookie only at sign-in, so its `max-age` is an
+  absolute cap — set it to the idle limit and an active player is signed out on that day anyway.
+  Without `max-age` it is a browser-session cookie. Boot's default 30 minutes signed out phone
+  players whose tab the OS had paused mid-round. Check after a change: the `Set-Cookie` of
+  `POST /login/test/as` and `spring_session.max_inactive_interval`.
 
 ## No session for an anonymous request
 

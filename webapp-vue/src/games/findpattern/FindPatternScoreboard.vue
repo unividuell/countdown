@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * „Auswertung“ for Musterung: every player's tip as a row, in the order the round already ranked
+ * „Auswertung“ for `find-pattern`: every player's tip as a row, in the order the round already ranked
  * them.
  *
  * The table itself is `RevealScoreboard`; what this file decides is the tip column. Its chips are a

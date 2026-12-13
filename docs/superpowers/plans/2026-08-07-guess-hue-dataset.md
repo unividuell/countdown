@@ -1,4 +1,4 @@
-# Guess Hue Dataset Implementation Plan
+# `guess-hue` Dataset Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -998,9 +998,9 @@ class GuessHueDatasetConfiguration {
         }
 
         if (loaded.isSample) {
-            logger.warn { "Guess Hue is running on the bundled sample dataset (${loaded.origin}) — local development only" }
+            logger.warn { "guess-hue is running on the bundled sample dataset (${loaded.origin}) — local development only" }
         } else {
-            logger.info { "Guess Hue loaded ${loaded.entries.size} entries from ${loaded.origin}" }
+            logger.info { "guess-hue loaded ${loaded.entries.size} entries from ${loaded.origin}" }
         }
 
         return GuessHueDataset(loaded.entries)
@@ -1365,7 +1365,7 @@ Expected: PASS, ein ausgeführter Test. Schlägt er fehl, nennt die Meldung jede
 
 Am Ende von `core/README.md` folgenden Abschnitt anfügen (der innere Block ist ein `bash`-Codeblock — beim Einfügen als solcher schreiben, nicht als Text):
 
-> ## Guess Hue: das Datenset prüfen
+> ## `guess-hue`: das Datenset prüfen
 >
 > Das Produktionsdatenset liegt nicht im Repo (siehe
 > [game-content.md](../.claude/guidelines/game-content.md)). Nach einer Änderung an der
@@ -1558,7 +1558,7 @@ curl -fsSL "$BASE/guess-hue-dataset.sops.yaml" -o guess-hue-dataset.sops.yaml
 mkdir -p secrets
 if ! SOPS_AGE_KEY_FILE="${SOPS_AGE_KEY_FILE:-$HOME/.config/sops/age/keys.txt}" \
      sops -d guess-hue-dataset.sops.yaml > secrets/guess-hue-dataset.yaml; then
-  echo "sops could not decrypt the Guess Hue dataset." >&2
+  echo "sops could not decrypt the guess-hue dataset." >&2
   echo "Install sops and put the age key at \${SOPS_AGE_KEY_FILE:-\$HOME/.config/sops/age/keys.txt}." >&2
   rm -f secrets/guess-hue-dataset.yaml
   exit 1
@@ -1636,7 +1636,7 @@ Expected: `compose ok`. Schlägt es an einer fehlenden Variablen fehl, fehlt sie
 
 ```bash
 git add deploy/
-git commit -m "feat(deploy): decrypt the Guess Hue dataset before compose up
+git commit -m "feat(deploy): decrypt the `guess-hue` dataset before compose up
 
 update.sh holt die verschluesselte Datei wie alles andere aus deploy/ und legt
 den Klartext nach ./secrets, das compose read-only in den Container mountet.
@@ -1857,7 +1857,7 @@ git commit -m "docs: feed the dataset-loading lessons back into the guidelines"
 
 ```bash
 git push -u origin claude/guess-color-game-dev-83461a
-gh pr create --base develop --title "Guess Hue: das Datenset" --body "$(cat <<'BODY'
+gh pr create --base develop --title "`guess-hue`: das Datenset" --body "$(cat <<'BODY'
 Setzt [den Datenset-Spec](docs/superpowers/specs/2026-08-07-guess-hue-dataset-design.md) um: ein
 `guesshue`-Modulith-Modul lädt das kuratierte Farbdatenset, prüft es gegen die Schreibregeln und
 leitet daraus deterministisch die Zielfarbe einer Runde ab.

@@ -5,6 +5,7 @@ import type { Ref } from 'vue'
 
 vi.mock('@/api/client', () => ({ apiFetch: vi.fn() }))
 import { apiFetch } from '@/api/client'
+import type { SpotDraft } from '../draft'
 
 /**
  * `useStreetView` keeps its shared Maps-script promise in module state on purpose — one script
@@ -38,6 +39,8 @@ class FakePanorama {
   setOptions = vi.fn()
   setPosition = vi.fn()
   setPano = vi.fn()
+  setPov = vi.fn()
+  setZoom = vi.fn()
   getPosition = vi.fn(() => this.positionValue)
   getStatus = vi.fn(() => this.status)
   setVisible = vi.fn((value: boolean) => {
@@ -69,6 +72,7 @@ class FakeMap {
   getCenter = vi.fn(() => ({ lat: () => 48 }))
   getZoom = vi.fn(() => 17)
   setCenter = vi.fn()
+  setZoom = vi.fn()
   addListener = vi.fn((event: string, callback: (event?: unknown) => void) => {
     const list = this.handlers.get(event) ?? []
     list.push(callback)
@@ -114,6 +118,12 @@ const clearInstanceListeners = vi.fn()
 /** Everything the composable is given from the round: a colour, and whether the board is locked. */
 function deps(locked = false): { trailColor: Ref<string>; locked: Ref<boolean> } {
   return { trailColor: ref('#8e44ad'), locked: ref(locked) }
+}
+
+const DRAFT: SpotDraft = {
+  view: { panoId: 'pano-42', heading: 213, pitch: -4, zoom: 2 },
+  inside: true,
+  mapZoom: 15,
 }
 
 /**
@@ -541,5 +551,83 @@ describe('useStreetView', () => {
     map.panorama.fire('position_changed')
 
     expect(map.setCenter).toHaveBeenCalledWith({ lat: 41.4, lng: 2.2 })
+  })
+
+  /** A reload or a login detour mid-search: the map comes back where the player stood. */
+  it('resumes at the draft once the map stands, without a lookup', async () => {
+    const resume = vi.fn(() => DRAFT)
+    const { mount } = useStreetView({ ...deps(), resume })
+
+    const pending = mount(document.createElement('div'))
+    expect(resume).not.toHaveBeenCalled()
+    await flushPromises()
+    triggerScriptLoad(script)
+    await pending
+
+    const map = FakeMap.instances[0]!
+    expect(map.setZoom).toHaveBeenCalledWith(15)
+    expect(map.panorama.setPano).toHaveBeenCalledWith('pano-42')
+    expect(map.panorama.setPov).toHaveBeenCalledWith({ heading: 213, pitch: -4 })
+    expect(map.panorama.setZoom).toHaveBeenCalledWith(2)
+    expect(map.panorama.setVisible).toHaveBeenCalledWith(true)
+    expect(getPanorama).not.toHaveBeenCalled()
+  })
+
+  /** Hidden, the panorama reports no position, and the map would open on its default centre. */
+  it('centres the world map on a hidden panorama by asking where it stands', async () => {
+    getPanorama.mockResolvedValue({ data: { location: { pano: 'pano-42', latLng: 'at-42' } } })
+    const { mount } = useStreetView({ ...deps(), resume: () => ({ ...DRAFT, inside: false }) })
+
+    const pending = mount(document.createElement('div'))
+    await flushPromises()
+    triggerScriptLoad(script)
+    await pending
+    await flushPromises()
+
+    const map = FakeMap.instances[0]!
+    expect(map.panorama.setVisible).toHaveBeenCalledWith(false)
+    expect(getPanorama).toHaveBeenCalledWith({ pano: 'pano-42' })
+    expect(map.setCenter).toHaveBeenCalledWith('at-42')
+  })
+
+  it('starts on the world map without a draft', async () => {
+    const { mount } = useStreetView({ ...deps(), resume: () => null })
+
+    const pending = mount(document.createElement('div'))
+    await flushPromises()
+    triggerScriptLoad(script)
+    await pending
+
+    const map = FakeMap.instances[0]!
+    expect(map.panorama.setPano).not.toHaveBeenCalled()
+    expect(map.setZoom).not.toHaveBeenCalled()
+  })
+
+  it('reports every walk, turn, zoom and exit, and reads the draft off Google', async () => {
+    const onMove = vi.fn()
+    const { mount, currentDraft } = useStreetView({ ...deps(), onMove })
+
+    const pending = mount(document.createElement('div'))
+    await flushPromises()
+    triggerScriptLoad(script)
+    await pending
+
+    const map = FakeMap.instances[0]!
+    for (const event of ['pano_changed', 'pov_changed', 'zoom_changed', 'visible_changed']) {
+      map.panorama.fire(event)
+    }
+    map.fire('zoom_changed')
+    expect(onMove).toHaveBeenCalledTimes(5)
+
+    map.panorama.pov = { heading: 90, pitch: 3 }
+    map.panorama.visible = true
+    expect(currentDraft()).toEqual({
+      view: { panoId: 'initial-pano', heading: 90, pitch: 3, zoom: 1 },
+      inside: true,
+      mapZoom: 17,
+    })
+
+    map.panorama.panoIdValue = ''
+    expect(currentDraft()).toBeNull()
   })
 })

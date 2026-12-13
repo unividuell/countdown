@@ -90,9 +90,10 @@ const emit = defineEmits<{ 'update:view': [view: View]; 'update:placementB': [b:
 /** Its knocks are governed by the header's sound switch, which wakes the graph while it is here. */
 useSoundStage()
 
-const HANDLE_RADIUS_PX = 16
-/** Up and right of the corner, per axis: the circle ends 4 px beyond it (14·√2 − 16 ≈ 4). */
+/** Up and right of the corner, per axis: the 32 px circle ends 4 px beyond it (14·√2 − 16 ≈ 4). */
 const HANDLE_OFFSET_PX = 14
+/** Caught on the 44 px tap floor, though drawn at 32 px; it reaches ~2 px into B, where B wins. */
+const HANDLE_HIT_RADIUS_PX = 22
 /** One wheel notch (100 px of `deltaY`) zooms by about a quarter. */
 const WHEEL_PX_PER_DOUBLING = 300
 const LINE_PX = 16
@@ -228,19 +229,19 @@ function pointOf(event: PointerEvent | WheelEvent): Point | null {
 }
 
 function startOne(id: number, p: Point, units: number): Gesture {
-  // Caught around the drawn circle, but `grab` holds the way to the corner: B does not jump.
-  const offset = HANDLE_OFFSET_PX * units
-  const hx = corner.value.x - p.x
-  const hy = corner.value.y - p.y
-  if (Math.hypot(hx + offset, hy - offset) <= HANDLE_RADIUS_PX * units) {
-    return { kind: 'scale', id, grab: { x: hx, y: hy }, start: props.placementB }
-  }
-
   const at = toWorld(props.view, p)
   const { x, y } = props.placementB
   const { w, h } = sizeAt(props.b, props.placementB.scale)
   if (at.x >= x && at.x <= x + w && at.y >= y && at.y <= y + h) {
     return { kind: 'move', id, from: at, start: props.placementB }
+  }
+
+  // Caught around the drawn circle, but `grab` holds the way to the corner: B does not jump.
+  const offset = HANDLE_OFFSET_PX * units
+  const hx = corner.value.x - p.x
+  const hy = corner.value.y - p.y
+  if (Math.hypot(hx + offset, hy - offset) <= HANDLE_HIT_RADIUS_PX * units) {
+    return { kind: 'scale', id, grab: { x: hx, y: hy }, start: props.placementB }
   }
 
   return { kind: 'pan', id, from: p, start: props.view }

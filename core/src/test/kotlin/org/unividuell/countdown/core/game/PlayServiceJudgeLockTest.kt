@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Weltanschauung is the first game whose `judge` talks to a foreign service, and a round's row lock
+ * `spot-object` is the first game whose `judge` talks to a foreign service, and a round's row lock
  * is what every guess, give-up, vote and override of that round queues behind. Held across the
  * lookup, one stalled Google would serialise the whole round — and hold a pooled JDBC connection
  * while doing it.
@@ -116,7 +116,7 @@ class PlayServiceJudgeLockTest(
         }
     }
 
-    /** A community whose countdown starts in 2099, with a Weltanschauung round announced now. */
+    /** A community whose countdown starts in 2099, with a `spot-object` round announced now. */
     private fun aSpotObjectRound(name: String): Pair<Community, UUID> {
         val ownerId = requireNotNull(
             users.save(User(subject = System.nanoTime().toString(), githubLogin = "lock-owner")).id,

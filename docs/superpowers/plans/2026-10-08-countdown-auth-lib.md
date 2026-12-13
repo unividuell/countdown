@@ -2925,7 +2925,7 @@ ersetze
 ```markdown
 `.env.prod` needs nothing; the picker does not exist in production.
 
-**Migrating an existing stack for Weltanschauung:**
+**Migrating an existing stack for `spot-object`:**
 ```
 
 durch
@@ -2940,7 +2940,7 @@ refuse to start; a missing variable leaves nobody super-admin. In `.env.prod`, s
 `GITHUB_CLIENT_SECRET` to the GitHub App's client secret. The first start clears every session:
 users sign in once more, and staging testers re-enter the key (the lock's cookie has a new name).
 
-**Migrating an existing stack for Weltanschauung:**
+**Migrating an existing stack for `spot-object`:**
 ```
 
 ersetze
@@ -2984,7 +2984,7 @@ Visit `beta.countdown.unividuell.org` → click Login → enter the key once per
 `/login/start` when `SPRING_PROFILES_ACTIVE=staging`.
 ```
 
-- [ ] **Step 2: `core/README.md`** — den Abschnitt von `## Running locally` (Zeile 1) bis vor `## Guess Hue: checking the dataset` vollständig ersetzen durch:
+- [ ] **Step 2: `core/README.md`** — den Abschnitt von `## Running locally` (Zeile 1) bis vor `## guess-hue: checking the dataset` vollständig ersetzen durch:
 
 ````markdown
 ## Running locally

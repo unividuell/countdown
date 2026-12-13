@@ -1,4 +1,4 @@
-# Guess Hue — die Tippübersicht im Farbrad: Implementation Plan
+# `guess-hue` — die Tippübersicht im Farbrad: Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -20,7 +20,7 @@
 - **`GuessHueDataset.draw()` wird nicht verändert.** Die Ziehreihenfolge ist ein Vertrag.
 - **Die Lösung verlässt den Server ausschließlich über `LabRoundResponse.solution`**, niemals über `payload`. Der Feldmengen-Test von `GuessHuePayload` bleibt unverändert grün.
 - **Keine neue npm- oder Maven-Dependency.**
-- **Es gibt keine Wertung in diesem Schnitt.** `LabGame.score` von Guess Hue gibt weiterhin `null`, die Toleranz wird **gezeichnet, nicht geprüft**.
+- **Es gibt keine Wertung in diesem Schnitt.** `LabGame.score` von `guess-hue` gibt weiterhin `null`, die Toleranz wird **gezeichnet, nicht geprüft**.
 - **Animationen:** die rAF-Schleife fragt **beides** — `prefers-reduced-motion` *und* `document.hidden` — und setzt im Zweifel den Endzustand direkt. CSS-Übergänge fragen nur die Media Query (`motion-reduce:`), weil `document.hidden` in CSS nicht ausdrückbar ist und der Grund für die zweite Frage (leckende `Element.animate()`-Objekte) sie nicht trifft.
 - **TypeScript läuft mit `noUncheckedIndexedAccess` und `exactOptionalPropertyTypes`.** Indexzugriffe liefern `| undefined`; ein optionales Feld nimmt kein explizites `undefined` an — deshalb sind nullbare Props in diesem Plan durchgängig `T | null` und nicht `T?`.
 - **Tailwind v4, mobile-first.** Keine `dark:`-Klassen — die App hat bislang keine einzige. Kein `<style>`-Block: `webapp-vue` hat keinen einzigen, das bleibt so.
@@ -104,12 +104,12 @@ implementiert, enthüllt nichts.
 - [ ] **Step 1: Write the failing tests**
 
 In `LabServiceTest.kt` die vorhandene `SecretiveGame` erweitern — sie ist bereits „die Form, die
-Guess Hue braucht“, und wird es jetzt auch für die Lösung. Den Block ersetzen:
+`guess-hue` braucht“, und wird es jetzt auch für die Lösung. Den Block ersetzen:
 
 ```kotlin
     /**
      * A game that accepts guesses without scoring them, hides the other testers until the viewer
-     * has guessed, and reveals a solution once they have — the shape Guess Hue needs. Declared
+     * has guessed, and reveals a solution once they have — the shape `guess-hue` needs. Declared
      * here rather than by flipping `SampleLabGame`, whose open behaviour is itself documented and
      * tested.
      */
@@ -300,7 +300,7 @@ git commit -m "feat(gamelab): open a second way out once the guess is spent"
 
 ---
 
-## Task 2: Guess Hue enthüllt Ziel und Toleranz
+## Task 2: `guess-hue` enthüllt Ziel und Toleranz
 
 Die ±10° stehen als geerbte Mechanik im Datenset-Spec. Sie bekommen jetzt eine öffentliche
 Konstante im `guesshue`-Modul und werden **mitgeschickt statt im Client hartkodiert** — der Client
@@ -2013,7 +2013,7 @@ In `webapp-vue/src/gamelab/types.ts`, in `LabRoundResponse` hinter `payload`:
 und ans Dateiende:
 
 ```ts
-/** Guess Hue's solution. It reaches the client only once `me` is set — see the backend's gate. */
+/** `guess-hue`'s solution. It reaches the client only once `me` is set — see the backend's gate. */
 export interface GuessHueSolution {
   targetHue: number
   /** Half-window, in degrees. `0` means "no window", not "no tolerance information". */
@@ -2117,7 +2117,7 @@ und den Mittelknopf einwickeln:
 ```vue
 <script setup lang="ts">
 /**
- * Guess Hue in the lab: which card the round is on, and the two things only the lab needs — the
+ * `guess-hue` in the lab: which card the round is on, and the two things only the lab needs — the
  * guess wrapped into the shape the endpoint takes, and the server's `unknown`s narrowed to numbers.
  *
  * The switch lives here rather than in the board because this is the place that turns `unknown`

@@ -7,14 +7,14 @@ das Gesicht `sealed`), der [Spieluhr im Band](2026-09-11-game-stopwatch-design.m
 volles Feld, Stoppuhr) und dem `GameType`-Vertrag aus der
 [Rundenauswahl](2026-08-11-round-game-selection-design.md).
 
-**Ist Vorarbeit für:** [Entstauber](2026-09-14-entstauber-design.md). Dessen Abschnitt „Der Start“
+**Ist Vorarbeit für:** [`deduster`](2026-09-14-deduster-design.md). Dessen Abschnitt „Der Start“
 brauchte eine eigene Oberfläche fürs Aufdecken; diese Spec zieht stattdessen eine gemeinsame vor,
 an die sich die bestehenden Spiele anpassen.
 
 **Berührt:** den `GameType`-Vertrag (ein dritter Ausgang), `RoundResponses` und die
 Laborantwort; im Frontend `RoundCard`, die Community- und die Laborseite, `GameHeader`,
-`FlipDotBoard`, `HoldButton`, das Spielregister, Musterung und Weltanschauung. Farbausmalung und
-Anspielung bekommen nur die neuen Props.
+`FlipDotBoard`, `HoldButton`, das Spielregister, `find-pattern` und `spot-object`. `guess-hue` und
+`song-snippet` bekommen nur die neuen Props.
 
 ## Zweck
 
@@ -33,14 +33,14 @@ nachher:  [ Spiel + Bühne unter der Hülle ] ──halten 3·2·1──▶ POST
 ## Abgrenzung — was ausdrücklich nicht gebaut wird
 
 - **Kein `scoresOnDuration`** und keine zweite Fassung des Warnsatzes. Beides braucht erst
-  Entstauber und kommt mit dessen Spec.
+  `deduster` und kommt mit dessen Spec.
 - **Keine Assets vor dem Aufdecken.** Keine heutige Bühne braucht eines; das Gate in
-  `PlayService.asset` bleibt, wie es ist. Entstaubers Foto ist der erste Fall und bringt die Regel
+  `PlayService.asset` bleibt, wie es ist. Das Foto von `deduster` ist der erste Fall und bringt die Regel
   mit.
-- **Keine Änderung an Phase eins.** Musterung und Weltanschauung decken dort weiter implizit auf,
-  Farbausmalung und Anspielung immer. Keine Hülle, kein Halten.
+- **Keine Änderung an Phase eins.** `find-pattern` und `spot-object` decken dort weiter implizit auf,
+  `guess-hue` und `song-snippet` immer. Keine Hülle, kein Halten.
 - **Kein Übergang beim Fallen.** Begründung unten.
-- **Entstauber selbst.**
+- **`deduster` selbst.**
 
 ## Vertrag: ein dritter Ausgang
 
@@ -73,13 +73,13 @@ genau diese Felder, in beide Richtungen.
 
 | Spiel | `scene` | Bühne unter der Hülle |
 |---|---|---|
-| Musterung | `FindPatternScene(cols, rows, patternLength)` | das leere Raster in richtiger Größe |
-| Weltanschauung | `null` | die geladene Karte |
-| Farbausmalung | `null` | — versiegelt nie |
-| Anspielung | `null` | — versiegelt nie |
+| `find-pattern` | `FindPatternScene(cols, rows, patternLength)` | das leere Raster in richtiger Größe |
+| `spot-object` | `null` | die geladene Karte |
+| `guess-hue` | `null` | — versiegelt nie |
+| `song-snippet` | `null` | — versiegelt nie |
 
-Musterungs drei Zahlen sind Konstanten aus `FindPatternLayout`, im Payload stehen sie heute schon.
-Weltanschauungs Payload ist allein `term` — das Rätsel selbst —; seine Bühne ist keine Angabe,
+Die drei Zahlen von `find-pattern` sind Konstanten aus `FindPatternLayout`, im Payload stehen sie heute schon.
+Der Payload von `spot-object` ist allein `term` — das Rätsel selbst —; seine Bühne ist keine Angabe,
 sondern **Zeit**: die gemountete Komponente lädt unter der Hülle Konfiguration
 (`/api/spot-object/config`, rundenunabhängig) und Maps-Skript.
 
@@ -96,8 +96,8 @@ Jedes Spiel, das die Karte und das Labor rendern, bekommt drei Zusätze:
 | Prop `scene: unknown` | die Bühne, wie der Server sie liefert |
 | Emit `reveal: []` | der Halt ist voll — jetzt aufdecken |
 
-`payload` darf `null` sein, solange `sealed` gilt. Farbausmalung und Anspielung deklarieren die
-Props und benutzen sie nie — derselbe Grund, aus dem Musterung `skip` deklariert, ohne es je zu
+`payload` darf `null` sein, solange `sealed` gilt. `guess-hue` und `song-snippet` deklarieren die
+Props und benutzen sie nie — derselbe Grund, aus dem `find-pattern` `skip` deklariert, ohne es je zu
 senden: der Vertrag hat für jedes Spiel dieselbe Form.
 
 **Die Hülle gehört dem Spiel, nicht der Karte.** Das Spiel legt `RevealCover` über seine eigene
@@ -156,7 +156,7 @@ START statt auf vollem Ring: ein voller Ring ohne Wirkung sagte „läuft“ üb
 startet mit einer halb geladenen Bühne.
 
 **Eine Bühne, die nicht steht, kostet keinen Versuch.** `failed` führt nur zu `retry`, nie zu einem
-Reveal. Heute scheitert Weltanschauung in diesem Fall *nach* dem Reveal — auf der Uhr und mit
+Reveal. Heute scheitert `spot-object` in diesem Fall *nach* dem Reveal — auf der Uhr und mit
 verbrauchtem Versuch. Das wird strikt besser.
 
 **`inert` auf der Spielfläche, solange die Hülle liegt.** Milchglas hält den Finger ab, nicht die
@@ -177,7 +177,7 @@ so und ist Leitung. Ein Ausblenden käme obendrauf, und auf einem schwachen Hand
 als auf einem schnellen. Den Teil, der uns gehört, lassen wir weg.
 
 Daraus folgt eine Regel für jedes Spiel: **beim Eintreffen des Payloads wird nichts mehr
-vorbereitet, nur noch eingesetzt.** Was Zeit kostet, gehört auf die Bühne. Musterung dekodiert beim
+vorbereitet, nur noch eingesetzt.** Was Zeit kostet, gehört auf die Bühne. `find-pattern` dekodiert beim
 Eintreffen zwei PNGs von wenigen hundert Bytes — das ist die Grenze.
 
 ## Halten ist Einzählen
@@ -207,7 +207,7 @@ der Server nichts.
   abgebrochener Countdown, der bei „2“ weitermacht, wäre kein Abbruch gewesen;
 - nicht gesetzt: alles wie heute.
 
-Der einzige bestehende `HoldButton` ist die Abgabe der Farbausmalung in der Mitte des Farbkreises
+Der einzige bestehende `HoldButton` ist die Abgabe von `guess-hue` in der Mitte des Farbkreises
 (`GuessHueBoard.vue`). Er ist ein *Bestätigen*, kein *Start*, und bleibt ohne `beats`.
 
 Die Ziffern stehen in einer `aria-live="polite"`-Region, damit das Einzählen auch ohne Hinsehen
@@ -257,9 +257,9 @@ Mit dem Einzählen im Knopf entfällt das Einzählen im Band.
 
 | Spiel | versiegelt |
 |---|---|
-| Musterung | das Board zeichnet das leere Raster aus `scene`, die Hülle liegt darüber, `ready` sofort nach dem Mount. Der heutige Zweig „`payload === null` → lässt sich nicht anzeigen“ unterscheidet künftig *versiegelt* von *kaputt* |
-| Weltanschauung | das Board lädt Konfiguration und Maps-Skript unter der Hülle; `ready` = Konfiguration und Skript geladen, Karte gebaut — nicht „Karte idle“: Kacheln streamt Google ohnehin weiter, auch mitten im Spiel, und auf `localhost` verweigert Google sie ganz, dort käme `idle` nie; `failed` bei einem Fehler, `retry` lädt neu. Der Begriff kommt erst mit dem Payload |
-| Farbausmalung, Anspielung | deklarieren die neuen Props, sind nie `sealed` |
+| `find-pattern` | das Board zeichnet das leere Raster aus `scene`, die Hülle liegt darüber, `ready` sofort nach dem Mount. Der heutige Zweig „`payload === null` → lässt sich nicht anzeigen“ unterscheidet künftig *versiegelt* von *kaputt* |
+| `spot-object` | das Board lädt Konfiguration und Maps-Skript unter der Hülle; `ready` = Konfiguration und Skript geladen, Karte gebaut — nicht „Karte idle“: Kacheln streamt Google ohnehin weiter, auch mitten im Spiel, und auf `localhost` verweigert Google sie ganz, dort käme `idle` nie; `failed` bei einem Fehler, `retry` lädt neu. Der Begriff kommt erst mit dem Payload |
+| `guess-hue`, `song-snippet` | deklarieren die neuen Props, sind nie `sealed` |
 
 Die Briefing-Komponenten der Spiele bleiben: die Boards binden sie heute schon selbst ein
 (`FindPatternBoard` unten, `SpotObjectGame` ebenso). Weg ist nur das Register, das sie für einen
@@ -277,14 +277,14 @@ Bildschirm ohne Spiel bereithielt.
 
 - `HoldButton` mit `beats`: Ziffer aus `progress` beim Halten; beim Loslassen keine Ziffer, bis der
   Ring leer ist, dann `label`; ein Druck während des Zurücklaufens beginnt bei 3;
-  `holdMs = beats × BEAT_MS`. Die bestehenden Tests der Farbausmalung bleiben unverändert grün —
+  `holdMs = beats × BEAT_MS`. Die bestehenden Tests von `guess-hue` bleiben unverändert grün —
   das ist der Beweis, dass sie nichts merkt.
 - `RevealCover`: die vier Zustände; `retry` löst nie `reveal` aus; `inert` auf der Spielfläche.
 - `RoundCard`: versiegelt mountet das Spiel mit `payload = null` und reicht `reveal` durch; kein
   eigener Aufdeck-Block mehr.
-- Musterung und Weltanschauung: Hülle über der Spielfläche, `ready`/`failed`, und **die Hülle ist
+- `find-pattern` und `spot-object`: Hülle über der Spielfläche, `ready`/`failed`, und **die Hülle ist
   im selben Render weg, in dem der Payload ankommt** — ohne Übergangsklasse.
-- Musterung und Weltanschauung: die Regel- und Punkteboxen liegen versiegelt **außerhalb** der Hülle
+- `find-pattern` und `spot-object`: die Regel- und Punkteboxen liegen versiegelt **außerhalb** der Hülle
   und sind nicht `inert`.
 - Community- und Laborseite ohne Zeremonie; `GameHeader` nur noch mit `running`.
 
@@ -298,6 +298,6 @@ Ring füllt sich dort nie. Die Handprobe gehört auf ein echtes Handy.
   Veröffentlichung dazu — ausdrücklich *kein* Ausgang für das Geheimnis: sie trägt per Vertrag
   keins, und das pinnt ihr Feld-Set-Test.
 - **Spieluhr-Spec:** Einzählen im Band und volles Feld sind zurückgebaut; ein Vermerk dort.
-- **Entstauber-Spec:** „Der Start“ schrumpft auf: Bühne = `{cols, rows, intervalMs}` plus das Foto
+- **`deduster`-Spec:** „Der Start“ schrumpft auf: Bühne = `{cols, rows, intervalMs}` plus das Foto
   als Asset vor dem Aufdecken, `order` im Payload, die erste Kachel fällt einen Takt nach der
   Hülle. Nachzuziehen, sobald diese Spec umgesetzt ist.

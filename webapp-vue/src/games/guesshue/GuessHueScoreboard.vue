@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * „Auswertung“ for Farbausmalung: every ranked guess of the round, best first.
+ * „Auswertung“ for `guess-hue`: every ranked guess of the round, best first.
  *
  * The table itself is `RevealScoreboard`; what this file decides is what stands between „Name“ and
  * „Pkt“. Colour does two jobs in it and both carry meaning — identity (the row *is* the player, in

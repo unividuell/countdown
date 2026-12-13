@@ -5,7 +5,7 @@
 **Baut auf:** dem [Runden-Framework](2026-08-11-round-game-selection-design.md), dem
 [Runden-Frontend](2026-08-14-round-frontend-design.md), der
 [mobilen Spielbühne](2026-08-21-mobile-round-surface-design.md) und
-[Song Snippet](2026-08-20-song-snippet-design.md) — dem ersten Spiel mit gespeicherten Bytes, deren
+[`song-snippet`](2026-08-20-song-snippet-design.md) — dem ersten Spiel mit gespeicherten Bytes, deren
 Lebenszyklus dieses Design umdreht.
 **Steht neben:** [Anti-Cheat](2026-08-02-anti-cheat-design.md) — hier wird zum ersten Mal ein Gate
 *geöffnet*, und die Begründung dafür muss so scharf sein wie die Begründungen der geschlossenen.
@@ -79,7 +79,7 @@ unverändert `guessedAt != null`.
 Die eigene Zeile ist von der Regel nicht betroffen: wer damals aufgedeckt und nie geraten hat, findet
 seine Zeile in `me`, mit `guessedAt: null`, wie heute.
 
-Nebenwirkung, die getragen wird: bei Song Snippet vermeidet der Zug Tracks aus `previousParams`, und
+Nebenwirkung, die getragen wird: bei `song-snippet` vermeidet der Zug Tracks aus `previousParams`, und
 wer die History liest, kennt diese Tracks jetzt vollständig. Der Vorteil daraus ist ein winziges
 Ausschlussverfahren über einen Pool von Hunderten — und er stand jedem offen, der jede Runde
 gespielt hat. Kein Grund, die History dafür zu verschließen.
@@ -381,7 +381,7 @@ nicht als Parameter an `RoundResponses.of` — es gibt keine Aufrufstelle, die i
 
 ### Die Reveal-Choreografie darf nicht nachträglich abspielen
 
-Guess Hue spielt sein Reveal nur bei einem echten `null → non-null`-Übergang von `solution`; ein
+`guess-hue` spielt sein Reveal nur bei einem echten `null → non-null`-Übergang von `solution`; ein
 Instanz, die schon aufgelöst montiert, startet `false` und bleibt dort. History-Karten montieren
 immer schon aufgelöst — also passiert von selbst das Richtige. Ein `immediate: true` an jenem
 `watch` würde es kaputt machen.

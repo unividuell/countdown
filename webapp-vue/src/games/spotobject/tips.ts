@@ -1,5 +1,5 @@
 /**
- * The pure half of Weltanschauung's reveal: which tiles the grid shows and which rows the
+ * The pure half of `spot-object`'s reveal: which tiles the grid shows and which rows the
  * scoreboard shows, built once from the round's entries so neither component has anything left
  * to compute. Model on `findpattern/scoreboard.ts` — the shape a test can assert on.
  *

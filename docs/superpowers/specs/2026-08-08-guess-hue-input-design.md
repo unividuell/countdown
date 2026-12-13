@@ -1,4 +1,4 @@
-# Guess Hue — die Eingabeseite
+# `guess-hue` — die Eingabeseite
 
 **Status:** beschlossenes Design (2026-08-08).
 
@@ -68,7 +68,7 @@ Feld, das die Lösung nur *einengt*.
 
 Das Lab passt sich an, nicht das Spiel — auch das ist Vorgabe, nicht Ermessen.
 
-**1. `LabGame.score` gibt `LabOutcome?` zurück.** Guess Hue validiert den Guess und wertet ihn
+**1. `LabGame.score` gibt `LabOutcome?` zurück.** `guess-hue` validiert den Guess und wertet ihn
 nicht; `null` heißt „angenommen, nicht gewertet". `LabService.guess` ruft `score()` weiterhin
 *vor* dem Speichern, ein ungültiger Guess verbraucht also weiterhin keinen Versuch. Nullable wird
 durchgereicht bis `LabEntry.outcome` und `LabEntryDto.outcome`; das Frontend hat dort schon
@@ -86,7 +86,7 @@ vom Sample zu erben. Ein Default wäre genau diese Einladung. `SampleLabGame` be
 
 ### `others` bleibt verborgen, bis geraten wurde
 
-Guess Hue setzt `revealsOthersBeforeGuess = false`.
+`guess-hue` setzt `revealsOthersBeforeGuess = false`.
 
 Ohne Wertung ist der Winkel eines anderen Testers das **einzige** Signal in der Runde — und ein
 starkes: da hat jemand denselben Text gelesen und das Rad gedreht. Wer noch nicht geraten hat,

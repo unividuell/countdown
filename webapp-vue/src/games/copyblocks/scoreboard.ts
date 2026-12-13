@@ -1,6 +1,6 @@
 /**
- * The ranking of „Blockierung“: which rows exist, in which order, what each cell says. Pure, like
- * Platzierung's `scoreboard.ts`.
+ * The ranking of `copy-blocks`: which rows exist, in which order, what each cell says. Pure, like
+ * `place-patch`'s `scoreboard.ts`.
  */
 import type { AwardRule } from '@/api/types'
 import type { GameEntry } from '@/games/GameEntry'

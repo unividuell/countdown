@@ -8,6 +8,7 @@ import MatchScaleGame from './matchscale/MatchScaleGame.vue'
 import MixColorGame from './mixcolor/MixColorGame.vue'
 import PaintRatioGame from './paintratio/PaintRatioGame.vue'
 import PlacePatchGame from './placepatch/PlacePatchGame.vue'
+import PushLuckGame from './pushluck/PushLuckGame.vue'
 import SongSnippetGame from './songsnippet/SongSnippetGame.vue'
 import SpotObjectGame from './spotobject/SpotObjectGame.vue'
 import StackFloorGame from './stackfloor/StackFloorGame.vue'
@@ -49,7 +50,7 @@ export const gameComponents: Record<string, Component> = {
   'spot-object': SpotObjectGame,
   deduster: DedusterGame,
   'place-patch': PlacePatchGame,
-  // Async: `three` should load only for whoever plays Blockierung.
+  // Async: `three` should load only for whoever plays `copy-blocks`.
   'copy-blocks': asyncGame(() => import('./copyblocks/CopyBlocksGame.vue')),
   'paint-ratio': PaintRatioGame,
   'echo-locate': EchoLocateGame,
@@ -57,4 +58,5 @@ export const gameComponents: Record<string, Component> = {
   'match-scale': MatchScaleGame,
   'mix-color': MixColorGame,
   'stack-floor': StackFloorGame,
+  'push-luck': PushLuckGame,
 }

@@ -91,7 +91,7 @@ class DedusterGameTypeTest {
         draw(context = context(previous = used)).imageId shouldBeIn listOf(imageA, imageB)
     }
 
-    /** Entstauber keeps no secret: the solution stream must stay untouched, and is pinned so. */
+    /** `deduster` keeps no secret: the solution stream must stay untouched, and is pinned so. */
     @Test
     fun `the solution seed changes nothing`() {
         draw(random = random(solution = 1)) shouldBe draw(random = random(solution = 99))

@@ -58,7 +58,7 @@ class LabPeerReviewTest(
     @MockkBean lateinit var memberships: MembershipQuery
     @MockkBean lateinit var identities: MemberIdentityQuery
 
-    // Spot Object's judge resolves a country through this on every guess — mocked so this file does
+    // `spot-object`'s judge resolves a country through this on every guess — mocked so this file does
     // not reach out to Google for real.
     @MockkBean lateinit var countries: CountryLookup
 

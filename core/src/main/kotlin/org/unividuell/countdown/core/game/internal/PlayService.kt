@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional
 import org.unividuell.countdown.core.game.AssetViewer
 import org.unividuell.countdown.core.game.GuessAction
 import org.unividuell.countdown.core.game.GuessContext
+import org.unividuell.countdown.core.game.StepRandom
 import org.unividuell.countdown.core.game.StoredAsset
 import org.unividuell.countdown.core.game.guessActionFor
 import org.unividuell.countdown.core.game.mayFetch
@@ -30,6 +31,7 @@ class PlayService(
     private val clock: Clock,
     private val history: HistoryService,
     private val assets: RoundAssetStore,
+    private val stepRandom: StepRandom,
 ) {
     private val logger = KotlinLogging.logger {}
 
@@ -38,7 +40,7 @@ class PlayService(
      *
      * A game that requires a deliberate reveal gets exactly one — the second attempt is a 409. A game
      * that does not stays idempotent: the first call writes the clock, every later one only counts up.
-     * No hard lockout there — Guess Hue has no time scoring, so a refresh buys a trickster nothing
+     * No hard lockout there — `guess-hue` has no time scoring, so a refresh buys a trickster nothing
      * while a lockout would only punish bad wifi. The threshold at which repeated reveals become a
      * signal arrives with the first time-scored game; inventing it now would mean inventing it
      * without data.
@@ -90,7 +92,7 @@ class PlayService(
         // judge() before any write: an invalid guess must not consume the one attempt.
         //
         // And before the lock, the way `LabService.guess` already judges outside its `synchronized`:
-        // a `judge` may do network I/O — Weltanschauung asks Google for the panorama's country — and
+        // a `judge` may do network I/O — `spot-object` asks Google for the panorama's country — and
         // the round's row lock is what every guess, give-up, vote and override of the round queues
         // behind. Held across a foreign call, one stalled service serialises the whole round and
         // pins a pooled JDBC connection for the length of its timeouts.
@@ -186,14 +188,21 @@ class PlayService(
         val roundGameId = requireNotNull(current.roundGame.id)
         val play = plays.findByRoundGameIdAndUserId(roundGameId = roundGameId, userId = userId)
             ?: throw NotRevealedException()
-        // Validated before the write: an invalid input must not spend the stage. The answer itself
-        // is recomputed for the response.
-        current.handle.step(
-            params = current.roundGame.params, stage = fromStage, input = input, earlier = play.steps.toList(),
+
+        // The steps read must be the ones before fromStage: a request for another stage would judge a
+        // snapshot that may lack a blow-out, and draw a roll the write then throws away.
+        if (play.stage != fromStage) throw StageMovedOnException()
+
+        // What the game chose to store is validated before the write: an invalid step must not spend
+        // the stage. The answer itself is recomputed for the response.
+        val earlier = play.steps.toList()
+        val stored = current.handle.storedStep(
+            params = current.roundGame.params, stage = fromStage, input = input, earlier = earlier,
+            random = stepRandom,
         )
+        current.handle.step(params = current.roundGame.params, stage = fromStage, input = stored, earlier = earlier)
         val advanced = plays.advanceStage(
-            roundGameId = roundGameId, userId = userId, expectedStage = fromStage,
-            input = input ?: NullNode.instance,
+            roundGameId = roundGameId, userId = userId, expectedStage = fromStage, input = stored,
         )
         if (advanced == 0) {
             plays.findByRoundGameIdAndUserId(roundGameId = roundGameId, userId = userId)

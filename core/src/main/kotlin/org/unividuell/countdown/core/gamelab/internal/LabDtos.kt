@@ -84,7 +84,7 @@ data class LabRoundResponse(
     val scene: GameScene? = null,
     /**
      * `null` until [revealed] — withheld the same way [solution] already is: for a game that asked
-     * for a deliberate reveal, the payload IS the board (Musterung's board image, e.g.), so leaving
+     * for a deliberate reveal, the payload IS the board (`find-pattern`'s board image, e.g.), so leaving
      * it in an unrevealed response would let the network tab show what the click is supposed to gate.
      */
     val payload: GamePayload?,

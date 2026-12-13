@@ -10,7 +10,7 @@
 
 /**
  * The ceiling, for a hold no reveal ends: a background tab, a reveal without a table. Above the
- * longest reveal we have — Verrohrung's dry run: beat 900 ms, turn 150 ms, water 2 s, the dry
+ * longest reveal we have — `turn-pipes`'s dry run: beat 900 ms, turn 150 ms, water 2 s, the dry
  * sound's 3.7 s and a 0.2 s breath ≈ 7 s — and a second and a half for a slow phone's timers.
  */
 export const SPOILER_HOLD_MS = 8500

@@ -4,7 +4,7 @@
 # `.env` is gitignored, so a fresh worktree starts without one -- and two things read it from the
 # checkout root: the backend, via `spring.config.import: optional:file:../.env[.properties]`
 # (the three SPOT_OBJECT_* Google values), and docker compose, via compose.yaml (the host ports).
-# Both are `optional`, so the failure is silent: the backend boots, Weltanschauung draws no map,
+# Both are `optional`, so the failure is silent: the backend boots, `spot-object` draws no map,
 # and nothing says why.
 #
 # A symlink rather than a copy: a key rotated in the main checkout then reaches every worktree at
