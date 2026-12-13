@@ -50,15 +50,15 @@ Zeiten in Musikzeit = Videozeit.
 
 | # | Musik | Inhalt | Quelle |
 |---|---|---|---|
-| 1 | 0:00–0:04,4 Anschwellen | Aus Weiß: „2024–2026“ | – |
-| 2 | 0:04,4–0:21,9 Intro | Abschied in Sepia: ganzer erster Bildschirm des Originals (Header, Mitgliederliste, Karte „Spielfrei“), nicht beschnitten. „Danke für 3 Jahre!“, Blende auf Weiß, ~4 s nur Weiß (wirkt wie das Ende), auf der Atempause 0:19,7: „2027“ | Prod, ohne Login (nur dort die echte Mitgliederliste) |
+| 1 | 0:00–0:04,4 Anschwellen | Aus kurzem Weiß: Kamerafahrt über den ersten Bildschirm des Originals, Sepia | Prod |
+| 2 | 0:04,4–0:21,9 Intro | Ein Schnitt auf jeden der sechs Schläge (2 × 3: 0:04,4 / 0:06,6 / 0:08,8 und 0:13,1 / 0:15,3 / 0:17,5), Sepia. Schlag 1: „2024 — 2026“. Schlag 2: altes Spiel (Farbausmalung, Rad dreht). Schlag 3: weiteres altes Spiel (bereitet der Nutzer vor). Vor Schlag 4: „RIP – Danke für 3 tolle Jahre“. Schlag 4 bis Drop: offen (Platzhalter) | Prod; altes Spiel: Original-Stack lokal (localhost:5002) |
 | 3 | 0:21,9–0:35,0 Drop (6 Takte) | Neuer Rahmen baut sich auf: Farben und Schrift, Member fliegen ein, Lautsprecher-Icon lange aus, dann an (nur sichtbar, das Icon macht keinen Ton) | lokale App, hell |
 | 4 | 0:35,0–0:43,7 (4 Takte) | Terminal, schwarz (bricht das Helle bewusst): `rm firebase.json` → `docker compose up` → Boot-Logs, mittendrin abgeschnitten | simuliert |
 | 5 | 0:43,7–0:48,0 (2 Takte) | `deduster` mit Gruppenbild, früh im Spiel (ein Fünftel frei), ganze Spielkarte. Echte Kacheln werden aufgedeckt, eine Treffer-Welle pro Tipp, auf der Kachel | Labor, Seed 8; Aufnahme spult vor |
 | 6 | 0:48,0–0:56,8 | frei (Platzhalter) | – |
-| 7 | 0:56,8–1:05,5 | 14 Runden-Poster, eins pro Schlag (14 Schläge), auf das Namensband gerahmt · „Mehr Abwechslung“ (2 Schläge) | Labor (`?ramp=1`) |
+| 7 | 0:56,8–1:05,5 | 14 Runden-Poster, eins pro Schlag (14 Schläge), auf das Namensband gerahmt, fünf davon in Phase 2 (andere Farbe) · „Mehr Abwechslung“ (2 Schläge) | Labor (`?ramp=1`) |
 | 8 | 1:05,5–1:14,2 | Trophäe, ~6,5 s, dann „Wer trägt sich ein?“ (Wanderpokal: Jeder Editions-Sieger graviert sich ein, für die Ewigkeit. Nur andeuten, nicht erklären). Bis die Aufnahme da ist: Platzhalter | Aufnahme vom Nutzer, folgt |
-| 9 | 1:14,2–1:20,8 Ausklang | Rangeln: Fry überholt Bender nach einer `guess-hue`-Runde (Phase 2, zweiter Spieler trifft genau). Ausschnitt endet über dem Rätseltext · „Komplett überarbeitet.“ | Labor, hell |
+| 9 | 1:14,2–1:20,8 Ausklang | Rangeln: volle Mitgliederleiste (fünf Spieler tippen vorher daneben), Fry dreht das `guess-hue`-Rad, trifft genau und überholt alle. Ganzer erster Bildschirm, Spiel sichtbar (kein Spoiler, Original-Spiel) · „Komplett überarbeitet.“ | Labor, hell |
 | 10 | 1:20,8–1:22,9 leiser Takt | „Komplett überarbeitet.“ (kein Gag mehr) | – |
 | 11 | 1:22,9–1:31,7 Reprise | Community-Seite baut sich erneut auf, animiert | lokale App, hell |
 | 12 | 1:31,7–1:36,1 Ausblenden | „Demnächst“ bleibt als Endbild stehen | – |

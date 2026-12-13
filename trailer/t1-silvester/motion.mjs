@@ -40,31 +40,34 @@ if (want('speaker')) {
 }
 
 if (want('rangeln')) {
-  // A real overtake: Bender tips first on a phase-two guess-hue round and leads provisionally;
-  // then Fry, recorded, hits the target the lab returned to Bender and takes the closest award.
-  // The member row moves Fry past Bender. Same as "Spieler wechseln" in the lab, one context each.
+  // A real overtake in a full member row: five players (members of the community) tip a phase-two guess-hue round first, each
+  // off by a different amount; then Fry, recorded, hits the target the lab returned and takes the
+  // closest award past all of them. Same as "Spieler wechseln" in the lab, one context each.
   const seed = 8000 + Math.floor(Math.random() * 1000)
   const path = `/c/huettehuette/lab/guess-hue?seed=${seed}&phase=TWO`
-  const tip = async (page) => {
-    const hold = page.getByRole('button', { name: /Tipp bestätigen/ })
-    const b = await hold.boundingBox()
+  const hold = async (page) => {
+    const b = await page.getByRole('button', { name: /Tipp bestätigen/ }).boundingBox()
     return [b.x + b.width / 2, b.y + b.height / 2]
   }
 
-  const first = await open({ scale: 1 })
-  await first.page.setViewportSize({ width: 360, height: 1100 })
-  await login(first.page, 'Bender')
-  const answer = first.page.waitForResponse((r) => r.url().includes('/guess-hue/guess') && r.request().method() === 'POST')
-  await first.page.goto(BASE + path)
-  await first.page.waitForTimeout(2500)
-  await first.page.locator('[aria-label="Farbton"]').first().focus()
-  for (let k = 0; k < 40; k++) await first.page.keyboard.press('ArrowRight')
-  await first.page.mouse.move(...(await tip(first.page)))
-  await first.page.mouse.down()
-  await first.page.waitForTimeout(3000)
-  await first.page.mouse.up()
-  const { payload, solution } = await (await answer).json()
-  await first.browser.close()
+  let round
+  for (const [name, off] of [['Bender', 40], ['Turanga Leela', 25], ['amy', 70], ['Prof Farnsworth', 110], ['Scruffy', 160]]) {
+    const other = await open({ scale: 1 })
+    await other.page.setViewportSize({ width: 360, height: 1100 })
+    await login(other.page, name)
+    const answer = other.page.waitForResponse((r) => r.url().includes('/guess-hue/guess') && r.request().method() === 'POST')
+    await other.page.goto(BASE + path)
+    await other.page.waitForTimeout(2500)
+    await other.page.locator('[aria-label="Farbton"]').first().focus()
+    for (let k = 0; k < off; k++) await other.page.keyboard.press('ArrowRight')
+    await other.page.mouse.move(...(await hold(other.page)))
+    await other.page.mouse.down()
+    await other.page.waitForTimeout(3000)
+    await other.page.mouse.up()
+    round = await (await answer).json()
+    await other.browser.close()
+  }
+  const { payload, solution } = round
 
   const { browser, context, page } = await open({ scale: Number(process.env.SCALE ?? 6), theme: 'light' })
   await page.setViewportSize({ width: 360, height: 1100 })
@@ -76,19 +79,17 @@ if (want('rangeln')) {
   await page.waitForTimeout(1500)
   await page.clock.runFor(3000)
   await page.waitForTimeout(800)
-  // One key = 1°, from the round's start hue.
+  // One key = 1°, from the round's start hue; turned while recording, so the wheel moves.
   const turn = Math.round((((solution.targetHue - payload.initHue) % 360) + 360) % 360)
   await page.locator('[aria-label="Farbton"]').first().focus()
-  for (let k = 0; k < Math.floor(turn / 10); k++) await page.keyboard.press('PageUp')
-  for (let k = 0; k < turn % 10; k++) await page.keyboard.press('ArrowRight')
-  await page.clock.runFor(500)
-  const disc = await tip(page)
-  // Header, member row and the game's name bar; the puzzle text below it is game content.
+  const disc = await hold(page)
+  // The whole first screen: member row, the game's header, its text and the wheel.
   await recordGuarded(page, 'rangeln', {
-    clip: [0, 0, 360, 275], frames: 420,
+    clip: [0, 0, 360, 640], frames: 420,
     step: async (i) => {
-      if (i === 20) { await page.mouse.move(...disc); await page.mouse.down() }
-      if (i === 100) await page.mouse.up()
+      if (i >= 10 && i < 70) for (let k = Math.floor(((i - 10) * turn) / 60); k < Math.floor(((i - 9) * turn) / 60); k++) await page.keyboard.press('ArrowRight')
+      if (i === 80) { await page.mouse.move(...disc); await page.mouse.down() }
+      if (i === 160) await page.mouse.up()
     },
   })
   await browser.close()
@@ -139,16 +140,21 @@ if (want('deduster')) {
   await browser.close()
 }
 
+const PHASE_TWO = ['deduster', 'guess-hue', 'mix-color', 'song-snippet', 'turn-pipes']
+
 if (want('posters')) {
-  // One still per game: the round poster the lab stands in front of a fresh round (?ramp=1).
+  // One still per game: the round poster the lab stands in front of a fresh round (?ramp=1); for a
+  // few games also the phase-two poster, which comes in another colour (poster2-<id>).
   await mkdir('shots', { recursive: true })
-  for (const id of GAMES) {
-    const { browser, page } = await session(`/c/huettehuette/lab/${id}?seed=${3000 + GAMES.indexOf(id)}&ramp=1`, { height: 1100, ...LIGHT })
+  const takes = [...GAMES.map((id) => [id, 'ONE']), ...PHASE_TWO.map((id) => [id, 'TWO'])]
+  for (const [id, phase] of takes) {
+    const { browser, page } = await session(`/c/huettehuette/lab/${id}?seed=${3000 + GAMES.indexOf(id)}&phase=${phase}&ramp=1`, { height: 1100, ...LIGHT })
     // The whole poster, uncropped.
     const clip = await clipOf(page, '[data-test="ramp-poster"]')
     await assertNoName(page, clip)
-    await page.screenshot({ path: `shots/poster-${id}.png`, clip: { x: clip[0], y: clip[1], width: clip[2], height: clip[3] } })
-    console.log('poster', id)
+    const file = `shots/poster${phase === 'TWO' ? '2' : ''}-${id}.png`
+    await page.screenshot({ path: file, clip: { x: clip[0], y: clip[1], width: clip[2], height: clip[3] } })
+    console.log(file)
     await browser.close()
   }
   // Then: python3 poster-focus.py > shots/posters.js (shape and name band of each).

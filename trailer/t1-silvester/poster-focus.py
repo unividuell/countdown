@@ -5,7 +5,7 @@
 import glob, json, re, subprocess
 
 focus = {}
-for path in sorted(glob.glob('shots/poster-*.png')):
+for path in sorted(glob.glob('shots/poster*-*.png')):
     w, h = map(int, subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', path],
                                    capture_output=True, check=True, text=True).stdout.split(','))
     rows = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-vf', 'scale=1:ih/8,format=gray', '-f', 'rawvideo', '-'],
@@ -14,5 +14,5 @@ for path in sorted(glob.glob('shots/poster-*.png')):
     window = rows[max(0, best - 4):best + 5]
     # Raster posters are half white everywhere: no stretch stands out.
     band = sum(window) / len(window) > 1.6 * (sum(rows) / len(rows))
-    focus[re.search(r'poster-(.+)\.png', path)[1]] = {'aspect': round(h / w, 3), 'band': round(best / len(rows), 3) if band else None}
+    focus[re.search(r'shots/(poster2?-.+)\.png', path)[1]] = {'aspect': round(h / w, 3), 'band': round(best / len(rows), 3) if band else None}
 print('window.POSTERS = ' + json.dumps(focus, indent=1))
