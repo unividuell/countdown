@@ -1,7 +1,7 @@
 // Records trailer 1's clips from the local app, light. recordGuarded checks every clip for the name.
 //   cd t1-silvester && SCALE=6 node motion.mjs            -> all
 //   cd t1-silvester && SCALE=2 node motion.mjs deduster   -> only these, quick look
-import { mkdir } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { open, login, BASE, session, lab, clipOf, assertNoName, recordGuarded } from '../lib.mjs'
 import { prepare } from '../record.mjs'
 
@@ -20,13 +20,27 @@ async function headerBar(page) {
 }
 
 if (want('frame')) {
-  // The drop: the community page already at rest (the fly-in is saved for the reprise). One tap on
-  // the header countdown switches its base unit, and the flip-dot board resets in full.
+  // The new frame at rest (the fly-in is saved for the reprise), sound off as before the switch.
+  // The cut starts zoomed into one lit dot in the middle of the countdown card; its place goes to
+  // shots/frame-dot.js. Once the camera is out, a tap on the header countdown switches its base unit
+  // and the flip-dot board resets in full.
   const { browser, page } = await session('/c/huettehuette/', { height: 640, ...LIGHT })
+  const toggle = page.getByRole('button', { name: 'Ton' })
+  if ((await toggle.getAttribute('aria-pressed')) === 'true') { await toggle.click(); await page.clock.runFor(500) }
+  const dot = await page.evaluate(() => {
+    const card = document.querySelector('[data-test="countdown-card"]').getBoundingClientRect()
+    const [cx, cy] = [card.x + card.width / 2, card.y + card.height / 2]
+    const lit = [...document.querySelectorAll('[data-test="countdown-card"] circle')]
+      .map((c) => ({ r: c.getBoundingClientRect(), fill: c.getAttribute('fill') }))
+      .filter(({ fill }) => /^#f/i.test(fill ?? ''))
+      .sort((a, b) => Math.hypot(a.r.x - cx, a.r.y - cy) - Math.hypot(b.r.x - cx, b.r.y - cy))[0].r
+    return { cx: (lit.x + lit.width / 2) / 360, cy: (lit.y + lit.height / 2) / 640, w: lit.width / 360 }
+  })
+  await writeFile('shots/frame-dot.js', `window.FRAME_DOT = ${JSON.stringify(dot)}\n`)
   const board = await clipOf(page, '[data-test="countdown"]')
   await recordGuarded(page, 'frame', {
-    clip: [0, 0, 360, 640], frames: 300,
-    step: async (i) => { if (i === 20) await page.mouse.click(board[0] + board[2] / 2, board[1] + board[3] / 2) },
+    clip: [0, 0, 360, 640], frames: 340,
+    step: async (i) => { if (i === 60) await page.mouse.click(board[0] + board[2] / 2, board[1] + board[3] / 2) },
   })
   await browser.close()
 }

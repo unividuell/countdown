@@ -51,7 +51,8 @@
    * (`card`: html, or (secondsIn) => html), a still (`src`) or a `clip` played from frame `from`
    * at `rate` clip frames per video frame, a `placeholder` (name of what is still missing) or a
    * `terminal` (lines for terminalState, needs terminal.js). cfg.clips: frame count per folder under
-   * clips/. A shot's `grade: 'sepia'` tints picture and card, for the farewell. cfg.music: track path or { music, overlays } (audio.mjs). cfg.theme: 'dark' (default) or 'light' — stage, cards, captions and fades follow it.
+   * clips/. A shot's `grade: 'sepia'` tints picture and card, for the farewell. `dissolve: s` fades
+   * a preceding terminal out over the shot's first s seconds; `ease: 'in' | 'out'` shapes the cams. cfg.music: track path or { music, overlays } (audio.mjs). cfg.theme: 'dark' (default) or 'light' — stage, cards, captions and fades follow it.
    */
   function start({ fps = 30, end, music, clips = {}, timeline, theme = 'dark' }) {
     // comp.html calls this from its head, before the parser has opened a body.
@@ -70,6 +71,25 @@
     window.AUDIO = typeof music === 'string' ? { music } : music
     window.totalFrames = frameOf(end)
 
+    // A terminal shot's lines `seconds` in, into #term.
+    const drawTerm = (lines, seconds) => {
+      // Columns from the font's real character width, so apt's bar spans the whole line.
+      const term = $('term')
+      if (!term.dataset.cols) {
+        const probe = document.createElement('span')
+        probe.textContent = '0'.repeat(100)
+        probe.style.whiteSpace = 'pre'
+        term.append(probe)
+        const inner = term.clientWidth - parseFloat(getComputedStyle(term).paddingLeft) * 2
+        term.dataset.cols = Math.floor(inner / (probe.getBoundingClientRect().width / 100))
+        probe.remove()
+      }
+      const { rows, cursor } = window.terminalState(lines, seconds, { cols: +term.dataset.cols })
+      term.innerHTML = rows
+        .map((r, i) => `<div class="${r.startsWith('$ ') ? 'cmd' : 'log'}">${escapeHtml(r).replace('✔', '<span class="ok">✔</span>').replace(/^([\w-]+ +\|)/, '<span class="svc">$1</span>').replace(/^(Progress: \[[ \d]{3}%\])/, '<span class="apt">$1</span>')}${cursor && i === rows.length - 1 ? '▍' : ''}</div>`)
+        .join('')
+    }
+
     window.renderFrame = async (frame) => {
       const shot = timeline.findLast((s) => frame >= s.first) ?? timeline[0]
       const p = clamp01((frame - shot.first) / (shot.last - shot.first))
@@ -85,21 +105,7 @@
       $('fill').style.display = isCard || isTerm ? 'none' : 'block'
 
       if (isTerm) {
-        // Columns from the font's real character width, so apt's bar spans the whole line.
-        const term = $('term')
-        if (!term.dataset.cols) {
-          const probe = document.createElement('span')
-          probe.textContent = '0'.repeat(100)
-          probe.style.whiteSpace = 'pre'
-          term.append(probe)
-          const inner = term.clientWidth - parseFloat(getComputedStyle(term).paddingLeft) * 2
-          term.dataset.cols = Math.floor(inner / (probe.getBoundingClientRect().width / 100))
-          probe.remove()
-        }
-        const { rows, cursor } = window.terminalState(shot.terminal, secondsIn, { cols: +term.dataset.cols })
-        term.innerHTML = rows
-          .map((r, i) => `<div class="${r.startsWith('$ ') ? 'cmd' : 'log'}">${escapeHtml(r).replace('✔', '<span class="ok">✔</span>').replace(/^([\w-]+ +\|)/, '<span class="svc">$1</span>').replace(/^(Progress: \[[ \d]{3}%\])/, '<span class="apt">$1</span>')}${cursor && i === rows.length - 1 ? '▍' : ''}</div>`)
-          .join('')
+        drawTerm(shot.terminal, secondsIn)
       } else if (isCard) {
         $('card').innerHTML = shot.placeholder !== undefined
           ? `<div class="placeholder">Platzhalter · ${escapeHtml(shot.placeholder)}</div>`
@@ -113,7 +119,7 @@
           ? `clips/${shot.clip}/${String(Math.min(clips[shot.clip] - 1, Math.round(shot.from + (frame - shot.first) * (shot.rate ?? 1)))).padStart(4, '0')}.jpg`
           : shot.src
         const img = await load(src)
-        const q = shot.ease === 'in' ? p * p * p : p
+        const q = shot.ease === 'in' ? p * p * p : shot.ease === 'out' ? 1 - (1 - p) ** 3 : p
         const [from, to] = shot.cams
         const c = {
           cx: lerp(from.cx, to.cx, q),
@@ -129,6 +135,15 @@
           place(el, img, id === 'imgC' ? { ...c, w: c.w / 2.4 } : c)
         }
       }
+
+      // A dissolve out of a terminal: the previous shot's terminal runs on over the picture, fading.
+      const prev = timeline[timeline.indexOf(shot) - 1]
+      const dissolving = shot.dissolve && prev?.terminal && secondsIn < shot.dissolve
+      if (dissolving) {
+        $('term').style.display = 'block'
+        drawTerm(prev.terminal, (frame - prev.first) / fps)
+      }
+      $('term').style.opacity = dissolving ? 1 - secondsIn / shot.dissolve : 1
 
       const cap = shot.caption && secondsIn < shot.captionUntil
       $('caption').textContent = cap ? shot.caption : ''
