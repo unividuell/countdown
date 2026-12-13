@@ -3,6 +3,7 @@ import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 import type { StepView } from '@/api/types'
 import PushLuckBoard, { MIN_ROLL_MS } from '../PushLuckBoard.vue'
+import { glowOf } from '../glow'
 import { playBlow, playClick, playLatch, playReached, playSecured } from '../pushSound'
 import type { PushLuckPayload } from '../types'
 
@@ -186,7 +187,7 @@ describe('PushLuckBoard', () => {
     expect(button(w).find('[data-test="risk"]').text()).toBe('1')
   })
 
-  it('a blow-out empties the board, flashes, bangs and submits once', async () => {
+  it('a blow-out flickers the button out, bangs and submits once', async () => {
     vi.useFakeTimers()
     const w = mountBoard({ steps: survived(2) })
 
@@ -195,12 +196,22 @@ describe('PushLuckBoard', () => {
     await vi.advanceTimersByTimeAsync(MIN_ROLL_MS)
 
     expect(playBlow).toHaveBeenCalledTimes(1)
-    expect(button(w).element.parentElement!.classList).toContain('invisible')
-    expect(w.find('[data-test="push-luck-flash"]').exists()).toBe(true)
+    expect(button(w).classes()).toEqual(expect.arrayContaining(['push-flicker', 'push-dead']))
+    expect(
+      button(w).find('[data-test="risk"]').element.parentElement!.parentElement!.classList,
+    ).toContain('invisible')
     expect(w.get('[data-test="push-luck-blown"]').text()).toBe('Durchgebrannt')
     expect(button(w).attributes('disabled')).toBeDefined()
     expect(w.emitted('guess')).toEqual([[{}]])
     expect(w.emitted('blown')).toHaveLength(1)
+  })
+
+  it('the button glows hotter with every click shown', async () => {
+    const glow = (w: Board) => button(w).find('.push-face').attributes('style')
+
+    const w = mountBoard({ steps: survived(4) })
+
+    expect(glow(w)).toBe(`--glow: ${glowOf(4)};`)
   })
 
   it('reaching the target cheers and submits once', async () => {
@@ -309,11 +320,11 @@ describe('PushLuckBoard', () => {
     expect(resend(w).exists()).toBe(false)
   })
 
-  it('a stored blow-out is an empty board, without a flash', () => {
+  it('a stored blow-out is a burnt-out button, without a flicker', () => {
     const w = mountBoard({ steps: [...survived(3), BLOW] })
 
-    expect(button(w).element.parentElement!.classList).toContain('invisible')
-    expect(w.find('[data-test="push-luck-flash"]').exists()).toBe(false)
+    expect(button(w).classes()).toContain('push-dead')
+    expect(button(w).classes()).not.toContain('push-flicker')
     expect(w.emitted('blown')).toBeUndefined()
   })
 

@@ -77,7 +77,7 @@ describe('PushLuckGame', () => {
     expect(reveal.props('animate')).toBe(false)
   })
 
-  it('a live blow-out keeps the board until it has flashed', async () => {
+  it('a live blow-out keeps the board until it has flickered', async () => {
     vi.useFakeTimers()
     try {
       const w = mountGame()

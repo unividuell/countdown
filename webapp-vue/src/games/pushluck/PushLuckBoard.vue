@@ -2,7 +2,7 @@
 /** The roll's suspense: no result shows sooner after the tap. Provisional, tuned in the lab. */
 export const MIN_ROLL_MS = 600
 
-/** How long a live blow-out flashes; the game keeps the board until it has. */
+/** How long a live blow-out flickers; the game keeps the board until it has. */
 export const BLOW_MS = 1000
 </script>
 
@@ -12,13 +12,14 @@ export const BLOW_MS = 1000
  * button that secures the clicks so far.
  *
  *   ┌──────────────────┐
- *   │      ( 7 )       │   tap = one server step; trembles until the roll shows
+ *   │      ( 7 )       │   tap = one server step; trembles until the roll shows; glows hotter per click
  *   │      ( % )       │
  *   │    [ Abgabe ]    │   phase two only: hands in the clicks so far
  *   │     Reicht mir   │
  *   └──────────────────┘
  *
- * A blow-out empties the board at once; seen live, the board flashes three times to a short circuit.
+ * A blow-out leaves the button burnt out, dark and blank; seen live, it first flickers three times to a
+ * short circuit.
  *
  *   tap ── skip(n) ── steps grow ──┐
  *       └── MIN_ROLL_MS ───────────┴── shown: click · blown · reached
@@ -31,6 +32,7 @@ import type { AwardRule, StepView } from '@/api/types'
 import { useSoundStage } from '@/ui/useSoundAwake'
 import PushLuckBriefing from './PushLuckBriefing.vue'
 import PushLuckFrame from './PushLuckFrame.vue'
+import { glowOf } from './glow'
 import { playBlow, playClick, playLatch, playReached, playSecured } from './pushSound'
 import { asPushLuckRoll } from './types'
 import type { PushLuckPayload } from './types'
@@ -67,6 +69,7 @@ const reached = computed(() => last.value?.reached === true)
 const ended = computed(() => blown.value || reached.value)
 
 const risk = computed(() => shown.value * props.payload.stepPercent)
+const glow = computed(() => glowOf(shown.value))
 
 /** From the tap until its roll shows, or the request is refused. */
 const rolling = ref(false)
@@ -81,7 +84,7 @@ const locked = computed(
   () => props.disabled || props.submitted || rolling.value || ended.value || securing.value,
 )
 
-/** Only a blow-out seen live flashes; one found on mount is just an empty board. */
+/** Only a blow-out seen live flickers; one found on mount is just a burnt-out button. */
 const flashing = ref(false)
 
 // One automatic hand-in per mount: after a failed one the player retries by hand, never a loop.
@@ -185,25 +188,26 @@ const label = computed(() => {
 <template>
   <div data-test="push-luck-board" class="flex flex-col gap-6">
     <PushLuckFrame>
-      <!-- A blow-out takes everything off the board at once. -->
-      <div
-        class="absolute inset-0 flex flex-col items-center justify-center gap-12"
-        :class="{ invisible: blown }"
-      >
+      <div class="absolute inset-0 flex flex-col items-center justify-center gap-12">
         <button
           type="button"
           data-test="push-luck-button"
           :aria-label="label"
           :disabled="locked"
           class="relative aspect-square w-[56%] cursor-pointer touch-manipulation select-none disabled:cursor-not-allowed"
-          :class="{ 'push-tremble': rolling }"
+          :class="{ 'push-tremble': rolling, 'push-dead': blown, 'push-flicker': flashing }"
           @click="press"
         >
-          <span aria-hidden="true" class="push-face push-disc absolute inset-0 rounded-full" />
+          <span
+            aria-hidden="true"
+            class="push-face push-disc absolute inset-0 rounded-full"
+            :style="{ '--glow': glow }"
+          />
+          <!-- A blown button is blank: its number went with it. -->
           <span
             aria-hidden="true"
             class="absolute inset-0 flex items-center justify-center text-4xl font-bold text-white tabular-nums"
-            :class="{ 'opacity-60': rolling }"
+            :class="{ 'opacity-60': rolling, invisible: blown }"
           >
             <!-- The number sits dead centre; the sign hangs a line below it. -->
             <span class="relative">
@@ -222,6 +226,7 @@ const label = computed(() => {
           type="button"
           data-test="push-luck-secure"
           :disabled="locked || shown < 1"
+          :class="{ invisible: blown }"
           class="push-secure min-h-11 cursor-pointer touch-manipulation rounded-full border px-6 py-1.5 leading-tight disabled:cursor-not-allowed disabled:opacity-40"
           @click="secure"
         >
@@ -231,12 +236,6 @@ const label = computed(() => {
       </div>
 
       <p v-if="blown" data-test="push-luck-blown" role="status" class="sr-only">Durchgebrannt</p>
-      <span
-        v-if="flashing"
-        data-test="push-luck-flash"
-        aria-hidden="true"
-        class="push-flash pointer-events-none absolute inset-0"
-      />
     </PushLuckFrame>
 
     <button
@@ -259,9 +258,15 @@ const label = computed(() => {
 </template>
 
 <style scoped>
-/* Game artwork, not app UI: the same red in light and dark. */
+/* Game artwork, not app UI: the same red in light and dark. `--glow` is glowOf(clicks). */
 .push-disc {
   background: radial-gradient(circle at 35% 30%, #f87171, #dc2626 45%, #991b1b);
+  filter: brightness(var(--glow, 1));
+}
+
+/* Burnt out: what the flicker ends on. */
+.push-dead .push-face {
+  filter: brightness(0.3) saturate(0.4);
 }
 
 /* Securing is the safe way out: a light green, the same in light and dark like the button. */
@@ -279,7 +284,8 @@ const label = computed(() => {
     0 12px 20px rgb(0 0 0 / 0.3);
   transition:
     transform 60ms,
-    box-shadow 60ms;
+    box-shadow 60ms,
+    filter 300ms;
 }
 
 button:active:not(:disabled) .push-face {
@@ -290,14 +296,14 @@ button:active:not(:disabled) .push-face {
     0 6px 12px rgb(0 0 0 / 0.3);
 }
 
-/* Reduced motion: no tremble (the label dims instead), and no flash — the board just empties. */
+/* Reduced motion: no tremble (the label dims instead), and no flicker — the button just dies. */
 @media (prefers-reduced-motion: no-preference) {
   .push-tremble {
     animation: push-tremble 90ms linear infinite;
   }
 
-  .push-flash {
-    animation: push-flash 1000ms linear forwards;
+  .push-flicker .push-face {
+    animation: push-flicker 1000ms linear forwards;
   }
 }
 
@@ -313,38 +319,33 @@ button:active:not(:disabled) .push-face {
   }
 }
 
-/* The theme's ink, so it flashes against the ground: dark on light, light on dark. */
-.push-flash {
-  background: var(--color-on-surface);
-  opacity: 0;
-}
-
-/* Three flashes in one second, the most WCAG 2.3.1 allows; each up in 40 ms, then fading, each
-   weaker. Peaks at 0, 350 and 700 ms: on pushSound's BLOW_BANGS_S. Lasts BLOW_MS. */
-@keyframes push-flash {
+/* Three flares in one second, the most WCAG 2.3.1 allows; each up in 40 ms, then dark, each
+   weaker; the last dark is the burnt-out button. Peaks at 0, 350 and 700 ms: on pushSound's
+   BLOW_BANGS_S. Lasts BLOW_MS. */
+@keyframes push-flicker {
   0% {
-    opacity: 0;
+    filter: brightness(var(--glow, 1));
   }
   4% {
-    opacity: 0.95;
+    filter: brightness(2.6);
   }
   22%,
   35% {
-    opacity: 0;
+    filter: brightness(0.3) saturate(0.4);
   }
   39% {
-    opacity: 0.75;
+    filter: brightness(2.2);
   }
   57%,
   70% {
-    opacity: 0;
+    filter: brightness(0.3) saturate(0.4);
   }
   74% {
-    opacity: 0.55;
+    filter: brightness(1.8);
   }
   95%,
   100% {
-    opacity: 0;
+    filter: brightness(0.3) saturate(0.4);
   }
 }
 </style>

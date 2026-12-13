@@ -184,15 +184,17 @@ Klick ──► POST step (Eingabe: keine)
 
 - Mobil zuerst. **Das Brett ist ein fetter roter Knopf** in der Mitte, rund, mit Tiefe. **Im Knopf steht
   das Risiko des nächsten Klicks:** 0, 1, 2, … in Prozent; die Zahl mittig, das %-Zeichen eine Zeile darunter, blasser. Sonst nichts — keine Klickzahl, keine Skala, kein
-  Wurf zu sehen; das kommt erst in der Auflösung.
+  Wurf zu sehen; das kommt erst in der Auflösung. **Der Knopf glüht mit jedem Klick heller:** er
+  startet gedimmt und hellt anfangs stark auf, dann flacher (1 − e^(−n/6)), weil kaum ein Lauf über
+  ~15 Klicks kommt; linear bis 100 sähe man nichts.
 - **Sichern-Knopf** (nur Phase zwei) darunter, zurückhaltend: „Abgabe“, darunter kleiner „Reicht mir“.
   Erst nach dem ersten Klick aktiv.
 - **Erreicht** (Phase eins): Jubel statt Knall, Abgabe geht von selbst raus.
 - **Der Wurf braucht Spannung:** Während der Anfrage zittert der Knopf; die Latenz ist Teil der
   Spannung, nicht Wartezeit. Eine Mindestdauer stellt der Bauende im Labor ein.
 - **Überstanden:** kurzer Klack, die Prozentzahl im Knopf steigt.
-- **Durchgebrannt:** alles verschwindet vom Brett; das Brett blitzt dreimal in einer Sekunde in der
-  Schriftfarbe (mehr erlaubt WCAG nicht), dazu ein Kurzschluss; bei reduzierter Bewegung kein Blitz
+- **Durchgebrannt:** nur der Knopf flackert dreimal in einer Sekunde auf (mehr erlaubt WCAG nicht),
+  dazu ein Kurzschluss, und bleibt dunkel und leer zurück; bei reduzierter Bewegung kein Flackern
   ([frontend-ui.md](../../../.claude/guidelines/frontend-ui.md)). Danach geht die Abgabe von selbst raus.
 - **Gesichert:** Kasse klingelt, Abgabe geht raus.
 - Ton über `useSoundStage()` wie bei den anderen Brettern.

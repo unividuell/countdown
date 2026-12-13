@@ -23,8 +23,8 @@ const solution = computed(() => asPushLuckSolution(props.solution))
 const submitted = computed(() => props.myGuess !== null && props.myGuess !== undefined)
 const done = computed(() => props.closed === true || submitted.value)
 
-// A live blow-out hands in at once; the board stays until it has flashed, or the reveal would cut
-// the flash short.
+// A live blow-out hands in at once; the board stays until it has flickered, or the reveal would cut
+// the flicker short.
 const blowing = ref(false)
 let blowTimer: ReturnType<typeof setTimeout> | undefined
 

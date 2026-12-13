@@ -4,7 +4,7 @@
  *   latch     the press: a snap, then a knock an octave below the release, like a pen clicking in
  *   click     one short knock, the release: survived, the risk climbs
  *   blown     a short circuit: a clipped mains buzz on a bad contact, crackling sparks, three
- *             bangs on the board's three flashes, then the buzz sags and dies
+ *             bangs on the button's three flares, then the buzz sags and dies
  *   reached   four knocks rising, the last rings
  *   secured   „ka-ching“: a drawer tick, then two bells a third apart
  */
@@ -99,7 +99,7 @@ function noise(
   source.stop(at + seconds)
 }
 
-/** When the bangs fall after the blow-out shows: on the board's three flashes. */
+/** When the bangs fall after the blow-out shows: on the button's three flares. */
 export const BLOW_BANGS_S = [0, 0.35, 0.7]
 const BLOW_BANG_PEAKS = [0.6, 0.5, 0.4]
 /** The arc: mains hum and its octave. */
