@@ -102,7 +102,7 @@ describe('PlacePatchBoard', () => {
     expect(wrapper.find('[data-test="info-box"]').exists()).toBe(true)
   })
 
-  it('runs the board edge to edge of the card, like Entstauber', () => {
+  it('runs the board edge to edge of the card, like deduster', () => {
     const field = mountBoard().get('[data-test="place-patch-field"]').element
 
     expect(field.parentElement!.className).not.toContain('max-w-')

@@ -474,7 +474,7 @@ onKeyStroke('Tab', (e) => {
                 <!-- The live things in a row that is otherwise a label, which is why they keep
                      full contrast while the name stays grey. Packed as one group, 32px wide and
                      44px tall each, so the name keeps the width: the frontend-ui tap-target
-                     exception, like Anmaßung's tools. -->
+                     exception, like `paint-ratio`'s tools. -->
                 <span class="ml-auto flex shrink-0">
                   <RouterLink
                     :to="communityPath(e.slug, 'images')"

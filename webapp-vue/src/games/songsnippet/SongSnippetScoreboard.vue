@@ -2,7 +2,7 @@
 /**
  * „Auswertung“: every guess of the round as a table, best first.
  *
- * The layout is Guess Hue's scoreboard, cell for cell, and the three quiet things that hold it
+ * The layout is `guess-hue`'s scoreboard, cell for cell, and the three quiet things that hold it
  * together are the same: the near-black head band as an anchor, thin white gutters between all
  * cells, and an ink decision per row. Colour does one job here rather than two — identity, the row
  * *is* the player, in the colour their avatar has above the card. Nothing about being right is said

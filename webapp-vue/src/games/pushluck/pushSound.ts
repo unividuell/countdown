@@ -1,5 +1,5 @@
 /**
- * Drückeberger's voice, synthesised into `soundOutput` like the knock: nothing to load.
+ * `push-luck`'s voice, synthesised into `soundOutput` like the knock: nothing to load.
  *
  *   latch     the press: a snap, then a knock an octave below the release, like a pen clicking in
  *   click     one short knock, the release: survived, the risk climbs
@@ -12,7 +12,7 @@ import { START_LOOKAHEAD_SECONDS } from '@/ui/audio'
 import { soundGraph, soundOutput } from '@/ui/soundOutput'
 import { QUIET, STOP_FADE_S, knocks } from '@/ui/woodKnock'
 
-/** A5: brighter than Hochstapler's stop, a click rather than a cut. */
+/** A5: brighter than `stack-floor`'s stop, a click rather than a cut. */
 export const CLICK_HZ = 880
 
 /** A4: the press clicks in an octave below the release. */

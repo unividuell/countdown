@@ -1,14 +1,14 @@
-# Blockierung — Implementation Plan
+# `copy-blocks` — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Das Spiel „Blockierung“ (`copy-blocks`) als siebtes Rundenspiel: ein Blockgebilde exakt nachbauen, oben das Baufeld, darunter die Vorlage, Minecraft-Klänge.
+**Goal:** Das Spiel `copy-blocks` als siebtes Rundenspiel: ein Blockgebilde exakt nachbauen, oben das Baufeld, darunter die Vorlage, Minecraft-Klänge.
 
 **Architecture:** Ein neues Modulith-Modul `copyblocks` (reine Logik, kein Schema) trägt Blocktypen, Passung, Sichtbarkeitsregel, Generator und Wertung; der Adapter `CopyBlocksGameType` in `game.internal` trägt Params, Ausgänge und Validierung. Im Frontend ein neues Spielverzeichnis `games/copyblocks/` — reine Module (Typen, Feld, Passung, Zwischenstand, Auflösungsansicht, Rangliste, Klangplan) unter einer Three.js-Ansicht, die aus dem Spike portiert wird. Der eine `AudioContext` zieht nach `ui/audio.ts`.
 
 **Tech Stack:** Kotlin 2.4 / Spring Boot 4.1 / Spring Modulith 2.1 · JUnit 5 + kotest-Matcher · Jackson 3 · Vue 3 + TypeScript strict + Vitest + @vue/test-utils (happy-dom) · Tailwind v4 · Three.js 0.186.
 
-**Spec:** [`docs/superpowers/specs/2026-10-16-blockierung-design.md`](../specs/2026-10-16-blockierung-design.md) — vor jedem Task lesen; der Plan argumentiert aus ihr.
+**Spec:** [`docs/superpowers/specs/2026-10-16-copy-blocks-design.md`](../specs/2026-10-16-copy-blocks-design.md) — vor jedem Task lesen; der Plan argumentiert aus ihr.
 
 **Referenz:** Spike-Branch `feature/3d-blocks-game-spike-f3ad04`, Stand `51db7082`. Dateien daraus holt man mit `git show 51db7082:<pfad>` — sie liegen unter `webapp-vue/src/spike/blocks/` und `webapp-vue/src/pages/c/[slug]/spike/bloecke.vue`.
 
@@ -138,7 +138,7 @@ cd webapp-vue && pnpm test && pnpm lint && pnpm typecheck
 In `shared/README.md` eine Zeile in die Tabelle:
 
 ```markdown
-| `copy-blocks/fit.json` | How Blockierung's `fit` maps a guess cell onto the template, and back | by hand — seven cases; Kotlin's `Fit` is the source of truth | `FitGoldenVectorTest` **and** `webapp-vue/src/games/copyblocks/__tests__/fit.spec.ts` |
+| `copy-blocks/fit.json` | How `copy-blocks`'s `fit` maps a guess cell onto the template, and back | by hand — seven cases; Kotlin's `Fit` is the source of truth | `FitGoldenVectorTest` **and** `webapp-vue/src/games/copyblocks/__tests__/fit.spec.ts` |
 ```
 
 - [ ] **Step 2: Den fallenden Test schreiben**
@@ -201,7 +201,7 @@ git add core/src/main/kotlin/org/unividuell/countdown/core/copyblocks shared cor
 git commit -F - <<'EOF'
 Add copyblocks with block types and the fit
 
-Blockierung judges a build up to a shift and a quarter turn about the
+copy-blocks judges a build up to a shift and a quarter turn about the
 vertical. The fit says which: template = turn(guess, turns) + d. The
 server computes it, the client inverts it to draw the solution in
 the player's own view, so the convention is pinned for both runtimes
@@ -377,7 +377,7 @@ Expected: PASS. Verfehlt ein Seed seine Blockzahl, ist das ein Befund für den N
 ```bash
 git add core/src/main/kotlin/org/unividuell/countdown/core/copyblocks core/src/test/kotlin/org/unividuell/countdown/core/copyblocks
 git commit -F - <<'EOF'
-Grow Blockierung templates that can be seen whole
+Grow copy-blocks templates that can be seen whole
 
 A template is only rebuildable exactly when every cell inside its
 box - block and air - sees out along one axis: a hidden cavity is as
@@ -522,7 +522,7 @@ Expected: PASS.
 ```bash
 git add core/src/main/kotlin/org/unividuell/countdown/core/copyblocks/CopyBlocksJudge.kt core/src/test/kotlin/org/unividuell/countdown/core/copyblocks/CopyBlocksJudgeTest.kt
 git commit -F - <<'EOF'
-Judge a Blockierung build against its template
+Judge a copy-blocks build against its template
 
 The build may stand anywhere and face any way around the vertical:
 the best fit over four turns and every shift that lands a guess block
@@ -784,7 +784,7 @@ Judgement(
 )
 ```
 
-KDoc auf der Klasse: Blockierung als ankündbares Spiel, `copyblocks` weiß nichts davon; alles aus `presentation`, weil die Vorlage ab dem Aufdecken ohnehin öffentlich ist; die Integritätsdecke (Spec *Integrität*) in einem Satz.
+KDoc auf der Klasse: `copy-blocks` als ankündbares Spiel, `copyblocks` weiß nichts davon; alles aus `presentation`, weil die Vorlage ab dem Aufdecken ohnehin öffentlich ist; die Integritätsdecke (Spec *Integrität*) in einem Satz.
 
 - [ ] **Step 4: Alles laufen lassen**
 
@@ -796,11 +796,11 @@ Expected: PASS — darunter `CopyBlocksGameTypeTest`, `LabServiceTest` (die Schl
 ```bash
 git add core/src/main/kotlin/org/unividuell/countdown/core/game/internal/CopyBlocksGameType.kt core/src/test/kotlin/org/unividuell/countdown/core/game/CopyBlocksGameTypeTest.kt core/src/test/kotlin/org/unividuell/countdown/core/gamelab/LabServiceTest.kt
 git commit -F - <<'EOF'
-Announce Blockierung as a round game
+Announce copy-blocks as a round game
 
 A template of 8 to 58 blocks in the first 3 to 7 block types has to
 be rebuilt exactly. Phase one pays every exact build, phase two needs
-the one reveal and pays the fastest - Musterung's rules through
+the one reveal and pays the fastest - find-pattern's rules through
 requiresReveal = scoresOnDuration = timed.
 
 Everything is drawn from the presentation stream: the template is the
@@ -882,7 +882,7 @@ Hoist the app's one AudioContext into ui/audio
 
 The audio rule wants one graph for the whole app, never closed, so
 short clips play into an output that is already open. It lived
-privately in Anspielung's usePlayback; Blockierung's block sounds need
+privately in song-snippet's usePlayback; copy-blocks's block sounds need
 the same graph.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -1081,7 +1081,7 @@ Expected: PASS.
 ```bash
 git add webapp-vue/src/games/copyblocks
 git commit -F - <<'EOF'
-Narrow Blockierung's wire and lay out its field
+Narrow copy-blocks's wire and lay out its field
 
 The payload, the outcome and stored guesses arrive as unknown; an
 unknown block code falls out instead of drawing a white block. The
@@ -1354,7 +1354,7 @@ Expected: PASS.
 ```bash
 git add webapp-vue/src/games/copyblocks
 git commit -F - <<'EOF'
-Keep Blockierung drafts and compute its reveal
+Keep copy-blocks drafts and compute its reveal
 
 A build of 30 to 58 blocks takes minutes on a phone, and a phone may
 discard the tab meanwhile; in phase two the server's clock keeps
@@ -1499,7 +1499,7 @@ Expected: PASS.
 ```bash
 git add webapp-vue/package.json webapp-vue/pnpm-lock.yaml webapp-vue/src/games/copyblocks
 git commit -F - <<'EOF'
-Draw and sound Blockierung's blocks
+Draw and sound copy-blocks's blocks
 
 One Three.js view, ported from the spike without crosshair, preview
 or long press: one finger turns, two zoom, a tap reports the block and
@@ -1729,7 +1729,7 @@ Expected: FAIL — `CopyBlocksBoard.vue` fehlt.
 
 - [ ] **Step 3: `CopyBlocksRules.vue` und `CopyBlocksBriefing.vue` schreiben**
 
-Nach dem Muster von Platzierung. Briefing: `InfoBox storage-key="copy-blocks"` mit dem Kurztext, darunter die Regeln; `AwardBox game-id="copy-blocks"` mit den beiden Sätzen aus *Global Constraints*. Regeln, wörtlich:
+Nach dem Muster von `place-patch`. Briefing: `InfoBox storage-key="copy-blocks"` mit dem Kurztext, darunter die Regeln; `AwardBox game-id="copy-blocks"` mit den beiden Sätzen aus *Global Constraints*. Regeln, wörtlich:
 
 ```html
 <li>Oben baust du, darunter steht die Vorlage. Ein Finger dreht die Ansicht, zwei Finger oder das Mausrad zoomen.</li>
@@ -1747,7 +1747,7 @@ Aufbau von oben (Spec *Brett*), kartenbreit wie `PlacePatchBoard` (`-mx-4 -mt-4`
 2. Vorlage: `section` mit `mx-auto h-[34svh] w-3/4 overflow-hidden rounded-lg`, `BlockScene` ohne `build`, `blocks = payload.blocks`, `field = templateFieldOf(payload.blocks)`, eigene Kamera ab `START_CAMERA`, Hintergrund `#9cc3ea`.
 3. Abgabe: `div.relative.mx-auto.size-20` mit `HoldButton` (`color="#171717"`, `label` wie in *Global Constraints*, rund) und darüber `<span class="pointer-events-none absolute inset-0 flex items-center justify-center text-sm font-semibold text-white">Abgeben</span>`; `disabled`, solange gesperrt, versiegelt oder leer.
 
-Versiegelt (`sealed` oder kein `payload`): an Stelle der beiden `BlockScene` zwei leere Flächen gleicher Höhe, das Ganze `inert`, darüber `RevealCover state="ready"` wie bei Platzierung; der `HoldButton` fehlt dann (die Hülle bringt ihren eigenen), sein Platz bleibt. Darunter immer `CopyBlocksBriefing`.
+Versiegelt (`sealed` oder kein `payload`): an Stelle der beiden `BlockScene` zwei leere Flächen gleicher Höhe, das Ganze `inert`, darüber `RevealCover state="ready"` wie bei `place-patch`; der `HoldButton` fehlt dann (die Hülle bringt ihren eigenen), sein Platz bleibt. Darunter immer `CopyBlocksBriefing`.
 
 Zustand, aus dem Spike-Seitencode (`place`, `remove`, `commit`, `undo`): `build: GuessBlock[]`, ein Rückgängig-Stapel nur im Speicher, `slot: BlockCode | 'PICKAXE'` ab dem ersten Typ. Ein Tipp tut nichts, wenn `disabled` oder versiegelt; Setzen nur auf eine freie `place`-Zelle mit Beträgen `≤ MAX_COORDINATE` und solange `build.length < MAX_GUESS_BLOCKS`. Ton über `useLocalStorage('copy-blocks:sound', true)`; `preloadSounds()` in `onMounted`.
 
@@ -1763,7 +1763,7 @@ Expected: PASS.
 ```bash
 git add webapp-vue/src/games/copyblocks
 git commit -F - <<'EOF'
-Build Blockierung's board
+Build copy-blocks's board
 
 The build field runs card-wide on top, the template stands below at
 three quarters width so the strips beside it still scroll the page.
@@ -1947,12 +1947,12 @@ Expected: PASS.
 ```bash
 git add webapp-vue/src/games/copyblocks
 git commit -F - <<'EOF'
-Reveal Blockierung in the player's own view
+Reveal copy-blocks in the player's own view
 
 The build field becomes the solution without a camera jump: the
 template is drawn through the player's own inverse fit, missing
 blocks as yellow ghosts, extra ones red, wrong types orange - at
-Musterung's solution beat. The scoreboard takes the template's place;
+find-pattern's solution beat. The scoreboard takes the template's place;
 a name shows that player's tip in the same view, tapping it again
 returns to one's own.
 
@@ -2079,7 +2079,7 @@ describe('CopyBlocksGame', () => {
 In `legal.spec.ts` dazu:
 
 ```ts
-  it('credits the block sounds of Blockierung, with author and license', () => {
+  it('credits the block sounds of copy-blocks, with author and license', () => {
     const wrapper = mount(Legal)
     const html = wrapper.html()
 
@@ -2111,7 +2111,7 @@ Nach dem Muster von `DedusterGame.vue`: `payload`, `myGuess`, `myOutcome` über 
 
 - [ ] **Step 4: Registrieren**
 
-`registry.ts`: Import `defineAsyncComponent` aus `vue`, Eintrag wie unter *Interfaces*, mit einem Satz Kommentar: `three` soll nur laden, wer Blockierung spielt. `gamelab/games.ts`: den Eintrag ans Ende von `labGameList`.
+`registry.ts`: Import `defineAsyncComponent` aus `vue`, Eintrag wie unter *Interfaces*, mit einem Satz Kommentar: `three` soll nur laden, wer `copy-blocks` spielt. `gamelab/games.ts`: den Eintrag ans Ende von `labGameList`.
 
 - [ ] **Step 5: `legal.vue` ergänzen**
 
@@ -2148,7 +2148,7 @@ Expected: PASS; der Build legt `three` in einen eigenen Chunk (eine Warnung übe
 ```bash
 git add webapp-vue/src/games/copyblocks webapp-vue/src/games/registry.ts webapp-vue/src/gamelab/games.ts webapp-vue/src/pages/legal.vue webapp-vue/src/pages/__tests__/legal.spec.ts
 git commit -F - <<'EOF'
-Render Blockierung in rounds and the lab
+Render copy-blocks in rounds and the lab
 
 The game component keeps the build camera so the reveal opens at the
 angle of the submission, and drops the draft once the tip is in. It
@@ -2182,7 +2182,7 @@ ersetzen durch
 
 ```markdown
 already running. The context lives in `src/ui/audio.ts` (`audioGraph()`, `START_LOOKAHEAD_SECONDS`);
-`usePlayback` (`src/games/songsnippet/`) and Blockierung's `sounds.ts` are the worked examples.
+`usePlayback` (`src/games/songsnippet/`) and `copy-blocks`'s `sounds.ts` are the worked examples.
 ```
 
 - [ ] **Step 2: `frontend-ui.md`**
@@ -2190,7 +2190,7 @@ already running. The context lives in `src/ui/audio.ts` (`audioGraph()`, `START_
 Unter dem Punkt „Watch the tap target“ anfügen:
 
 ```markdown
-  One named exception: a strip that must stay whole beats the floor. Blockierung's hotbar
+  One named exception: a strip that must stay whole beats the floor. `copy-blocks`'s hotbar
   (`games/copyblocks/CopyBlocksBoard.vue`) never scrolls, so on a narrow phone its up to eight
   slots shrink below 44px (38.6px at 375px).
 ```
@@ -2211,7 +2211,7 @@ git add .claude/guidelines/frontend-state.md .claude/guidelines/frontend-ui.md
 git commit -F - <<'EOF'
 Record the shared audio graph and the hotbar rule
 
-The app's one AudioContext now lives in ui/audio, and Blockierung's
+The app's one AudioContext now lives in ui/audio, and copy-blocks's
 hotbar is the named exception to the 44 px tap floor: a strip that
 must stay whole shrinks its slots instead of scrolling.
 

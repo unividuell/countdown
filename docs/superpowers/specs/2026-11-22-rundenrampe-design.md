@@ -167,10 +167,10 @@ Was beim Laden auftritt, träte unter der Rampe ungesehen auf. Heute sind das vi
 
 | Stelle | Auftritt | Ton |
 |---|---|---|
-| Augenmaß (`matchscale`) | Formen poppen auf | klopft dazu |
-| Halte-Knopf (`ui/HoldButton`), wo er erst nach dem Laden bereit wird: START auf jeder Abdeckung, Farbausmalung | federt herein, sobald er bereit ist | stumm |
-| Farbausmalung (`guesshue/HueWheelInput`) | das Rad fährt beim Einhängen einmal an | stumm |
-| Anspielung (`songsnippet/StageBar`) | Balken wächst | stumm |
+| `match-scale` (`matchscale`) | Formen poppen auf | klopft dazu |
+| Halte-Knopf (`ui/HoldButton`), wo er erst nach dem Laden bereit wird: START auf jeder Abdeckung, `guess-hue` | federt herein, sobald er bereit ist | stumm |
+| `guess-hue` (`guesshue/HueWheelInput`) | das Rad fährt beim Einhängen einmal an | stumm |
+| `song-snippet` (`songsnippet/StageBar`) | Balken wächst | stumm |
 
 Die Rampe sagt deshalb, wann die Bühne frei ist: ein Signal, das die Karte bereitstellt
 (`provide`/`inject`, wie `communities/context.ts`), mit einem kleinen Helfer in `ui/`. Es ist

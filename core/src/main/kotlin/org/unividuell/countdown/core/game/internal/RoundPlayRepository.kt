@@ -24,7 +24,7 @@ interface RoundPlayRepository : CrudRepository<RoundPlay, UUID> {
      *
      * One statement rather than read-then-write, and `DO UPDATE` rather than `DO NOTHING`, because
      * the counter is the point: `revealed_at` stays the first timestamp — it is the round's clock —
-     * while `reveal_count` records that somebody looked again. No lockout: Guess Hue has no time
+     * while `reveal_count` records that somebody looked again. No lockout: `guess-hue` has no time
      * scoring, so a refresh buys a trickster nothing, while a lockout would only punish bad wifi.
      *
      * Inside `ON CONFLICT DO UPDATE` the existing row is addressed by the **table name without its

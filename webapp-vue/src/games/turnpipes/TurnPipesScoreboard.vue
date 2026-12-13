@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * „Auswertung“ for Verrohrung: the shared table, no column of its own. The name is a button —
+ * „Auswertung“ for `turn-pipes`: the shared table, no column of its own. The name is a button —
  * tapping it shows that player's tip on the reveal's grid.
  */
 import RevealScoreboard from '@/games/RevealScoreboard.vue'

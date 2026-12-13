@@ -67,7 +67,7 @@ data class StackFloorOutcome(val height: Int, val marks: List<StackFloorMark>) :
 private data class StackFloorGuess(val clicks: List<Int>, val restarted: Boolean)
 
 /**
- * Hochstapler as an announceable game; `stackfloor` knows nothing about it.
+ * `stack-floor` as an announceable game; `stackfloor` knows nothing about it.
  *
  * The client sends click times, never a height: the server rebuilds the tower from them. The
  * ceiling stays what it is for every client-measured game — perfect click times worked out from

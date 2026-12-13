@@ -39,7 +39,7 @@ of the frontend conventions live beside it:
     colour later gets its own name even while it borrows one (`--color-live` →
     `--color-phase-two`, `--color-phase-one` → `--color-primary`). Game artwork (crosshairs,
     glass over photos, chart fills) is not app UI and may keep literal colours. It still keeps red for
-    wrong: a red on a right state reads as an error (Verrohrung's hot plates glow amber, not red;
+    wrong: a red on a right state reads as an error (`turn-pipes`'s hot plates glow amber, not red;
     `scripts/turn-pipes-tiles.mts`).
   - **Dark mode lives in the role values, not in components.** Each role is
     `light-dark(light, dark)`; the browser picks by `color-scheme` — the system's, or the user's
@@ -83,9 +83,9 @@ of the frontend conventions live beside it:
 - **A game with a heavy dependency (three.js) registers in `games/registry.ts` through
   `asyncGame`** — `defineAsyncComponent` with a loading and an error component. The dependency
   stays out of everyone else's bundle, and a tab open across a deploy that asks for a vanished
-  chunk says „Lade die Seite neu.“ instead of showing an empty card. Blockierung.
+  chunk says „Lade die Seite neu.“ instead of showing an empty card. `copy-blocks`.
 - **Never measure from a canvas — it only displays.** Whatever is counted or stored is model data
-  (Anmaßung: strokes in fixed canvas units, counted on the server). Edge pixels are anti-aliased
+  (`paint-ratio`: strokes in fixed canvas units, counted on the server). Edge pixels are anti-aliased
   per `devicePixelRatio` and anti-fingerprinting adds noise to `getImageData`, so the same
   painting scores differently per device.
 - **Fonts ship from the app's own origin.** Take one as an npm package

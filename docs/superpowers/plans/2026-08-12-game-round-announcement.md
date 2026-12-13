@@ -1126,7 +1126,7 @@ git commit -m "feat(game): add the game type contract, the catalogue and the sel
 
 ---
 
-## Task 3: Guess Hue als erster Spieltyp
+## Task 3: `guess-hue` als erster Spieltyp
 
 **Files:**
 - Create: `core/src/main/kotlin/org/unividuell/countdown/core/game/internal/GuessHueGameType.kt`
@@ -1276,7 +1276,7 @@ data class GuessHuePayload(
 ) : GamePayload
 
 /**
- * Guess Hue as an announceable game.
+ * `guess-hue` as an announceable game.
  *
  * The adapter lives here and `guesshue` knows nothing about it — a change to the [GameType] contract
  * stays local to this module, and "which games exist" has exactly one place. The draw itself is
@@ -1323,7 +1323,7 @@ Expected: PASS, 6 Tests. Der Test bootet einen Spring-Kontext, weil `GuessHueDat
 ```bash
 git add core/src/main/kotlin/org/unividuell/countdown/core/game/internal/GuessHueGameType.kt \
         core/src/test/kotlin/org/unividuell/countdown/core/game/GuessHueGameTypeTest.kt
-git commit -m "feat(game): announce Guess Hue — draw and present, with the phase baked into params"
+git commit -m "feat(game): announce `guess-hue` — draw and present, with the phase baked into params"
 ```
 
 ---

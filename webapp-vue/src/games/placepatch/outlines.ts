@@ -1,6 +1,6 @@
 /**
  * Every tip on the board as one box. A tip on the same cell as an earlier one moves
- * [OUTLINE_STEP_PX] inwards per collision, so both stay visible — Musterung's rule.
+ * [OUTLINE_STEP_PX] inwards per collision, so both stay visible — `find-pattern`'s rule.
  *
  * The order of the sources decides who sits outside: the caller puts the viewer's own tip first, so
  * it keeps the box it had while they were playing.

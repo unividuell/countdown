@@ -12,14 +12,14 @@ das Verfahren — siehe *Randbedingungen* und *Erzeugen oder auswählen*. Ausgel
 sinnvoll generieren lassen.
 
 **Zweite Korrektur (2026-08-26), am ersten Spiel:** der Satz „Das Gitter *muss* als Daten kommen
-(Interaktion, Animation), das Suchmuster nicht" im Abschnitt *Find Pattern* ist am gebauten Spiel
+(Interaktion, Animation), das Suchmuster nicht" im Abschnitt *`find-pattern`* ist am gebauten Spiel
 widerlegt. Beide Bilder — Gitter **und** Suchmuster — verlassen den Server als PNG. Der Grund, warum
 das Gitter als Daten galt, war die Tippmarkierung: die brauchte im Original die Farbe jedes Blocks, um
-ihn beim Hovern abzudunkeln. Musterung markiert stattdessen mit einer Outline in Spielerfarbe, die
+ihn beim Hovern abzudunkeln. `find-pattern` markiert stattdessen mit einer Outline in Spielerfarbe, die
 keine Blockfarbe braucht, und mobil gibt es ohnehin kein Hover — damit fällt die letzte Zuständigkeit
 weg, für die der Client je eine Blockfarbe halten musste, und das Gitter kann dieselbe perzeptuelle
 Hürde tragen wie das Suchmuster. Details in
-[`2026-08-24-musterung-design.md`](2026-08-24-musterung-design.md) und dem validierten Regelwerk in
+[`2026-08-24-find-pattern-design.md`](2026-08-24-find-pattern-design.md) und dem validierten Regelwerk in
 `.claude/guidelines/game-integrity.md`.
 
 **Baut auf:** dem `rng`-Modul ([Cross-Runtime-RNG](2026-08-02-cross-runtime-rng-design.md)) und der
@@ -88,7 +88,7 @@ Priorisieren nicht verwechseln:
 - **Lösungsweitergabe in der Gruppe ist außerhalb des Scopes.** Wird sozial geregelt („wer die Lösung
   teilt, wird von der Gruppe runtergemacht"). Kein technischer Aufwand dagegen.
 - **Ein Guess pro Spieler pro Runde**, und bestimmte Spiele werden per **einmaligem, explizitem
-  Start-Klick** begonnen; ab dann läuft die Zeitmessung (Find Pattern Phase 2). Beides ist in
+  Start-Klick** begonnen; ab dann läuft die Zeitmessung (`find-pattern` Phase 2). Beides ist in
   huettehuette bereits so umgesetzt und wird übernommen.
 - **Kein Offline-Modus.** Latenzunabhängigkeit ist unkritisch. (Deshalb sind Runden
   server-autoritativ — siehe RNG-Spec.)
@@ -173,7 +173,7 @@ weglassen. Einzeiler gegen das gebaute Image genügt.
 
 **Eine Lösung, die aus dem Sichtbaren berechenbar ist, kann man nicht verstecken.**
 
-Bei Find Pattern siehst du das Gitter und das Suchmuster — ein Skript kann das Gitter genauso
+Bei `find-pattern` siehst du das Gitter und das Suchmuster — ein Skript kann das Gitter genauso
 durchsuchen wie ein Mensch, ohne je einen Seed zu kennen. Seed verstecken hilft dort **null**.
 
 Konsequenz: die Obergrenze ist **pro Spiel unterschiedlich**, und für einen Teil der Spiele lautet sie
@@ -198,7 +198,7 @@ folgt, wofür sich Komplexität lohnt:
 |---|---|---|---|
 | Die Lösung ist ein **Fakt** | eine Schätz-/Zuordnungsfrage, deren Antwort nur der Server kennt und die der Client nicht zum Rendern braucht | Server-only Seed + Server validiert | **vollständig** |
 | Die Lösung ist ein **Zeitplan** | Deduster (Reaktion) | Zukunft nicht ausliefern, progressiv aufdecken | gut gegen Menschen, offen gegen Bots |
-| Die Lösung liegt **im Sichtbaren** | Find Pattern, Puzzle Scramble | Darstellung perzeptuell machen + Erkennung | Aufwand erhöhen |
+| Die Lösung liegt **im Sichtbaren** | `find-pattern`, Puzzle Scramble | Darstellung perzeptuell machen + Erkennung | Aufwand erhöhen |
 | **Präsentations-Zufall** | Anordnung, Sparkles, Deko | keine Geheimhaltung — aber **für alle identisch** (Presentation Seed) | nicht nötig |
 
 ## Das generische Fundament
@@ -311,7 +311,7 @@ muss ihn bemerken; den Rest erledigt die Gruppe.
 
 ## Pro Spiel: die kreativen Hebel
 
-### Find Pattern
+### `find-pattern`
 
 Wären `blocks[]` und `pattern[]` im Payload, wäre die Lösung ein Dreizeiler in der Konsole — genau
 das, was nicht passieren soll. Das Gitter *muss* als Daten kommen (Interaktion, Animation), **das
@@ -404,7 +404,7 @@ hinfällig.
 
 Server-seitige Zeitmessung heißt: die RTT des Spielers geht in seine Zeit ein.
 
-- Bei Find Pattern (Sekunden) ist das Rauschen.
+- Bei `find-pattern` (Sekunden) ist das Rauschen.
 - Bei Deduster (Millisekunden) entscheidet es.
 
 Client-seitig messen wäre fairer, aber manipulierbar. Pragmatischer Mittelweg: **Server stempelt und
@@ -455,15 +455,15 @@ seriös beantworten kann.
 9. **Welche Anomalie-Grenzen** sind bei dieser Gruppengröße sinnvoll, und wie werden sie sichtbar
    gemacht, ohne jemanden falsch zu beschuldigen?
 
-## Einstieg: Find Pattern
+## Einstieg: `find-pattern`
 
-Wie im Referenzprojekt beginnen wir mit **Find Pattern**. Es hat schon eine Zeitwertung ab explizitem
+Wie im Referenzprojekt beginnen wir mit **`find-pattern`**. Es hat schon eine Zeitwertung ab explizitem
 Start (Phase 2) und übt damit den Kern des Fundaments (1–6) an einem echten Fall; es ist zugleich das
 Spiel, an dem sich „Payload erst beim Start" überhaupt beurteilen lässt. Commit–Reveal (7) und die
 Erkennungs-Grenzen (8) kann der erste Durchgang nachziehen — sie sind nicht Voraussetzung dafür, dass
 das Spiel fair läuft.
 
-Eine Erwartung dazu ausdrücklich geradestellen: Find Pattern liegt in der Kategorie **„Lösung liegt im
+Eine Erwartung dazu ausdrücklich geradestellen: `find-pattern` liegt in der Kategorie **„Lösung liegt im
 Sichtbaren"** — der schwersten. Das Gitter *muss* ausgeliefert werden, also bleibt es scriptbar, und
 **vollständiger Schutz ist hier nicht das Erfolgskriterium.** Erfolgreich ist der erste Durchgang,
 wenn

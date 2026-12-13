@@ -24,7 +24,7 @@ class PlayFlowTest {
         // phase two -> always terminal
         guessActionFor(rule = AwardRule.CLOSEST_ONLY, qualifies = false, stage = 0, stages = 5, stagesScore = true)
             .shouldBe(GuessAction.RECORD)
-        // single-stage game (Guess Hue): there is no "below the last stage"
+        // single-stage game (`guess-hue`): there is no "below the last stage"
         guessActionFor(rule = AwardRule.ALL_QUALIFYING, qualifies = false, stage = 0, stages = 1, stagesScore = true)
             .shouldBe(GuessAction.RECORD)
     }

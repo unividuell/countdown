@@ -1,5 +1,5 @@
 /**
- * One Hochstapler run, as logic without a screen. Floor `k` begins at `start`, then at each
+ * One `stack-floor` run, as logic without a screen. Floor `k` begins at `start`, then at each
  * stop's time plus the pause; a click is the whole milliseconds since its floor began.
  *
  * The sliding bar follows the clock, not the frames: a hidden tab does not freeze it. The resting

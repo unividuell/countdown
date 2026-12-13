@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** How Anmaßung is played. Text only — the folding lives in `ui/InfoBox`. */
+/** How `paint-ratio` is played. Text only — the folding lives in `ui/InfoBox`. */
 </script>
 
 <template>

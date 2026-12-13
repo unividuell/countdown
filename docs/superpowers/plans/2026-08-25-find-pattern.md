@@ -1,4 +1,4 @@
-# Musterung („Find Pattern“) — Implementation Plan
+# `find-pattern` — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** Kotlin 2.4 / Spring Boot 4.1 / Spring Modulith 2.1 / Java 25 · `java.awt` + `ImageIO` (JDK, kein neues Dependency) · JUnit 5 + kotest + mockk + Testcontainers · Vue 3 + TypeScript strict + Tailwind v4 + Vitest.
 
-**Spec:** [`docs/superpowers/specs/2026-08-24-musterung-design.md`](../specs/2026-08-24-musterung-design.md)
+**Spec:** [`docs/superpowers/specs/2026-08-24-find-pattern-design.md`](../specs/2026-08-24-find-pattern-design.md)
 
 ## Global Constraints
 
@@ -844,7 +844,7 @@ import tools.jackson.databind.JsonNode
  * reference point keeps `present()` and `solution()` field reads, and it means a later change to the
  * palette arithmetic cannot repaint a round that is already running.
  *
- * [timed] is how the phase reaches [requiresReveal] — the same shape as Guess Hue's `toleranceDeg`.
+ * [timed] is how the phase reaches [requiresReveal] — the same shape as `guess-hue`'s `toleranceDeg`.
  * Phase one is played at leisure, phase two against the clock.
  */
 data class FindPatternParams(
@@ -886,7 +886,7 @@ data class FindPatternSolution(
 ) : GameSolution
 
 /**
- * Musterung as an announceable game. Like Guess Hue's and Song Snippet's, the adapter lives here and
+ * `find-pattern` as an announceable game. Like `guess-hue`'s and `song-snippet`'s, the adapter lives here and
  * `findpattern` knows nothing about it.
  *
  * The draw order out of the presentation stream — blocks, delta, palette reference — is part of the
@@ -983,7 +983,7 @@ Expected: PASS. `ModularityTests` bestätigt den einbahnigen Pfeil `game → fin
 
 ```bash
 git add core/src/main/kotlin/org/unividuell/countdown/core/game/internal/FindPatternGameType.kt core/src/test/kotlin/org/unividuell/countdown/core/game/FindPatternGameTypeTest.kt
-git commit -m "feat(game): announce Musterung, with the board leaving as an image"
+git commit -m "feat(game): announce find-pattern, with the board leaving as an image"
 ```
 
 ---
@@ -1076,7 +1076,7 @@ class PlayServiceTimedTest(
         @Primary
         fun steppingClock() = SteppingClock(Instant.parse("2026-08-25T10:00:00Z"))
 
-        /** Right/wrong plus a deliberate reveal — the shape Musterung has in phase two. */
+        /** Right/wrong plus a deliberate reveal — the shape `find-pattern` has in phase two. */
         @Bean
         fun timedGame(): GameType<TimedParams> = object : GameType<TimedParams> {
             override val id = "timed-fake"
@@ -1272,7 +1272,7 @@ Expected: PASS, 3 Tests.
 - [ ] **Step 6: Die anderen Spiele dürfen sich nicht bewegt haben**
 
 Run: `cd core && ./mvnw -q test -Dtest='PlayServiceTest,PlayServiceStagedTest,PlayServiceStrictRevealTest,RoundScoringTest'`
-Expected: PASS. Guess Hue (`requiresReveal = false`) behält seine eigene Distanz, Anspielung (staged) die Stufe.
+Expected: PASS. `guess-hue` (`requiresReveal = false`) behält seine eigene Distanz, `song-snippet` (staged) die Stufe.
 
 - [ ] **Step 7: Commit**
 
@@ -1342,7 +1342,7 @@ Klasse hat `aCommunity(name)`, `announceGuessHue(community)`, `aMember(community
 `currentRoundNumberOf(community)` und `guess(hue)` — die benutzen, keine neuen bauen:
 
 ```kotlin
-    /** Guess Hue asks for no deliberate reveal, so how long anybody sat on the round stays theirs. */
+    /** `guess-hue` asks for no deliberate reveal, so how long anybody sat on the round stays theirs. */
     @Test
     fun `a round without a deliberate reveal publishes no duration`() {
         val (community, _) = aCommunity("No Duration")
@@ -1860,11 +1860,11 @@ warum das Modul einen Stock höher liegt:
  * timetables drifting apart. What stays with a game is *what* moves — lanes on a wheel, outlines on
  * a grid — never *when*.
  *
- * The numbers were first proposed in Guess Hue's reveal and turned in the lab; they are still
+ * The numbers were first proposed in `guess-hue`'s reveal and turned in the lab; they are still
  * proposals, and the lab is still where they get turned.
  */
 
-/** Beat 3: the solution appears — Guess Hue's tolerance sector, Musterung's possibilities. */
+/** Beat 3: the solution appears — `guess-hue`'s tolerance sector, `find-pattern`'s possibilities. */
 export const SOLUTION_DELAY_MS = 900
 
 /** Beat 4: the results start landing, row by row with their marker. */
@@ -1947,7 +1947,7 @@ Run: `cd webapp-vue && pnpm test src/games/__tests__/revealChoreography.spec.ts`
 Expected: FAIL — Modul existiert noch nicht bzw. `SOLUTION_DELAY_MS` fehlt (je nachdem, wie weit
 Step 1 gekommen ist).
 
-- [ ] **Step 4: Guess Hue umstellen**
+- [ ] **Step 4: `guess-hue` umstellen**
 
 In `guesshue/reveal.ts` die hochgezogenen Konstanten und Funktionen **löschen** und den Kopf-Kommentar
 auf das reduzieren, was bleibt. Dann die Importe geradeziehen:
@@ -1968,7 +1968,7 @@ kein Verhalten ändern. Wer hier eine Erwartung anpassen muss, hat mehr als vers
 
 ```bash
 git add webapp-vue/src/games
-git commit -m "refactor(games): the reveal's beats belong to every game, not to Guess Hue"
+git commit -m "refactor(games): the reveal's beats belong to every game, not to `guess-hue`"
 ```
 
 ---
@@ -2104,7 +2104,7 @@ git commit -m "feat(ui): an explanation that folds away for good, per game"
 
 ---
 
-### Task 11: Musterungs Wire-Typen und die Auswahlregeln
+### Task 11: Wire-Typen von `find-pattern` und die Auswahlregeln
 
 **Files:**
 - Create: `webapp-vue/src/games/findpattern/types.ts`
@@ -3205,7 +3205,7 @@ Expected: FAIL — Modul fehlt.
 /**
  * „Auswertung“: which rows exist, in which order, and what each cell says.
  *
- * Pure, like Guess Hue's `scoreboard.ts` — this is the half a test can assert on, and the component
+ * Pure, like `guess-hue`'s `scoreboard.ts` — this is the half a test can assert on, and the component
  * above it has nothing left to get wrong.
  */
 import type { AwardRule } from '@/api/types'
@@ -4020,7 +4020,7 @@ Expected: FAIL — Komponente fehlt.
 ```vue
 <script setup lang="ts">
 /**
- * Musterung: which card the round is on, and the one place `unknown` becomes typed.
+ * `find-pattern`: which card the round is on, and the one place `unknown` becomes typed.
  *
  * `skip` and `giveUp` are declared but never emitted — this game has one stage and one attempt, and
  * both exits are the framework's, not the game's. Declaring them keeps the component contract the
@@ -4073,7 +4073,7 @@ const live = computed(() => props.awardRule === 'CLOSEST_ONLY')
 
 /**
  * Whether the reveal is something that just happened here rather than something that was already
- * true on mount — the same flag Guess Hue keeps, for the same reason: a reload must not replay the
+ * true on mount — the same flag `guess-hue` keeps, for the same reason: a reload must not replay the
  * choreography. A `watch` without `immediate` never fires for the initial value, which is what makes
  * an instance mounting already-revealed start `false`.
  */
@@ -4140,7 +4140,7 @@ daher keine Anpassung — schlägt er fehl, fehlt der Komponenten-Eintrag in `re
 
 ```bash
 git add webapp-vue/src/games webapp-vue/src/gamelab/games.ts
-git commit -m "feat(findpattern): wire Musterung into the round and the lab"
+git commit -m "feat(findpattern): wire find-pattern into the round and the lab"
 ```
 
 ---
@@ -4230,7 +4230,7 @@ git commit -m "fix(findpattern): the layout the lab actually shows"
 ### Task 19: Wissensrückfluss
 
 Die Anti-Cheat-Spec hat sich diesen Schritt selbst aufgegeben („Nach der Validierung am ersten Spiel
-gehören in `.claude/guidelines/` — vermutlich als neue Datei `game-integrity.md“`). Musterung **ist**
+gehören in `.claude/guidelines/` — vermutlich als neue Datei `game-integrity.md“`). `find-pattern` **ist**
 dieses Spiel: es ist der Fall, für den jene Spec geschrieben wurde.
 
 **Files:**
@@ -4290,10 +4290,10 @@ Zwei Zeilen:
 
 - [ ] **Step 5: Die Anti-Cheat-Spec korrigieren, nicht verteidigen**
 
-In `2026-08-02-anti-cheat-design.md`, Abschnitt „Find Pattern“: eine datierte Korrektur wie die vom
+In `2026-08-02-anti-cheat-design.md`, Abschnitt „`find-pattern`“: eine datierte Korrektur wie die vom
 2026-08-07 oben im Dokument. „Das Gitter *muss* als Daten kommen (Interaktion, Animation)“ ist am
 Spiel widerlegt — beide Bilder kommen aus dem Server, weil die Tippmarkierung in Spielerfarbe die
-Blockfarbe im Client nicht mehr braucht. Auf die Musterung-Spec verlinken.
+Blockfarbe im Client nicht mehr braucht. Auf die `find-pattern`-Spec verlinken.
 
 - [ ] **Step 6: Voller Testlauf**
 
@@ -4306,17 +4306,17 @@ Expected: beides grün.
 ```bash
 git add .claude/guidelines docs/superpowers/specs/2026-08-02-anti-cheat-design.md
 git commit -m "docs(guidelines): game integrity, validated at the game it was written for"
-gh pr create --base develop --title "Musterung: port find-pattern" --body "$(cat <<'BODY'
+gh pr create --base develop --title "Port find-pattern" --body "$(cat <<'BODY'
 Ports the third mini-game. The board and the search pattern leave the server as PNGs inside the
 payload — the outline marker replaced the original's hover shading, so the client needs no colour
 before the reveal. That corrects the anti-cheat spec's plan of shipping the grid as data; the
 correction is recorded there and in the new `game-integrity.md`.
 
 Time scoring arrives with this game, as four changes that belong to the framework rather than to
-Musterung: `deviation` becomes the reveal-to-guess duration for a game that requires a deliberate
+`find-pattern`: `deviation` becomes the reveal-to-guess duration for a game that requires a deliberate
 reveal, `durationMs` is published on the play DTOs under exactly that condition, the sealed face
 names what the click costs, and the lab starts a clock on the first open so the column can be
-reviewed. Guess Hue and Anspielung are untouched by all four.
+reviewed. `guess-hue` and `song-snippet` are untouched by all four.
 
 The reveal's beats moved out of `guesshue/reveal.ts` into `games/revealChoreography.ts` — shared
 because a marker and its table row are one event.

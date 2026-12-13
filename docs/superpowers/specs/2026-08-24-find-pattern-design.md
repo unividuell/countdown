@@ -1,14 +1,14 @@
-# Musterung („Find Pattern“) — ein Farbmuster im Gitter finden
+# `find-pattern` — ein Farbmuster im Gitter finden
 
 **Status:** beschlossenes Design (2026-08-24).
 
 **Baut auf:** dem Runden-Framework ([Round-Game-Selection](2026-08-11-round-game-selection-design.md)),
 dem [Spiel-Labor](2026-08-08-game-lab-design.md) und den zwei portierten Spielen als Referenz
-([Guess Hue Scoreboard](2026-08-16-guess-hue-scoreboard-design.md),
-[Song Snippet](2026-08-20-song-snippet-design.md)).
+([`guess-hue` Scoreboard](2026-08-16-guess-hue-scoreboard-design.md),
+[`song-snippet`](2026-08-20-song-snippet-design.md)).
 
 **Steht neben:** [Anti-Cheat](2026-08-02-anti-cheat-design.md) — dieses Spiel ist der Fall, für den
-jenes Dokument geschrieben wurde („Einstieg: Find Pattern“), und es korrigiert eine seiner
+jenes Dokument geschrieben wurde („Einstieg: `find-pattern`“), und es korrigiert eine seiner
 Festlegungen (siehe *Beide Bilder kommen aus dem Server*).
 
 **Berührt:** ein neues Modulith-Modul `findpattern` (rein rechnend, keine Tabelle, keine Migration),
@@ -27,7 +27,7 @@ mehrfach vorkommen; jedes Vorkommen zählt. Der Reiz ist perzeptuell: die vier T
 beieinander, dass das Auge arbeiten muss.
 
 - **Codename:** `find-pattern` (Game-ID), `findpattern` (Modul), `FindPattern*` (Klassen).
-- **Anzeigename:** „Musterung“ — das Wortspiel aus *Muster* und *gemustert werden*.
+- **Anzeigename:** „Musterung“ (`find-pattern`) — das Wortspiel aus *Muster* und *gemustert werden*.
 
 ## Die Regeln
 
@@ -219,7 +219,7 @@ Dies ist das erste zeitgewertete Spiel. Was dafür gebaut wird, gehört dem Fram
 *ist* die Distanz die Stufe. Daneben tritt: für ein Spiel mit `requiresReveal` ist sie
 `guessedAt − revealedAt` in Millisekunden. Damit zahlt `CLOSEST_ONLY` in Phase zwei genau „korrekt
 **und** schnellster“, ohne dass das Spiel die Uhr kennen müsste — die Uhr gehört dem Server, und ein
-`judge(params, guess)` hat keinen Zugang zu ihr, absichtlich. Für Guess Hue und Anspielung
+`judge(params, guess)` hat keinen Zugang zu ihr, absichtlich. Für `guess-hue` und `song-snippet`
 (`requiresReveal = false`) ändert sich nichts.
 
 **2. `durationMs` wird veröffentlicht — genau dort, wo sie Ergebnis ist.** Neu auf `MyPlayDto`,
@@ -236,7 +236,7 @@ Spalte wäre in Phase zwei nicht belegbar, warum der Gewinner gewonnen hat.
 Es ist **kein neuer Schalter** — die Bedingung ist der bestehende `requiresReveal`, und der ist genau
 der Schalter, dessen Antworten sich laut Guideline zwischen Spielen wirklich unterscheiden. Die
 Zeitstempel selbst bleiben, was sie sind: die eigenen in `MyPlayDto`, die der anderen nirgends. In
-Phase eins verlangt Musterung kein Aufdecken, also gibt es dort keine `durationMs`, keine
+Phase eins verlangt `find-pattern` kein Aufdecken, also gibt es dort keine `durationMs`, keine
 [mm:ss]-Spalte und keine Wertung auf Zeit — `revealed_at` heißt da nur „die Karte war da“.
 
 **3. Das `sealed`-Face sagt, was der Klick kostet.** `RoundCard` zeigt heute einen nackten Knopf
@@ -244,7 +244,7 @@ Phase eins verlangt Musterung kein Aufdecken, also gibt es dort keine `durationM
 Kein neuer Schalter — `sealed` *heißt* schon `requiresReveal`, also gilt der Satz für jedes Spiel,
 das dieses Face je zeigt. Das Original hat diese Warnung ins Canvas gemalt
 (`drawLiveInstructions()`); im Port ist sie framework-eigen, weil sie eine Aussage über die
-Mechanik ist und nicht über Musterung.
+Mechanik ist und nicht über `find-pattern`.
 
 **4. Das Labor bekommt eine Uhr.** `LabRoundStore` stempelt beim ersten `open` pro (Runde, Tester)
 und leitet daraus die `durationMs` des Eintrags ab. Ohne das wäre die [mm:ss]-Spalte im Labor leer,
@@ -343,7 +343,7 @@ Sortierung (die des Originals, ohne den Bann):
 3. Dauer aufsteigend, wo vorhanden,
 4. `userId` als Tiebreak, damit ein Reload dasselbe Bild zeigt.
 
-Als pure `scoreboard.ts`, wie bei Guess Hue.
+Als pure `scoreboard.ts`, wie bei `guess-hue`.
 
 ### Choreographie — hochgezogen, nicht kopiert
 
@@ -351,10 +351,10 @@ Die Beats und die Kaskaden-Arithmetik liegen heute in `games/guesshue/reveal.ts`
 Hue-spezifisches. Sie ziehen nach `games/revealChoreography.ts`: `FADE_MS`, `SOLUTION_DELAY_MS`
 (heute `SECTOR_DELAY_MS`), `RESULTS_DELAY_MS`, `HEAD_DELAY_MS`, `CELL_STAGGER_MS`, `ROW_STAGGER_MS`,
 `TYPE_BUDGET_MS`, `TIP_COLUMN`, `rowStagger`, `headCellDelayMs`, `cellDelayMs`, `tickOfRow`.
-Hue-eigenes (Lanes, Sektorpfade, `circularDistance`) bleibt, wo es ist. Guess Hue stellt um; seine
+Hue-eigenes (Lanes, Sektorpfade, `circularDistance`) bleibt, wo es ist. `guess-hue` stellt um; seine
 Tests bleiben unverändert grün. Kopieren wäre der zweite Zeitplan, der irgendwann auseinanderläuft.
 
-Musterungs Reveal fährt damit dieselben Stufen:
+Der Reveal von `find-pattern` fährt damit dieselben Stufen:
 
 1. **Wechsel** — der eigene Tipp bleibt stehen. Er steht auf demselben Bild an derselben Stelle, also
    ist „stehenbleiben“ hier keine Animation, sondern die Abwesenheit einer.

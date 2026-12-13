@@ -1,19 +1,19 @@
-# Platzierung („Place Patch“) — einen Bildausschnitt aufs Feld genau finden
+# `place-patch` — einen Bildausschnitt aufs Feld genau finden
 
 **Status:** beschlossenes Design (2026-10-15).
 
 **Baut auf:** dem [Runden-Framework](2026-08-11-round-game-selection-design.md), dem
 [Bild-Pool](2026-09-07-community-image-pool-design.md), der [Hülle](2026-09-25-reveal-cover-design.md)
 und dem [Spiel-Labor](2026-08-08-game-lab-design.md). Die Punkte- und Zeitregeln samt Auflösungs-Takt
-übernimmt es von [Musterung](2026-08-24-musterung-design.md) (`find-pattern`), Pool-Zugriff,
-Einfrieren und Bühne von [Entstauber](2026-09-14-entstauber-design.md).
+übernimmt es von [`find-pattern`](2026-08-24-find-pattern-design.md), Pool-Zugriff,
+Einfrieren und Bühne von [`deduster`](2026-09-14-deduster-design.md).
 
 **Steht neben:** [Anti-Cheat](2026-08-02-anti-cheat-design.md) — mit derselben benannten Decke wie
-Musterung.
+`find-pattern`.
 
 **Berührt:** ein neues Modulith-Modul `placepatch` (ein Schema, eine Tabelle), den Adapter
 `PlacePatchGameType` in `game.internal`, drei Exporte in `imagepool` (hochgezogen aus `deduster`,
-Entstauber stellt um), eine Methode am gemeinsamen Vertrag (`GameType.assetStage`) samt je einer Zeile
+`deduster` stellt um), eine Methode am gemeinsamen Vertrag (`GameType.assetStage`) samt je einer Zeile
 in `PlayService.asset` und `LabService.asset`, und im Frontend ein neues Spielverzeichnis
 `games/placepatch/` plus die Einträge in `games/registry.ts` und `gamelab/games.ts`.
 
@@ -38,7 +38,7 @@ Referenz zum Anfassen: Branch `claude/find-patch-game-spike` (Stand `b6b2b50`), 
 Browser; hier rechnet der Server.
 
 - **Codename:** `place-patch` (Game-ID), `placepatch` (Modul), `PlacePatch*` (Klassen).
-- **Anzeigename:** „Platzierung“.
+- **Anzeigename:** „Platzierung“ (`place-patch`).
 
 ## Die Regeln
 
@@ -57,7 +57,7 @@ Es gibt genau einen Tipp pro Spieler und Runde — die Regel des Frameworks.
 **Treffer heißt: die linke obere Zelle des Rahmens ist die des Ausschnitts.** Eine Zelle daneben ist
 kein Treffer.
 
-**Die Phasen — wörtlich die von Musterung:**
+**Die Phasen — wörtlich die von `find-pattern`:**
 
 | | Phase eins | Phase zwei |
 |---|---|---|
@@ -83,7 +83,7 @@ Adapter trägt Params, Bühne, Payload, Lösung, Urteil — nichts davon kennt `
 ### `imagepool` exportiert, was beide Bildspiele brauchen
 
 Mit dem zweiten Bildspiel stehen drei Dinge sonst doppelt im Code. Sie sind Bildwissen, kein
-Spielwissen, und ziehen deshalb in die exportierte API des Pools; Entstauber stellt um, sein Verhalten
+Spielwissen, und ziehen deshalb in die exportierte API des Pools; `deduster` stellt um, sein Verhalten
 und seine Tests bleiben unverändert.
 
 1. **Welche Bilder eine Gemeinschaft spielt** — die eigenen, sonst die globalen:
@@ -99,7 +99,7 @@ und seine Tests bleiben unverändert.
 
    Heute steht das als `DedusterPool.candidates`. Die Regel gehört keinem Spiel: so werden Bilder
    ausgewählt, für jedes Spiel. Das korrigiert den Satz „Die Vorrangregel lebt im Spiel, nicht im
-   Pool“ der Entstauber-Spec.
+   Pool“ der `deduster`-Spec.
 
 2. **Die Seitenverhältnis-Klasse** eines Fotos — `AspectRatio { LANDSCAPE (4:3), SQUARE (1:1),
    PORTRAIT (3:4) }` mit `of(width, height)` und den Schwellen √(4/3) und √(3/4), die heute in
@@ -108,20 +108,20 @@ und seine Tests bleiben unverändert.
 
 3. **Zuschnitt und Kodierung** — mittig auf ein exaktes Verhältnis zuschneiden, verkleinern (nie
    vergrößern), als JPEG oder PNG schreiben. Heute `DedusterImages.render` und das private `jpeg`.
-   Gezielt so geschnitten, dass Platzierung ein **exaktes** `cols : rows` übergibt (40 : 53 ist nicht
-   genau 3 : 4) und Entstauber sein Kachelverhältnis.
+   Gezielt so geschnitten, dass `place-patch` ein **exaktes** `cols : rows` übergibt (40 : 53 ist nicht
+   genau 3 : 4) und `deduster` sein Kachelverhältnis.
 
 ### `GameType.assetStage` — zwei Bilder hinter einem Aufdecken
 
 Vor dem Tipp gibt der Rahmen `key in 0..stage` frei: ein Schlüssel *ist* eine Stufe, ein einstufiges
-Spiel kann also genau **ein** Bild hinter dem Aufdecken halten. Platzierung braucht zwei. Musterung
+Spiel kann also genau **ein** Bild hinter dem Aufdecken halten. `place-patch` braucht zwei. `find-pattern`
 hat das mit `data:`-URIs im Payload umgangen — für ein Foto (Hunderte KB, bei jeder Aktion erneut
 geschickt) und ohne Zugriff auf das eingefrorene Bild in `present(params)` geht das hier nicht.
 
 ```kotlin
 /**
  * Which stage releases asset [key] before the guess. The default is today's rule: the key is the
- * stage (Anspielung's ladder). A single-stage game with two images maps both to 0.
+ * stage (song-snippet's ladder). A single-stage game with two images maps both to 0.
  */
 fun assetStage(params: P, key: Int): Int = key
 ```
@@ -183,9 +183,9 @@ Gezogen wird nach Veröffentlichung (siehe [game-rounds.md](../../../.claude/gui
 | `fraySeed` | `presentation` | Die Fransen werden mit dem Ausschnitt ab dem Aufdecken sichtbar |
 | `x`, `y` | `solution` | Das Geheimnis |
 
-- **Bild:** `random.scene.pick` aus `playableIds(community)` ohne die Bilder, die Platzierung in
+- **Bild:** `random.scene.pick` aus `playableIds(community)` ohne die Bilder, die `place-patch` in
   dieser Edition schon hatte (`context.previousParams`); bleibt nichts übrig, zählt wieder die volle
-  Liste — wörtlich die Regel von Entstauber. Ein Bild, das zwischen Liste und Messen verschwindet, ist
+  Liste — wörtlich die Regel von `deduster`. Ein Bild, das zwischen Liste und Messen verschwindet, ist
   ein `checkNotNull` wie dort.
 - **Position:** `x = random.solution.nextIntBetween(0, cols − size)`, `y` ebenso über `rows`.
 - **Fransen:** `fraySeed = random.presentation.nextInt(Int.MAX_VALUE)`.
@@ -243,7 +243,7 @@ Im Spike lagen damit 37 % der Ausschnittfläche ganz frei und 51 % voll deckend.
 [cross-runtime-parity](../../../.claude/guidelines/cross-runtime-parity.md): nur der Server rechnet.
 
 Eine spätere Änderung von Tiefe oder Graustufen-Formel lässt alte Runden in der Historie leicht anders
-aussehen — derselbe Preis, den Musterung für seine Blockgröße benannt hat. Kosmetik, keine Fairness.
+aussehen — derselbe Preis, den `find-pattern` für seine Blockgröße benannt hat. Kosmetik, keine Fairness.
 
 ### Assets und das Tor
 
@@ -258,7 +258,7 @@ Eine abgeschlossene Runde ist wie jede offen; die Historie zeigt Brett und Aussc
 - `produceAssets(params)` rechnet für das **Labor** beide Bilder auf einmal in den Speicher — aus dem
   Pool, ohne Tabelle, mit denselben Funktionen.
 - `releaseStageAssets` bleibt der leere Standard: die Historie braucht das Foto.
-- `releaseAssets` löscht die Zeilen, wie bei Entstauber.
+- `releaseAssets` löscht die Zeilen, wie bei `deduster`.
 
 ## Rundengeheimnis: die Ausgänge
 
@@ -275,7 +275,7 @@ Jeder Ausgang ist durch einen Feldmengen-Test gepinnt (Jackson 3, `propertyNames
 kommen über die Asset-URL der Runde (`/api/communities/{slug}/rounds/{n}/assets/{key}`).
 
 **Ströme.** Der Ausschnitt ist eine Funktion eines Zugs aus dem Solution-Strom — erlaubt aus demselben
-Grund wie Musterungs Muster-Bild: veröffentlicht wird kein roher Wert aus diesem Strom, sondern die
+Grund wie das Muster-Bild von `find-pattern`: veröffentlicht wird kein roher Wert aus diesem Strom, sondern die
 Pixel an dieser Stelle. Die engen die Position auf „die passende Stelle“ ein — und genau das ist die
 Aufgabe.
 
@@ -290,10 +290,10 @@ Schreibvorgang. `judge` gibt `qualifies = (x == params.x && y == params.y)`, `de
 unversehrten Kanten des Ausschnitts verlassen ihn nie. Wer den Netzwerk-Tab öffnet, sieht genau, was
 auf dem Bildschirm steht.
 
-**Die Decke bleibt die von Musterung:** ein Skript, das den Ausschnitt in Graustufen umrechnet und per
+**Die Decke bleibt die von `find-pattern`:** ein Skript, das den Ausschnitt in Graustufen umrechnet und per
 Bildvergleich im Brett sucht, findet die Position in Sekunden — die Fransen ändern daran nichts, der
 Kern genügt. Kategorie „Lösung liegt im Sichtbaren“. In Phase zwei bestraft die Uhr genau diesen
-Aufwand; in Phase eins ist ein Skript-Treffer ein sicherer Punkt, wie bei Musterung auch.
+Aufwand; in Phase eins ist ein Skript-Treffer ein sicherer Punkt, wie bei `find-pattern` auch.
 
 ## Frontend
 
@@ -303,21 +303,21 @@ games/placepatch/
   PlacePatchBriefing.vue    InfoBox („place-patch“) + AwardBox, mit PlacePatchRules.vue
   PlacePatchBoard.vue       Graubild mit Rahmen, Ausschnitt darunter, HoldButton
   stamp.ts                  Tippen/Ziehen, Einrasten, Begrenzung — rein, ohne DOM testbar
-  outlines.ts               Rahmen stapeln, wie marks.ts bei Musterung
+  outlines.ts               Rahmen stapeln, wie marks.ts bei `find-pattern`
   PlacePatchReveal.vue      die Auflösung
   PlacePatchScoreboard.vue  + scoreboard.ts
   types.ts                  Payload, Bühne, Lösung, Tipp, eigener Tipp — defensiv eingeengt
 ```
 
 Dazu `'place-patch': PlacePatchGame` in `games/registry.ts` und `{ id: 'place-patch', title:
-'Platzierung' }` in `labGameList`. Bilder über die bestehende `assetUrl(key)`-Prop, wie Entstauber.
+'Platzierung' }` in `labGameList`. Bilder über die bestehende `assetUrl(key)`-Prop, wie `deduster`.
 
 ### Brett
 
 Von oben nach unten:
 
-1. **Das Graubild** (Asset 0), kartenbreit wie bei Entstauber — randlos, ohne Obergrenze —, darüber
-   ein Overlay mit dem Rahmen in der **eigenen Spielerfarbe** (aus `entries`, wie Musterungs Rahmen).
+1. **Das Graubild** (Asset 0), kartenbreit wie bei `deduster` — randlos, ohne Obergrenze —, darüber
+   ein Overlay mit dem Rahmen in der **eigenen Spielerfarbe** (aus `entries`, wie der Rahmen von `find-pattern`).
 2. Die Frage „Wo gehört dieser Ausschnitt hin?“.
 3. **Der `HoldButton`** in seiner eckigen Form (`shape="square"`), aktiv, sobald ein Rahmen liegt,
    und auf ihm **der Ausschnitt** (Asset 1), **im Maßstab des Bretts** — genau so groß wie der
@@ -349,7 +349,7 @@ vor dem Aufdecken schon das richtige Seitenverhältnis und die Höhe des Ausschn
 
 ### Auflösung
 
-Im Takt von `revealChoreography.ts`, die Stufen von Musterung:
+Im Takt von `revealChoreography.ts`, die Stufen von `find-pattern`:
 
 1. **Wechsel** — der eigene Rahmen bleibt, wo er lag. Keine Animation, sondern die Abwesenheit einer.
 2. **`SOLUTION_DELAY_MS` (900 ms)** — **der farbige Ausschnitt setzt sich an seinen Platz ins
@@ -368,8 +368,8 @@ eingesetzten Flicken. Feinabstimmung der Takte im Labor.
 
 ### Rangliste
 
-Echte Tabelle im Stil von Musterung. Spalten: **Name · [mm:ss] · Pkt** — [mm:ss] nur in Phase
-zwei; ob getroffen, sagen die Punkte und der Rahmen auf dem Bild. Sortierung wie bei Musterung:
+Echte Tabelle im Stil von `find-pattern`. Spalten: **Name · [mm:ss] · Pkt** — [mm:ss] nur in Phase
+zwei; ob getroffen, sagen die Punkte und der Rahmen auf dem Bild. Sortierung wie bei `find-pattern`:
 Punkte absteigend (`null` zuletzt), Treffer vor Nicht-Treffern, Dauer aufsteigend, `userId` als
 Tiebreak. Als pure `scoreboard.ts`.
 
@@ -402,10 +402,10 @@ bewusste Grenze des Labors. Hier werden Ziehen und Auflösungs-Takte nachgestimm
   Mitte Alpha 255 und an der Kante 0; dieselben Params ergeben dieselben Bytes; ein anderer `fraySeed`
   ein anderes Alpha.
 - **Tor:** in `PlayService` und Labor sind 0 und 1 nach dem Aufdecken frei, 2 bleibt verboten; für
-  Anspielung ändert sich nichts (die Vorgabe `assetStage = key`).
+  `song-snippet` ändert sich nichts (die Vorgabe `assetStage = key`).
 - **`imagepool`:** `AspectRatio` an beiden Schwellen; Zuschnitt auf ein exaktes Verhältnis;
   `playableIds` mit und ohne eigene Bilder.
-- **Entstauber:** die bestehenden Tests unverändert grün.
+- **`deduster`:** die bestehenden Tests unverändert grün.
 - `LabPointsParityTest` bleibt grün.
 
 **Vitest**
@@ -423,13 +423,13 @@ bewusste Grenze des Labors. Hier werden Ziehen und Auflösungs-Takte nachgestimm
 - **Raster und Schwierigkeit als Regler** oder pro Runde gezogen — die Params tragen schon alles; es
   wäre eine Änderung an der Ziehung, sonst nirgends.
 - **Eindeutigkeitsprüfung** gegen Doppelgänger — siehe *Zweck & Spielidee*: gewollt nicht.
-- **Anomalie-Erkennung** unrealistisch schneller Treffer — dieselbe Begründung wie bei Musterung.
+- **Anomalie-Erkennung** unrealistisch schneller Treffer — dieselbe Begründung wie bei `find-pattern`.
 - **Rauschen im Bild** gegen den Bildvergleich — wirkungslos gegen ein Skript, teuer im Spielgefühl.
 - **Das Asset-Modell aufräumen** — [unividuell/countdown#101](https://github.com/unividuell/countdown/issues/101).
 
 ## Folgen für andere Dokumente
 
-- **Entstauber-Spec:** Die Vorrangregel, die Seitenverhältnis-Klassen und der Zuschnitt leben ab jetzt
+- **`deduster`-Spec:** Die Vorrangregel, die Seitenverhältnis-Klassen und der Zuschnitt leben ab jetzt
   in `imagepool`; der Satz „Die Vorrangregel lebt im Spiel, nicht im Pool“ ist zu korrigieren.
 - **Bild-Pool-Spec:** Die exportierte Schnittstelle wächst um `playableIds`, `AspectRatio` und den
   Zuschnitt.

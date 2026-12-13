@@ -18,7 +18,7 @@ setzte und dafür vorab einen Pool von Spielen je Typ pflegte. Beides entfällt 
 Was damit **nicht** gesagt ist: dass ein Admin nie etwas bereitstellt. Es wird Spiele geben, die auf
 **community-eigenen Bildern** aufbauen — die muss jemand einstellen, einmal je Community und Spieltyp.
 Das ist genau der Aufwand, den die Randbedingung erlaubt („einmalig je Spieltyp ist erlaubt, je Runde
-nicht“). Für Guess Hue ist der Aufwand tatsächlich null; die Auswahl ist deshalb so gebaut, dass ein
+nicht“). Für `guess-hue` ist der Aufwand tatsächlich null; die Auswahl ist deshalb so gebaut, dass ein
 Spieltyp später **ausfallen** kann, weil eine Community ihn nicht bestückt hat — siehe *Die Auswahl ist
 eine reine Funktion*.
 
@@ -282,7 +282,7 @@ trägt der versteckte Seed **nichts** mehr:
   geändertes Datenset die Ziehung. Autorität ist die `params`-Spalte.
 - **Commit-Reveal** braucht ihn nicht. Variante (b) der Spec (Commit auf den Seed, jeder rechnet die
   Runde nach) verlangt Datenset *und* Generator im Browser; die kuratierten Beschreibungen sind laut
-  [game-content.md](../../../.claude/guidelines/game-content.md) Geheimnis. Für Guess Hue ist (b)
+  [game-content.md](../../../.claude/guidelines/game-content.md) Geheimnis. Für `guess-hue` ist (b)
   damit tot. Übrig bleibt Variante (a), Commit auf die **Lösung** — die braucht ein Salt und eine
   Spalte, die man dann hinzufügt.
 
@@ -349,7 +349,7 @@ weit er daneben lag — nicht, wie viele Punkte er wert ist. Wie viele Punkte da
 Tipp anderen ihre Punkte nimmt, ist über alle Spiele gleich und gehört dem Framework; siehe *Punkte*.
 
 `deviation` ist der einzige Wert, den das Framework braucht, um „am nächsten dran“ *vergleichen* zu
-können, ohne es *berechnen* zu müssen — bei Guess Hue der Winkelabstand in Grad, bei einem
+können, ohne es *berechnen* zu müssen — bei `guess-hue` der Winkelabstand in Grad, bei einem
 zeitgewerteten Spiel Sekunden. Ein Spiel ohne sinnvollen Abstand (reines richtig/falsch) liefert
 `0.0` für jeden Treffer; dann sind alle Treffer gleichauf, und das genügt.
 
@@ -404,7 +404,7 @@ Spalte wird als `JsonNode` gehalten und erst im `GameTypeHandle` in `P` überfü
 ### Phasen wandern in die Params
 
 `phase = if (phaseTwoStartRound != null && round.number <= phaseTwoStartRound) TWO else ONE` —
-später in der Zeit heißt kleinere Zahl. Der Kontext geht in `draw`, und Guess Hue backt seine
+später in der Zeit heißt kleinere Zahl. Der Kontext geht in `draw`, und `guess-hue` backt seine
 Toleranz in die Params:
 
 ```kotlin
@@ -464,7 +464,7 @@ sie verpasst, hat null Punkte dafür. Vergangene Runden sind Anzeige. Das hält 
 einfach und ist die Fassung, die zur Anti-Cheat-Logik passt.
 
 **Aufdecken ist idempotent, kein harter Lockout.** Das entscheidet die offene Frage 5 der
-Anti-Cheat-Spec am ersten Spiel, wie dort vorgesehen: Guess Hue hat keine Zeitwertung, ein Refresh
+Anti-Cheat-Spec am ersten Spiel, wie dort vorgesehen: `guess-hue` hat keine Zeitwertung, ein Refresh
 bringt dem Trickser also nichts, während ein Lockout nur den mit dem schlechten WLAN trifft. Derselbe
 Request liefert denselben Payload; `revealed_at` bleibt der erste Zeitstempel, `reveal_count` zählt
 hoch und wird geloggt. Die Schwelle, ab der wiederholtes Aufdecken zum Signal wird, kommt mit dem
@@ -601,7 +601,7 @@ im Spiel.
 den Berechtigten* — wer berechtigt ist, sagt allein `judge`. Damit fallen beide Spielarten unter
 dieselbe Regel:
 
-- **Guess Hue: es gewinnt immer jemand.** In Phase 1 ist die Toleranz das Tor (`qualifies = |Δ| ≤
+- **`guess-hue`: es gewinnt immer jemand.** In Phase 1 ist die Toleranz das Tor (`qualifies = |Δ| ≤
   toleranceDeg`). In Phase 2 gibt es **kein Tor** — jeder Tipp ist berechtigt, und der Nächste
   gewinnt, egal wie schlecht alle geraten haben. Ausgedrückt wird das als `toleranceDeg: Double?`,
   wobei `null` „keine Vorbedingung“ heißt; ein Boolean daneben wäre ein zweiter Weg, dasselbe zu
@@ -755,7 +755,7 @@ Admin danach `phase_two_start_round` verschiebt.
 **Punkte** — `live` bleibt `null`, bis der Betrachter selbst getippt hat; `stable` schließt die
 laufende Runde aus; eine Community ohne Runden ergibt `0`.
 
-**Hygiene** — Feldmengen-Test auf `present(params)` je Spiel; für Guess Hue exakt
+**Hygiene** — Feldmengen-Test auf `present(params)` je Spiel; für `guess-hue` exakt
 `description, initHue, saturation, lightness`, fällt um, sobald `hue` sich einschleicht.
 `ModularityTests` grün mit den Kanten oben.
 
@@ -772,7 +772,7 @@ Zusammenlegung überhaupt wert macht.
    „neuen Durchlauf starten“.
 2. **Ansage** — Modul `game`, Schema, `GameType` / `GameCatalog` / `GameTypeHandle`, Auflösung,
    `GuessHueGameType` mit `draw` und `present`, Ansage-Endpunkt.
-3. **Spielen** — Aufdecken/Tippen, `judge` in Guess Hue, `awardFor` samt beiden Vergaberegeln und
+3. **Spielen** — Aufdecken/Tippen, `judge` in `guess-hue`, `awardFor` samt beiden Vergaberegeln und
    Neuauswertung, Tippübersicht, echte Standings, Umzug von `MemberPointsConfiguration` und
    `StubMemberPoints`.
 4. **Lab** — Umbau auf `GameCatalog`/`GameType`, Phasen-Wähler, Löschen von `LabGame`,

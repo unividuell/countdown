@@ -50,7 +50,7 @@ export const gameComponents: Record<string, Component> = {
   'spot-object': SpotObjectGame,
   deduster: DedusterGame,
   'place-patch': PlacePatchGame,
-  // Async: `three` should load only for whoever plays Blockierung.
+  // Async: `three` should load only for whoever plays `copy-blocks`.
   'copy-blocks': asyncGame(() => import('./copyblocks/CopyBlocksGame.vue')),
   'paint-ratio': PaintRatioGame,
   'echo-locate': EchoLocateGame,

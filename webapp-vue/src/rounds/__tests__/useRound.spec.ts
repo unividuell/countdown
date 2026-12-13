@@ -10,7 +10,7 @@ const announced = (over: Partial<RoundResponse> = {}): RoundResponse => ({
   round: { number: 12, start: '2026-08-14T10:00:00Z', end: '2026-08-15T10:00:00Z' },
   game: {
     id: 'guess-hue',
-    displayName: 'Farbausmalung',
+    displayName: 'Farbgespür',
     requiresReveal: false,
     scoresOnDuration: false,
   },
@@ -83,7 +83,7 @@ describe('useRound', () => {
       announced({
         game: {
           id: 'guess-hue',
-          displayName: 'Farbausmalung',
+          displayName: 'Farbgespür',
           requiresReveal: true,
           scoresOnDuration: true,
         },
@@ -93,7 +93,7 @@ describe('useRound', () => {
       announced({
         game: {
           id: 'guess-hue',
-          displayName: 'Farbausmalung',
+          displayName: 'Farbgespür',
           requiresReveal: true,
           scoresOnDuration: true,
         },
@@ -278,7 +278,7 @@ describe('useRound', () => {
     // The hold finished after round 13 started: the server refuses to open it for a player who saw 12.
     const strict = {
       id: 'find-pattern',
-      displayName: 'Musterung',
+      displayName: 'Muster',
       requiresReveal: true,
       scoresOnDuration: true,
     }

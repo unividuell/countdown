@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generates Entstauber's dust texture: a grey, seamlessly tiling square of soft clouds and fine grain.
+Generates `deduster`'s dust texture: a grey, seamlessly tiling square of soft clouds and fine grain.
 
 The board lays it as one layer across the whole field (each tile shifts it by its place in the
 grid), so the texture must wrap without a seam: every noise source below lives on a torus. The
@@ -19,7 +19,7 @@ import random
 import struct
 import zlib
 
-parser = argparse.ArgumentParser(description="Seamless grey dust texture for Entstauber.")
+parser = argparse.ArgumentParser(description="Seamless grey dust texture for deduster.")
 parser.add_argument("out", help="PNG file to write")
 parser.add_argument("--size", type=int, default=512, help="edge in px")
 parser.add_argument("--base", type=float, default=176, help="mean grey, 0–255")

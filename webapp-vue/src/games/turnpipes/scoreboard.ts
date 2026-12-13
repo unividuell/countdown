@@ -1,6 +1,6 @@
 /**
- * The ranking of „Verrohrung“: which rows exist, in which order, what each cell says. Pure, like
- * Blockierung's `scoreboard.ts`.
+ * The ranking of `turn-pipes`: which rows exist, in which order, what each cell says. Pure, like
+ * `copy-blocks`'s `scoreboard.ts`.
  */
 import type { AwardRule } from '@/api/types'
 import type { GameEntry } from '@/games/GameEntry'

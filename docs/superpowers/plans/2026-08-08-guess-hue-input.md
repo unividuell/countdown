@@ -1,8 +1,8 @@
-# Guess Hue — Eingabeseite: Implementation Plan
+# `guess-hue` — Eingabeseite: Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Guess Hue im Game-Lab spielbar machen — Beschreibung lesen, Farbrad drehen, Mittelknopf halten, Winkel abgeben. Ohne Wertung.
+**Goal:** `guess-hue` im Game-Lab spielbar machen — Beschreibung lesen, Farbrad drehen, Mittelknopf halten, Winkel abgeben. Ohne Wertung.
 
 **Architecture:** Der Lab-Adapter in `gamelab` ruft `GuessHueDataset.draw()` auf; ein neues Modulith-Modul entsteht nicht. Der `LabGame`-Vertrag wird an ein Spiel angepasst, das Guesses annimmt, aber nicht wertet. Im Frontend ist das Rad eine eigene Komponente ohne neue Dependency; reine Geometrie und die Halte-Mechanik liegen in eigenen Modulen, weil happy-dom kein Layout rechnet.
 
@@ -93,7 +93,7 @@ An `core/src/test/kotlin/org/unividuell/countdown/core/gamelab/LabServiceTest.kt
 ```kotlin
     /**
      * A game that accepts guesses without scoring them and hides the other testers until the
-     * viewer has guessed — the shape Guess Hue needs. Declared here rather than by flipping
+     * viewer has guessed — the shape `guess-hue` needs. Declared here rather than by flipping
      * `SampleLabGame`, whose open behaviour is itself documented and tested.
      */
     private object SecretivePayload : LabPayload
@@ -469,7 +469,7 @@ data class GuessHuePayload(
 ) : LabPayload
 
 /**
- * Guess Hue in the lab: the input side only.
+ * `guess-hue` in the lab: the input side only.
  *
  * It draws through the `guesshue` module's public API and adds nothing of its own — the round is
  * `GuessHueDataset.draw`, unchanged, so what the lab shows is what the real game will show. Per
@@ -541,7 +541,7 @@ Erwartet: PASS, ohne Änderung an beiden. `ModularityTests` beweist, dass `gamel
 ```bash
 git add core/src/main/kotlin/org/unividuell/countdown/core/gamelab/internal/GuessHueLabGame.kt core/src/test/kotlin/org/unividuell/countdown/core/gamelab/GuessHueLabGameTest.kt
 git commit -m "$(cat <<'EOF'
-feat(gamelab): draw a Guess Hue round for the lab
+feat(gamelab): draw a `guess-hue` round for the lab
 
 The dataset module already draws the whole round, so the adapter is the draw
 plus a payload that leaves the answer behind. It needs no module of its own,
@@ -2253,7 +2253,7 @@ Erwartet: FAIL — `Failed to resolve import "@/gamelab/GuessHueLabGame.vue"`.
 In `webapp-vue/src/gamelab/types.ts`, unter den Sample-Typen anhängen:
 
 ```ts
-/** Guess Hue's payload. The target hue is absent by design — see the backend's field-set test. */
+/** `guess-hue`'s payload. The target hue is absent by design — see the backend's field-set test. */
 export interface GuessHuePayload {
   description: string
   initHue: number
@@ -2278,7 +2278,7 @@ Create `webapp-vue/src/gamelab/GuessHueLabGame.vue`:
 ```vue
 <script setup lang="ts">
 /**
- * Guess Hue in the lab: the board plus the two things only the lab needs — the guess wrapped into
+ * `guess-hue` in the lab: the board plus the two things only the lab needs — the guess wrapped into
  * the shape the endpoint takes, and a provisional card showing what was submitted.
  *
  * That card lives here rather than in the board on purpose. Standing beside the game rather than
@@ -2422,7 +2422,7 @@ In `webapp-vue/src/gamelab/__tests__/lab-page.spec.ts` am Ende der bestehenden `
   })
 
   it('prints no arrow for an entry the game did not score', async () => {
-    // Guess Hue stores guesses without judging them, so `outcome` is legitimately null and the
+    // `guess-hue` stores guesses without judging them, so `outcome` is legitimately null and the
     // debug line must not read "→ null".
     vi.spyOn(api, 'openLabRound').mockResolvedValue({
       ...round,
@@ -2457,7 +2457,7 @@ Erwartet: alles grün. `lab-index.spec.ts` iteriert `labGameList` generisch und 
 ```bash
 git add webapp-vue/src/gamelab webapp-vue/src/pages/c/\[slug\]/lab/\[game\].vue
 git commit -m "$(cat <<'EOF'
-feat(gamelab): play Guess Hue in the lab
+feat(gamelab): play `guess-hue` in the lab
 
 The adapter wraps the angle into the shape the endpoint takes and feeds the
 viewer's own stored guess back as the wheel's starting angle — the payload
@@ -2499,7 +2499,7 @@ Erwartet: grün. Braucht Docker (Testcontainers).
 Das entschlüsselte Datenset bereitstellen (siehe `.claude/guidelines/game-content.md` und `core/README.md`) und `app.guess-hue.dataset-path` darauf zeigen lassen. Beim Start muss im Log stehen:
 
 ```
-Guess Hue loaded 60 entries from …
+`guess-hue` loaded 60 entries from …
 ```
 
 Steht dort stattdessen die Sample-Warnung, ist der Pfad nicht angekommen — dann sind die Beschreibungen Platzhalter und die folgende Beurteilung wertlos.
@@ -2548,7 +2548,7 @@ In `.claude/guidelines/game-lab.md` unter *Payload hygiene* ergänzen — der Ab
 
 ```markdown
 That decision now has a place to live: `LabGame.revealsOthersBeforeGuess` is **abstract, with no
-default**, so every game states it. Guess Hue answers `false` — without scoring, another tester's
+default**, so every game states it. `guess-hue` answers `false` — without scoring, another tester's
 guess is the only signal the round carries, and whoever produced it read the same description. The
 service withholds the list server-side rather than filtering it in the client, because a payload
 the browser never receives cannot be read out of the network tab either.
@@ -2578,14 +2578,14 @@ In `webapp-vue/README.md` den Beispielblock im Abschnitt *Game lab* um das erste
 ```
 /c/<slug>/lab              # the index
 /c/<slug>/lab/sample       # a game; the page rolls a seed and writes it into the URL
-/c/<slug>/lab/guess-hue    # Farbausmalung — the first real game
+/c/<slug>/lab/guess-hue    # guess-hue — the first real game
 /c/<slug>/lab/sample?seed=42   # a specific round
 ```
 
 Und darunter einen Satz anfügen:
 
 ```markdown
-Guess Hue reads its descriptions from the encrypted dataset. Without
+`guess-hue` reads its descriptions from the encrypted dataset. Without
 `app.guess-hue.dataset-path` the backend falls back to the bundled sample and says so in the
 startup log — the game is playable either way, but the texts are placeholders. See
 `.claude/guidelines/game-content.md`.
@@ -2621,14 +2621,14 @@ git push -u origin HEAD
 
 ```bash
 gh pr create --base develop --title "feat(guess-hue): the input side, playable in the lab" --body "$(cat <<'EOF'
-Guess Hue's input side: a text paints a colour in words, a wheel is turned
+`guess-hue`'s input side: a text paints a colour in words, a wheel is turned
 until it matches, the button in its centre is held to confirm. Scoring stays
 out — the guess is validated and stored, nothing judges it.
 
 **Backend.** No new Modulith module: the dataset module already draws the
 whole round, so the lab adapter calls it. Two contract changes fall out of a
 game that accepts guesses without scoring them — `score()` returns a nullable
-outcome, and `revealsOthersBeforeGuess` is abstract with no default. Guess Hue
+outcome, and `revealsOthersBeforeGuess` is abstract with no default. `guess-hue`
 answers `false`: without scoring, another tester's angle is the only signal
 the round carries, and whoever produced it read the same description. The
 service withholds the list rather than letting the client filter it.

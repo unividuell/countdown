@@ -9,7 +9,7 @@ zurückgebaut. Das 3 · 2 · 1 ist jetzt das Halten auf der Hülle — siehe
 **Baut auf:** dem [Runden-Frontend](2026-08-14-round-frontend-design.md) (`GameHeader`,
 `RoundSurface`, `RoundCard`, `useRound`) und dem Flip-Dot-Board aus dem Community-Header.
 
-**Steht neben:** [Musterung](2026-08-24-musterung-design.md) und Weltanschauung — den beiden
+**Steht neben:** [`find-pattern`](2026-08-24-find-pattern-design.md) und `spot-object` — den beiden
 Spielen, die in Phase zwei nach Zeit gewertet werden und für die diese Uhr überhaupt existiert.
 
 **Berührt:** `webapp-vue` ausschließlich. `ui/flipdot/` (Farbe, Randzellen), `ui/GameHeader.vue`,

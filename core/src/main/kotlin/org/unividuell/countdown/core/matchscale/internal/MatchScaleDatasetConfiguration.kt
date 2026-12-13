@@ -34,12 +34,12 @@ class MatchScaleDatasetConfiguration {
         }
 
         if (loaded.categories.isEmpty()) {
-            logger.warn { "Augenmaß has no active category in ${loaded.origin} — the game is unavailable" }
+            logger.warn { "match-scale has no active category in ${loaded.origin} — the game is unavailable" }
         } else if (loaded.isSample) {
-            logger.warn { "Augenmaß is running on the bundled sample dataset (${loaded.origin}) — local development only" }
+            logger.warn { "match-scale is running on the bundled sample dataset (${loaded.origin}) — local development only" }
         } else {
             logger.info {
-                "Augenmaß loaded ${loaded.categories.size} categories (${loaded.categories.joinToString { it.key }}) from ${loaded.origin}"
+                "match-scale loaded ${loaded.categories.size} categories (${loaded.categories.joinToString { it.key }}) from ${loaded.origin}"
             }
         }
 

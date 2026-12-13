@@ -1,19 +1,19 @@
-# Peilung — Implementation Plan
+# `echo-locate` — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Das Spiel „Peilung“ (`echo-locate`) als neuntes Rundenspiel: einen oder zwei Community-Sprüche im Nebel per Ping orten. Dazu bekommt das Rahmenwerk eine Schwierigkeit und eine Stufen-Leiter, deren Schritte Daten tragen.
+**Goal:** Das Spiel `echo-locate` als neuntes Rundenspiel: einen oder zwei Community-Sprüche im Nebel per Ping orten. Dazu bekommt das Rahmenwerk eine Schwierigkeit und eine Stufen-Leiter, deren Schritte Daten tragen.
 
 **Architecture:** Das Rahmenwerk lernt zweierlei: `RoundContext.difficulty` (berechnet beim Materialisieren, im Labor aus dem Seed) und `GameType.step` mit `stagesScore`, gespeichert als `game.round_plays.steps`. Antworten werden bei jeder Antwort neu berechnet und nie gespeichert. Ein neues Modulith-Modul `echolocate` (reine Logik und Clip-Aufbereitung, kein Schema) liest den Audio-Pool über dessen ersten Export `AudioPoolQuery`. Der Adapter `EchoLocateGameType` in `game.internal` verdrahtet beides. Im Frontend kommt `games/echolocate/` dazu: reine Module (Typen, Sonar, Rauschen, Ablauf, Entwurf, Rangliste) unter einer Canvas-Komponente, die nur zeichnet.
 
 **Tech Stack:** Kotlin 2.4 / Spring Boot 4.1 / Spring Modulith 2.1 · JUnit 5 + kotest-Matcher + mockk · Jackson 3 · `javax.sound.sampled` · PostgreSQL 18 (Flyway) · Vue 3 + TypeScript strict + Vitest + @vue/test-utils (happy-dom) · Web Audio · Tailwind v4.
 
-**Spec:** [`docs/superpowers/specs/2026-10-25-peilung-design.md`](../specs/2026-10-25-peilung-design.md). Vor jedem Task lesen, der Plan argumentiert aus ihr. Referenz-UI ist der Spike, Stand `20db6a38` (Branch `feature/audio-snippet-game-mechanics-473e7c`): `webapp-vue/src/spike/listen/{field.ts,noise.ts,engine.ts,RadarField.vue}` und die Seite `webapp-vue/src/pages/c/[slug]/spike/radar.vue`. Lesen mit `git show 20db6a38:<Pfad>`; die Clips des Spikes sind nicht im Repo.
+**Spec:** [`docs/superpowers/specs/2026-10-25-echo-locate-design.md`](../specs/2026-10-25-echo-locate-design.md). Vor jedem Task lesen, der Plan argumentiert aus ihr. Referenz-UI ist der Spike, Stand `20db6a38` (Branch `feature/audio-snippet-game-mechanics-473e7c`): `webapp-vue/src/spike/listen/{field.ts,noise.ts,engine.ts,RadarField.vue}` und die Seite `webapp-vue/src/pages/c/[slug]/spike/radar.vue`. Lesen mit `git show 20db6a38:<Pfad>`; die Clips des Spikes sind nicht im Repo.
 
 **Entscheidungen dieses Plans** (die Spec überlässt sie dem Bauenden oder schweigt):
 
 1. **`game.internal` kennt nur `echolocate`, nicht den Pool.** Der Poolzugriff (`playable`, `prepared`) sitzt in `echolocate.EchoLocateClips`. So gilt die Spec-Zeile „`game → echolocate`, `echolocate → audiopool`“ wörtlich.
-2. **`steps` hält genau einen Eintrag pro Stufe.** Ein Schritt ohne Eingabe (Anspielungs „mehr hören“, ebenso der falsche Tipp, der in Phase eins eine Stufe kostet) hängt JSON-`null` an. Damit gilt immer `steps.size == stage`, und die Antwort zu Stufe `i` ist `step(params, i, steps[i])`.
+2. **`steps` hält genau einen Eintrag pro Stufe.** Ein Schritt ohne Eingabe („mehr hören“ bei `song-snippet`, ebenso der falsche Tipp, der in Phase eins eine Stufe kostet) hängt JSON-`null` an. Damit gilt immer `steps.size == stage`, und die Antwort zu Stufe `i` ist `step(params, i, steps[i])`.
 3. **JSON-`null` als Eingabe ist keine Eingabe.** Jackson liest `"input": null` als `NullNode`, nicht als Kotlin-`null`. `GameTypeHandle.step` macht daraus `null`, bevor ein Spiel es sieht.
 4. **`guessActionFor` bekommt den Parameter `stagesScore: Boolean`, ohne Default.** Ein vergessener Aufrufer soll nicht kompilieren.
 5. **`difficultyOf` liest den ersten Auftritt aus `history`**, nicht aus `previousParams`. Beim Materialisieren ist beides gleich (alle früheren Runden der Edition haben größere Nummern), und die Funktion braucht so nur eine Eingabe.
@@ -23,7 +23,7 @@
 9. **Clip-Aufbereitung in Gleitkomma,** mit der Rechnung des Spikes (`noise.ts`, `onset`): Fenster-Pegel `10·log10(mittleres Quadrat + 1e−18)`, Rauschboden = sortierte Pegel an Index `floor(n × 0.1)`. Ausgabe 16 Bit, gerundet und geklemmt; die Abtastrate bleibt die des Pools. Die Lautheit (RMS) gleicht der Browser an, wie im Spike.
 10. **Zuordnung bei Gleichstand:** sind beide Summen gleich, gilt die Reihenfolge der Pins (`pinOf = [0, 1]`). Schritt-Antworten sind nach `delayMs` sortiert, bei Gleichstand stabil (erst Ziele, dann Störquellen).
 11. **`MyPlayDto.steps` trägt `{input, answer}`, `GameEntry.steps` nur Eingaben.** Wo das Frontend `me` zu einem `GameEntry` macht (`RoundCard`, Laborseite), bildet es die Schritte auf `input` ab. TypeScript fängt das nicht: `StepView[]` passt auf `unknown[]`. Ein Test hält es fest.
-12. **Bach und Kuh als MP3 mit `CREDITS.md`,** wie Blockierungs `sounds/` (Tabelle Datei · Aufnahme · Urheber · Lizenz). CC0, CC BY oder CC BY-NC (countdown ist nicht-kommerziell), Lizenz an der Quelle geprüft.
+12. **Bach und Kuh als MP3 mit `CREDITS.md`,** wie `sounds/` von `copy-blocks` (Tabelle Datei · Aufnahme · Urheber · Lizenz). CC0, CC BY oder CC BY-NC (countdown ist nicht-kommerziell), Lizenz an der Quelle geprüft.
 
 ## Global Constraints
 
@@ -66,7 +66,7 @@
 
 Was die Spec impliziert, aber kein Task von sich aus testet. Jede Zeile ist einem Task als Test zugeordnet:
 
-1. **`"input": null` im Skip-Body** (das Frontend lässt das Feld bei Anspielung weg, ein anderer Client schickt vielleicht `null`): Anspielung skippt wie heute, `steps` bekommt `null`. → Task 2, Task 3.
+1. **`"input": null` im Skip-Body** (das Frontend lässt das Feld bei `song-snippet` weg, ein anderer Client schickt vielleicht `null`): `song-snippet` skippt wie heute, `steps` bekommt `null`. → Task 2, Task 3.
 2. **Ein Ping, dessen Antwort nie ankam** (Netz weg nach dem Schreiben, 409, Neuladen): das Feld steht nicht für immer auf „Sonar lädt …“. Ohne neuen Schritt ist der Ping nicht verbraucht; mit neuem Schritt erscheint er ohne Welle. → Task 11 (`refused`, `synced`), Task 12 (Brett).
 3. **Ein Doppeltipp auf einen Ping**: genau ein Request geht raus; zwei Requests mit demselben `fromStage` ergeben genau einen Schritt und einen 409. → Task 2 (Repository), Task 11 (Tipps während `loading`).
 4. **Ein Clip, der zwischen Ziehen und Materialisieren aus dem Pool verschwindet:** die Runde spielt, an seiner Stelle schweigt sie, das Frontend wirft nicht. → Task 7 (Assets), Task 10 (`shotsOf` ohne Puffer), Task 13 (Spiel mit fehlendem Asset).
@@ -228,7 +228,7 @@ Expected: FAIL (Kompilierfehler: `difficultyOf`, `labDifficulty`, `difficulty` f
     // zweimal skip(fromStage = 0) → einmal ok, einmal StageMovedOnException; steps hat einen Eintrag
 ```
 
-`PlayServiceStagedTest` (Anspielungs Verhalten bleibt), neu:
+`PlayServiceStagedTest` (Verhalten von `song-snippet` bleibt), neu:
 
 ```kotlin
 @Test fun `a step without input still counts and stores null`()
@@ -381,7 +381,7 @@ Expected: FAIL (Kompilierfehler).
 
 - [ ] **Step 4: Laufen lassen, sie bestehen** — Run: `cd core && ./mvnw test` · Expected: PASS.
 
-- [ ] **Step 5: Commit** (z. B. „Add Peilung's field, echo and pin rules“)
+- [ ] **Step 5: Commit** (z. B. „Add echo-locate's field, echo and pin rules“)
 
 ---
 
@@ -426,7 +426,7 @@ Dekodieren mit `AudioSystem.getAudioInputStream` (der Pool hält nur 16-Bit-PCM-
 
 - [ ] **Step 4: Laufen lassen, sie bestehen** — Run: `cd core && ./mvnw test` · Expected: PASS.
 
-- [ ] **Step 5: Commit** (z. B. „Cut Peilung's clips at the first sound“)
+- [ ] **Step 5: Commit** (z. B. „Cut echo-locate's clips at the first sound“)
 
 ---
 
@@ -505,7 +505,7 @@ Gerüst wie `PlacePatchGameTypeTest` (`random(solution, presentation, scene)`, `
 
 - [ ] **Step 4: Laufen lassen, sie bestehen** — Run: `cd core && ./mvnw test` · Expected: PASS, auch `ModularityTests`, `LabPointsParityTest`.
 
-- [ ] **Step 5: Commit** (z. B. „Announce Peilung as a game“)
+- [ ] **Step 5: Commit** (z. B. „Announce echo-locate as a game“)
 
 ---
 
@@ -555,7 +555,7 @@ it('hands the game mySteps and passes a skip input to the lab')
 - `RoundCard`: `entries` bildet `me` auf `{ ...me, steps: me.steps.map((step) => step.input) }` ab; `:steps="round?.me?.steps ?? []"`; `onSkip(fromStage, input)` ruft `props.skip?.(fromStage, input)`.
 - Laborseite: `skip(fromStage, input)`; `:steps="round.mySteps"`; der Platzhalter-Eintrag in `gameEntries` bekommt `steps: current.mySteps.map((step) => step.input)`; `LabControls :difficulty="round?.difficulty"`.
 - `LabControls`: Zeile `data-test="lab-difficulty"` unter dem Seed-Formular, Text `Schwierigkeit ${new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(difficulty)}`, Stil wie `lab-award-rule`.
-- Anspielung bleibt unverändert (sie emittiert ohne Eingabe).
+- `song-snippet` bleibt unverändert (sie emittiert ohne Eingabe).
 
 - [ ] **Step 4: Laufen lassen, sie bestehen** — Run: `cd webapp-vue && pnpm test && pnpm lint && pnpm typecheck` · Expected: PASS.
 
@@ -563,7 +563,7 @@ it('hands the game mySteps and passes a skip input to the lab')
 
 ---
 
-### Task 9: Peilung im Frontend — Typen, Sonar, Entwurf, Rangliste
+### Task 9: `echo-locate` im Frontend — Typen, Sonar, Entwurf, Rangliste
 
 **Files:**
 - Create: `webapp-vue/src/games/echolocate/{types,sonar,draft,scoreboard}.ts`
@@ -581,7 +581,7 @@ it('hands the game mySteps and passes a skip input to the lab')
     - `interface EchoLocateGuess { pins: Point[]; rings: number[][] }`
     - `asEchoLocatePayload(raw: unknown): EchoLocatePayload | null`, `asEcho(raw: unknown): EchoHit[] | null` (liest `{hits}`), `asPing(raw: unknown, grid: number): Point | null`, `asEchoLocateSolution(raw: unknown): EchoLocateSolution | null`, `asEchoLocateOutcome(raw: unknown, clips: number): EchoLocateOutcome | null`, `asEchoLocateGuess(raw: unknown, payload: EchoLocatePayload): EchoLocateGuess | null` (die Regeln von `judge`).
   - `sonar.ts`: `waveRadius(startMs: number, nowMs: number, speed: number, reach: number): number | null` (`null` vor dem Start und jenseits von `reach`); `ringRadius(startMs: number, tapMs: number, speed: number): number | null` (`null` vor dem Start); `toCell(clientX: number, clientY: number, rect: DOMRect, grid: number): Point` (auf `[0, grid]` geklemmt).
-  - `draft.ts`: `interface EchoDraft { rings: number[][]; pins: Point[] }`; `draftPrefix(userId: string): string` (`echo-locate:draft:<userId>:`); `draftKey(input: { userId: string; assetUrl: string }): string`; `loadDraft(storage: Storage | null, key: string, payload: EchoLocatePayload): EchoDraft | null`; `saveDraft(storage: Storage | null, key: string, draft: EchoDraft, now?: number): void`. Format `{ v: 1, at, rings, pins }`, wie Anmaßungs `draft.ts`.
+  - `draft.ts`: `interface EchoDraft { rings: number[][]; pins: Point[] }`; `draftPrefix(userId: string): string` (`echo-locate:draft:<userId>:`); `draftKey(input: { userId: string; assetUrl: string }): string`; `loadDraft(storage: Storage | null, key: string, payload: EchoLocatePayload): EchoDraft | null`; `saveDraft(storage: Storage | null, key: string, draft: EchoDraft, now?: number): void`. Format `{ v: 1, at, rings, pins }`, wie `draft.ts` von `paint-ratio`.
   - `scoreboard.ts`: `interface ScoreRow extends ScoreboardRow { distanceLabel: string | null; guess: EchoLocateGuess | null; pings: Point[]; pinOf: number[] | null }`; `formatDistance(cells: number, clips: number): string`; `scoreRows(input: { entries: readonly GameEntry[]; awardRule: AwardRule | null; mineUserId: string | null; payload: EchoLocatePayload }): ScoreRow[]`.
 
 - [ ] **Step 1: Die fallenden Tests schreiben**
@@ -610,15 +610,15 @@ it('keeps a row with an unreadable guess or outcome, last, without pings')
 
 - [ ] **Step 2: Laufen lassen, sie scheitern** — Run: `cd webapp-vue && pnpm test src/games/echolocate` · Expected: FAIL.
 
-- [ ] **Step 3: Implementieren** — Einengung im Stil von `paintratio/types.ts` (`isRecord`, `hasExactly`, `isFiniteNumber`); `formatDistance` mit `Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })`; `scoreRows` wie Anmaßungs: `rowHead`, Sortierung, `withTicks`.
+- [ ] **Step 3: Implementieren** — Einengung im Stil von `paintratio/types.ts` (`isRecord`, `hasExactly`, `isFiniteNumber`); `formatDistance` mit `Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })`; `scoreRows` wie in `paint-ratio`: `rowHead`, Sortierung, `withTicks`.
 
 - [ ] **Step 4: Laufen lassen, sie bestehen** — Run: `cd webapp-vue && pnpm test && pnpm lint && pnpm typecheck` · Expected: PASS.
 
-- [ ] **Step 5: Commit** (z. B. „Add Peilung's client types, sonar, draft and ranking“)
+- [ ] **Step 5: Commit** (z. B. „Add echo-locate's client types, sonar, draft and ranking“)
 
 ---
 
-### Task 10: Peilung im Frontend — der Klang
+### Task 10: `echo-locate` im Frontend — der Klang
 
 **Files:**
 - Create: `webapp-vue/src/games/echolocate/{noise,engine}.ts`, `games/echolocate/sounds/{brook.mp3,cow.mp3,CREDITS.md}`
@@ -659,11 +659,11 @@ Fake-Context nach `.claude/guidelines/frontend-state.md` (*Testing*): `vi.resetM
 
 - [ ] **Step 5: Laufen lassen, sie bestehen** — Run: `cd webapp-vue && pnpm test && pnpm lint && pnpm typecheck` · Expected: PASS.
 
-- [ ] **Step 6: Commit** (z. B. „Add Peilung's noise, sounds and audio engine“)
+- [ ] **Step 6: Commit** (z. B. „Add echo-locate's noise, sounds and audio engine“)
 
 ---
 
-### Task 11: Peilung im Frontend — der Ablauf
+### Task 11: `echo-locate` im Frontend — der Ablauf
 
 **Files:**
 - Create: `webapp-vue/src/games/echolocate/flow.ts`
@@ -711,11 +711,11 @@ it('makes a guess only with all pins, with rings per ping')  // guessOf: rings[i
 
 - [ ] **Step 4: Laufen lassen, sie bestehen** — Run: `cd webapp-vue && pnpm test && pnpm lint && pnpm typecheck` · Expected: PASS.
 
-- [ ] **Step 5: Commit** (z. B. „Model Peilung's tap flow as a pure state machine“)
+- [ ] **Step 5: Commit** (z. B. „Model echo-locate's tap flow as a pure state machine“)
 
 ---
 
-### Task 12: Peilung im Frontend — Feld und Brett
+### Task 12: `echo-locate` im Frontend — Feld und Brett
 
 **Files:**
 - Create: `webapp-vue/src/games/echolocate/{SonarField,EchoLocateRules,EchoLocateBriefing,EchoLocateBoard}.vue`
@@ -759,16 +759,16 @@ it('stays silent at a missing clip')                         // clipSrcs [null] 
 - Brett: `flow` als `shallowRef` (`initialFlow` aus `steps` und Entwurf); Tipp → `tap(…)` → Wirkung: `unlock` setzt `navigator.audioSession.type = 'playback'` (wo vorhanden), holt `audioGraph()`, `loadSounds`, startet das Grundrauschen mit `dbToGain(bedDb)`; `ping` emittiert `skip`.
 - `watch(() => props.steps.length)`: wächst `steps` um den offenen Ping, `engine.ping(shotsOf(asEcho(answer) ?? [], …))` und `landed(state, now + engine.headStartMs, now + headStart + Dauer)`; sonst `synced`. `watch(() => props.disabled)`: von `true` auf `false` ohne neuen Schritt → `refused`.
 - `settle` über einen Zeitgeber bis `endMs`; Wellen zeichnet `SonarField` per `requestAnimationFrame`, solange eine läuft.
-- Entwurf (Ringe, Pins) bei jeder Änderung speichern; `HoldButton` „Abgeben“ in einem `size-24`-Rahmen wie bei Anmaßung, `disabled` bis `guessOf` ≠ `null`.
+- Entwurf (Ringe, Pins) bei jeder Änderung speichern; `HoldButton` „Abgeben“ in einem `size-24`-Rahmen wie bei `paint-ratio`, `disabled` bis `guessOf` ≠ `null`.
 - `onBeforeUnmount`: `engine.dispose()`.
 
 - [ ] **Step 4: Laufen lassen, sie bestehen** — Run: `cd webapp-vue && pnpm test && pnpm lint && pnpm typecheck` · Expected: PASS.
 
-- [ ] **Step 5: Commit** (z. B. „Add Peilung's sonar field and board“)
+- [ ] **Step 5: Commit** (z. B. „Add echo-locate's sonar field and board“)
 
 ---
 
-### Task 13: Peilung im Frontend — Auflösung, Spiel, Registrierung
+### Task 13: `echo-locate` im Frontend — Auflösung, Spiel, Registrierung
 
 **Files:**
 - Create: `webapp-vue/src/games/echolocate/{EchoLocateScoreboard,EchoLocateReveal,EchoLocateGame}.vue`
@@ -807,7 +807,7 @@ it('is registered for rounds and the lab')
 
 - [ ] **Step 4: Laufen lassen, sie bestehen** — Run: `cd webapp-vue && pnpm test && pnpm lint && pnpm typecheck` · Expected: PASS.
 
-- [ ] **Step 5: Commit** (z. B. „Register Peilung in rounds and the lab“)
+- [ ] **Step 5: Commit** (z. B. „Register echo-locate in rounds and the lab“)
 
 ---
 
@@ -817,7 +817,7 @@ it('is registered for rounds and the lab')
 - Modify: `.claude/guidelines/game-rounds.md`: unter „Stages generalise the framework, not the game“ der Schritt mit Daten (`step`, Antworten neu berechnet statt gespeichert, `steps.size == stage`), `stagesScore` trennt „Stufen sind die Wertung“ von „Stufen zählen Schritte“; neuer Abschnitt zur Schwierigkeit: der Rahmen sagt, wie schwer, das Spiel, was das heißt; der erste Auftritt ist der leichteste; nicht gespeichert, nur ihre Wirkung.
 - Modify: `.claude/guidelines/game-lab.md`: im Labor folgt die Schwierigkeit aus dem Seed, nicht aus einem eigenen Regler, und nicht aus `GameRandom`.
 - Modify: `.claude/guidelines/frontend-state.md`, Abschnitt *Sound*: Störgeräusche entstehen im Browser (`games/echolocate/noise.ts`) und werden mit dem Clip auf eine Lautheit gebracht; ein Schreibindex in ein typisiertes Array muss ganzzahlig sein (`arr[1.5] = x` wird stillschweigend verworfen, das Sample bleibt still).
-- Modify: `docs/superpowers/specs/2026-10-25-peilung-design.md`: Status `umgesetzt (Datum)`.
+- Modify: `docs/superpowers/specs/2026-10-25-echo-locate-design.md`: Status `umgesetzt (Datum)`.
 
 - [ ] **Step 1: Doku schreiben** (je wenige Sätze, englisch in den Guidelines).
 

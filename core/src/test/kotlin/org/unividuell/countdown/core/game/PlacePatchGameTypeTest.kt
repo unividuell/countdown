@@ -65,7 +65,7 @@ class PlacePatchGameTypeTest {
     @Test
     fun `it is registered under a stable id and a German display name`() {
         game.id shouldBe "place-patch"
-        game.displayName shouldBe "Platzierung"
+        game.displayName shouldBe "Ausschnitt"
     }
 
     @Test

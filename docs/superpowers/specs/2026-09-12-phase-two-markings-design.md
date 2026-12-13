@@ -5,7 +5,7 @@
 **Baut auf:** der [Spieluhr im Band](2026-09-11-game-stopwatch-design.md) — von dort kommt das
 Bernstein, das hier seine Bedeutung bekommt — und auf `ui/InfoBox.vue`, der Anleitungsbox.
 
-**Steht neben:** [Musterung](2026-08-24-musterung-design.md) und Weltanschauung, den beiden
+**Steht neben:** [`find-pattern`](2026-08-24-find-pattern-design.md) und `spot-object`, den beiden
 zeitgewerteten Spielen, und dem Scoreboard-Begriff „vorläufig" (`games/awards.ts`).
 
 **Berührt:** `webapp-vue` ausschließlich. Ein Token in `main.css`, `ui/InfoBox.vue`, eine neue
@@ -19,7 +19,7 @@ pro Runde, und nur der beste Tipp bekommt ihn. Beides ist heute nirgends zu sehe
 aus wie jede andere, und wer die Regel nicht auswendig kennt, spielt gegen einen Einsatz, den er
 nicht kennt.
 
-Dazu die zweite Hälfte: die Wertungsregeln stehen bisher gar nicht in der App. Bei Farbausmalung
+Dazu die zweite Hälfte: die Wertungsregeln stehen bisher gar nicht in der App. Bei `guess-hue`
 sind sie in einen grauen Hinweissatz gemischt, bei den übrigen fehlen sie.
 
 ## Abgrenzung — was ausdrücklich nicht gebaut wird
@@ -86,7 +86,7 @@ die Regel vollständig und der Einsatz beginnt zu wachsen. Ein Fold, der das üb
 falsche.
 
 **„Winner takes it all“** ist der Name der Regel, nicht eine Umschreibung davon — der Ausdruck steht
-schon so in der Musterung-Vorlage. Er ersetzt den längeren Satz über den späteren, besseren Tipp;
+schon so in der `find-pattern`-Vorlage. Er ersetzt den längeren Satz über den späteren, besseren Tipp;
 was dieser Satz zusätzlich sagt — dass eine Wertung wieder wegfallen kann — deckt der Körper ab und
 `isProvisional` zeigt es im Scoreboard ohnehin an.
 
@@ -119,10 +119,10 @@ kommt in Phase eins gar keine Zeit vor.
 
 | Spiel | P1 — was zählt | P2 — wer gewinnt |
 |---|---|---|
-| Farbausmalung | innerhalb der erlaubten Abweichung | am nächsten am Farbton — es gibt keine Grenze mehr, jeder ist Kandidat |
-| Musterung | das richtige Muster gefunden | das richtige Muster **und** die kürzeste Zeit |
-| Song-Snippet | den richtigen Song erkannt | der richtige Song **und** der kürzeste Schnipsel |
-| Weltanschauung | abgegeben — und von den Mitspielern nicht kassiert | die kürzeste Zeit, solange der Tipp stehen bleibt |
+| `guess-hue` | innerhalb der erlaubten Abweichung | am nächsten am Farbton — es gibt keine Grenze mehr, jeder ist Kandidat |
+| `find-pattern` | das richtige Muster gefunden | das richtige Muster **und** die kürzeste Zeit |
+| `song-snippet` | den richtigen Song erkannt | der richtige Song **und** der kürzeste Schnipsel |
+| `spot-object` | abgegeben — und von den Mitspielern nicht kassiert | die kürzeste Zeit, solange der Tipp stehen bleibt |
 
 **Das „und“ ist keine Formel, sondern eine Eigenschaft des jeweiligen Spiels.** `Scoring.kt`:
 
@@ -133,8 +133,8 @@ CLOSEST_ONLY -> { verdict -> verdict.qualifies && best != null && verdict.deviat
 
 Qualifikation ist auch in Phase zwei Vorbedingung, und das Minimum wird nur über die qualifizierten
 gebildet. Ob daraus ein sichtbares „und“ wird, hängt daran, ob das Spiel in Phase zwei überhaupt
-eine Hürde kennt: Musterung und Song-Snippet tun es, Farbausmalung hebt sie auf
-(`qualifies = tolerance == null || …`, „everybody is a candidate“) und Weltanschauung hat nie eine
+eine Hürde kennt: `find-pattern` und `song-snippet` tun es, `guess-hue` hebt sie auf
+(`qualifies = tolerance == null || …`, „everybody is a candidate“) und `spot-object` hat nie eine
 (`qualifies = true`; nur das Kassieren nimmt einen Tipp wieder heraus). Deshalb steht der Satz beim
 Spiel und nicht im Rahmen — eine gemeinsame Formulierung wäre für die Hälfte der Spiele falsch.
 
@@ -143,10 +143,10 @@ Spiel und nicht im Rahmen — eine gemeinsame Formulierung wäre für die Hälft
 Alle vier bekommen die Gewinner-Box; die Wertung hängt an der Runde, nicht am Spiel, und zwei
 Spiele mit Regeln und zwei ohne wären willkürlich.
 
-- **Farbausmalung** und **Song-Snippet** bekommen beide Boxen neu, samt einer eigenen `*Rules.vue`
+- **`guess-hue`** und **`song-snippet`** bekommen beide Boxen neu, samt einer eigenen `*Rules.vue`
   nach dem Vorbild von `PatternRules.vue`.
-- **Musterung** und **Weltanschauung** behalten ihre Anleitung und bekommen die Gewinner-Box dazu.
-- Bei Farbausmalung wird der `hue-hint`-Absatz dabei **aufgelöst**: sein erster Teil („Du stellst
+- **`find-pattern`** und **`spot-object`** behalten ihre Anleitung und bekommen die Gewinner-Box dazu.
+- Bei `guess-hue` wird der `hue-hint`-Absatz dabei **aufgelöst**: sein erster Teil („Du stellst
   nur den Farbton ein …“) ist Anleitung, sein zweiter („Eine kleine Abweichung ist erlaubt“ /
   „wer am nächsten dran liegt“) ist Wertung. Damit verschwindet auch die Phasenverzweigung, die
   `GuessHueBoard` heute von Hand macht — die Box kennt die Phase ohnehin.

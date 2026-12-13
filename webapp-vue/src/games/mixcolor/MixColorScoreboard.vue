@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * „Auswertung“ for Anrührung: the shared table with each mix as five pigment boxes under the
+ * „Auswertung“ for `mix-color`: the shared table with each mix as five pigment boxes under the
  * target's and the distance to the target colour. The name is a button — tapping it toggles that
  * player's mix in the reveal's circle. The boxes sit in a frame of the mix's own colour — the
  * target's over its row — so each recipe stands on the colour it makes.

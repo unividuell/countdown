@@ -1,13 +1,13 @@
-# Anmaßung („Paint Ratio“) — ein Gemälde mit demselben Farbanteil
+# `paint-ratio` — ein Gemälde mit demselben Farbanteil
 
 **Status:** umgesetzt (2026-10-22).
 
 **Baut auf:** dem [Runden-Framework](2026-08-11-round-game-selection-design.md), den
 [Runden-Assets](2026-10-17-round-assets-design.md) und dem [Spiel-Labor](2026-08-08-game-lab-design.md).
-Phasen und Punkte übernimmt es wörtlich von [Farbausmalung](2026-08-07-guess-hue-dataset-design.md)
+Phasen und Punkte übernimmt es wörtlich von [`guess-hue`](2026-08-07-guess-hue-dataset-design.md)
 (`guess-hue`): kein Aufdecken, keine Uhr, Toleranz nur in Phase eins. Die antippbaren Namen in der
-Rangliste kommen von [Entstauber](2026-09-14-entstauber-design.md) und Blockierung, den Entwurf auf dem
-Gerät von [Blockierung](2026-10-16-blockierung-design.md).
+Rangliste kommen von [`deduster`](2026-09-14-deduster-design.md) und `copy-blocks`, den Entwurf auf dem
+Gerät von [`copy-blocks`](2026-10-16-copy-blocks-design.md).
 
 **Portiert:** `Ratio` aus `huettehuette` (`components/games/ratio/`, `composables/games/ratio/`). Die
 Spielidee wird übernommen, der Code nicht.
@@ -58,7 +58,7 @@ Was im Original schiefging und hier strukturell verschwindet:
 **Gewertet wird der Anteil bemalter Fläche:** bemalte Felder ÷ alle Felder der Leinwand. Die Farbe
 spielt keine Rolle, auch Weiß zählt. Mehrfach bemalte Stellen zählen einmal.
 
-**Die Phasen — wörtlich die von Farbausmalung:**
+**Die Phasen — wörtlich die von `guess-hue`:**
 
 | | Phase eins | Phase zwei |
 |---|---|---|
@@ -67,7 +67,7 @@ spielt keine Rolle, auch Weiß zählt. Mehrfach bemalte Stellen zählen einmal.
 | Gate | Abweichung ≤ Toleranz der Form | keins |
 | Award | `ALL_QUALIFYING`: jeder Treffer 1 Punkt | `CLOSEST_ONLY`: die kleinste Abweichung nimmt alles |
 
-Im Vertrag: `requiresReveal = scoresOnDuration = false`, unbedingt, wie bei Farbausmalung.
+Im Vertrag: `requiresReveal = scoresOnDuration = false`, unbedingt, wie bei `guess-hue`.
 `deviation = |Anteil − Zielanteil|`. Gleich gute Tipps bekommen beide die Punkte, die Regel des
 Frameworks. Es gibt genau einen Tipp pro Spieler und Runde.
 
@@ -87,7 +87,7 @@ Die Leinwand hat **logische Einheiten**, unabhängig vom Bildschirm. 1200 Einhei
 Telefon (360–430 CSS-px × DPR 3) ungefähr einem Gerätepixel. Ein Feld ist eine Einheit im Quadrat; die
 Leinwand hat `W × H = 1 080 000` Felder.
 
-**Flexibel ohne Regler**, wie bei Platzierung: `width`, `height` und `brushes` werden in den Params
+**Flexibel ohne Regler**, wie bei `place-patch`: `width`, `height` und `brushes` werden in den Params
 eingefroren, und alles danach liest nur dort, nämlich Zählung, Bild, Frontend und Historie. Eine andere
 Leinwand ist später eine Änderung dieser Konstanten; alte Runden behalten ihre Werte.
 
@@ -123,7 +123,7 @@ Referenzschleife über alle Felder prüft den schnellen Rasterer.
 
 Der Server zeichnet die Vorlage beim Ziehen selbst. **Fünfzehn Formen**, gleichverteilt gezogen aus denen,
 die diese Edition noch nicht hatte (`context.previousParams`); bleibt keine übrig, zählen wieder alle —
-wörtlich die Regel, mit der Entstauber seine Bilder zieht. `previousParams` ist ungeordnet, eine Regel
+wörtlich die Regel, mit der `deduster` seine Bilder zieht. `previousParams` ist ungeordnet, eine Regel
 „nicht wie die Vorrunde“ ließe sich daraus nicht lesen.
 
 | Form | Beschreibung | Toleranz Phase eins |
@@ -243,7 +243,7 @@ Auf der Leitung eine Liste von Strichen:
   `qualifies = tolerance == null || deviation ≤ tolerance`,
   `deviation = |cells − targetCells| / (W × H)`, den Ausgang (unten) und **`guess` neu aufgebaut** aus
   genau den geprüften Feldern. Der Tipp wird an alle anderen veröffentlicht, also darf nichts
-  Zusätzliches daneben in die Spalte geraten (wie bei Weltanschauung).
+  Zusätzliches daneben in die Spalte geraten (wie bei `spot-object`).
 
 Das Gate rechnet in ganzen Feldern, `|cells − targetCells| ≤ round(tolerance × W × H)`, damit keine
 Gleitkomma-Grenze über einen Treffer entscheidet.
@@ -262,7 +262,7 @@ Jeder Ausgang ist durch einen Feldmengen-Test gepinnt (Jackson 3, `propertyNames
 | Outcome `PaintRatioOutcome` | nach dem eigenen Tipp, für alle | `ratio, difference, withinTolerance` |
 
 - `difference = Anteil − Zielanteil`, **mit Vorzeichen**: zu viel oder zu wenig.
-- `withinTolerance` ist `null` in Phase zwei, wie bei Farbausmalung.
+- `withinTolerance` ist `null` in Phase zwei, wie bei `guess-hue`.
 - **Keine `shape` im Payload.** Das Bild zeigt die Form; ein Name daneben hilft nichts und kostet einen
   Feldmengen-Test.
 
@@ -271,7 +271,7 @@ Jeder Ausgang ist durch einen Feldmengen-Test gepinnt (Jackson 3, `propertyNames
 **Der Client meldet keinen Anteil, er schickt Striche.** Im Original rechnete der Browser den Anteil
 selbst und schickte ihn mit.
 
-**Die Decke: „Lösung liegt im Sichtbaren“**, wie bei Musterung. Ein Skript zählt die Pixel des Bildes
+**Die Decke: „Lösung liegt im Sichtbaren“**, wie bei `find-pattern`. Ein Skript zählt die Pixel des Bildes
 und kennt den Zielanteil exakt; ein zweites erzeugt Striche mit genau diesem Anteil. Dagegen hilft
 nichts, was das Spiel nicht zerstört. Die Grenze ist hingenommen.
 
@@ -341,7 +341,7 @@ Rückgängig nimmt den letzten Strich, Wiederholen bringt ihn zurück, ein neuer
 Wiederholen-Stapel. Den Knopf „Signieren“ gibt es ab dem ersten Strich; mit null Strichen zeigt die
 Leinwand die Vorlage, und Signieren hieße, die Vorlage abzugeben.
 
-**Entwurf** wie bei Blockierung (`copyblocks/draft.ts`): Striche und Wiederholen-Stapel je Spieler,
+**Entwurf** wie bei `copy-blocks` (`copyblocks/draft.ts`): Striche und Wiederholen-Stapel je Spieler,
 Runde und Phase auf dem Gerät, jeder Zugriff abgesichert. Anders als dort taugt der Payload nicht als
 Fingerabdruck der Runde — er ist für jede Runde gleich. Der Schlüssel nimmt die Adresse des Werks
 (`target`), die die Runde benennt: `?round=` in der echten Runde, Seed und Phase im Labor. Ein vom Telefon verworfener Tab kostet kein

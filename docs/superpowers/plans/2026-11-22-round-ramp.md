@@ -345,7 +345,7 @@ Existing tests that click the stub game now find it under a ramp. A dispatched e
 **Interfaces:**
 - Consumes: `useCurtainOpen`, `CURTAIN_KEY` (tests provide it via `global.provide`).
 
-Today the control springs in when `ready` flips to `true` after mount (START on every `RevealCover`; Farbausmalung once its wheel has drawn itself). Under a ramp that flip happens unseen. New rule:
+Today the control springs in when `ready` flips to `true` after mount (START on every `RevealCover`; `guess-hue` once its wheel has drawn itself). Under a ramp that flip happens unseen. New rule:
 
 - `ready` flips while the curtain is open → pop, as today.
 - `ready` flips while it is closed → the pop is owed. Until it is paid, `[data-test="hold-pop"]` is `invisible`: the card shows through the run-out's gaps and the control must not stand there before it springs in.
@@ -402,11 +402,11 @@ it('hides nothing when it was ready from the start', () => {
 
 One cycle per game; in each, the existing tests (no provider) must pass unchanged — that is "without a ramp, as today".
 
-- [ ] **Augenmaß.** `MatchScaleBoard` calls `playPop()` once, when the curtain is open: at mount if it already is, else when it opens. It passes `:pop-held="!curtainOpen"`. `ScaleField` adds `animationPlayState: 'paused'` to `popStyle` while `popHeld`; `animation-fill-mode: both` then keeps the shapes at `scale(0)`.
+- [ ] **`match-scale`.** `MatchScaleBoard` calls `playPop()` once, when the curtain is open: at mount if it already is, else when it opens. It passes `:pop-held="!curtainOpen"`. `ScaleField` adds `animationPlayState: 'paused'` to `popStyle` while `popHeld`; `animation-fill-mode: both` then keeps the shapes at `scale(0)`.
   Tests: curtain closed → `playPop` (mocked `./countSound`) not called, the field receives `popHeld: true`; opened → called once, `popHeld: false`. `ScaleField`: `popIn` + `popHeld` → the pop group's inline style has `animation-play-state: paused`; without `popHeld` it has none.
-- [ ] **Farbausmalung.** `HueWheelInput` starts its boot sweep when the curtain is open; until then it stays as before its first frame and does not emit `boot-done`. Where nothing may animate it finishes at mount as today, curtain or not: there is no entrance to wait for.
+- [ ] **`guess-hue`.** `HueWheelInput` starts its boot sweep when the curtain is open; until then it stays as before its first frame and does not emit `boot-done`. Where nothing may animate it finishes at mount as today, curtain or not: there is no entrance to wait for.
   Tests (fake timers / stubbed `requestAnimationFrame`, as the spec already does): closed → no frame requested, no `boot-done`; opened → the sweep runs to `boot-done`.
-- [ ] **Anspielung.** `StageBar`'s `grown` flips two frames after the curtain is open, not two frames after mount.
+- [ ] **`song-snippet`.** `StageBar`'s `grown` flips two frames after the curtain is open, not two frames after mount.
   Tests: closed → the unlocked fill stays at `0%` after the frames; opened → it reaches its width.
 - [ ] **Run** the suite — PASS. **Commit** (one commit; the message names all three).
 
@@ -441,7 +441,7 @@ The lab takes no backend change, no shortcut key.
 happy-dom computes no layout: the fit, the drift and the run-out are checked by eye. Start backend and frontend as `CLAUDE.md` says; the lab needs `app.gamelab.enabled`. Phone over LAN HTTP, iOS in the simulator (iPhone 16 Pro).
 
 - [ ] **Lab, per style** (roll until both have shown): short and long name, one- to three-digit number, both phases, all three tilts. Check: name ends at the gutter on both sides; the sign bar is as wide as the digits; the strips run out with their drift; the card is usable only when the last strip is gone.
-- [ ] **Entrances:** Augenmaß pops and knocks after the ramp is gone, not before; START springs in after it on a sealed round; Farbausmalung's wheel and button, Anspielung's bar likewise. Without the lab switch all four behave as before.
+- [ ] **Entrances:** `match-scale` pops and knocks after the ramp is gone, not before; START springs in after it on a sealed round; `guess-hue`'s wheel and button, `song-snippet`'s bar likewise. Without the lab switch all four behave as before.
 - [ ] **Sound:** fresh load, tap the ramp, the header's switch shows "on", the first move knocks. Muted: the tap leaves the switch muted.
 - [ ] **Report to the user**, they decide (spec, *Im Lab herauszufinden*): the poster in front of a game much taller than a square; whether Fraunces visibly swaps in; ramp then START in phase two.
 - [ ] **Real round** on the community page: ramp on load, none after the guess, none on reload of a played round, none in the history.

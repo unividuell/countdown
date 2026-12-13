@@ -7,7 +7,7 @@
  * timetables drifting apart. What stays with a game is *what* moves — lanes on a wheel, outlines on
  * a grid — never *when*.
  *
- * The numbers were first proposed in Guess Hue's reveal and turned in the lab; they are still
+ * The numbers were first proposed in `guess-hue`'s reveal and turned in the lab; they are still
  * proposals, and the lab is still where they get turned.
  */
 import { inBackground, prefersReducedMotion } from '@/ui/motion'
@@ -30,15 +30,15 @@ export function isStill(animate: boolean): boolean {
 export const SOLUTION_DELAY_MS = 900
 
 /**
- * Where a told solution's window closes: Musterung's possibilities hand the board back before it,
- * Anspielung's bar finishes its morph by it. No longer a beat of the timeline.
+ * Where a told solution's window closes: `find-pattern`'s possibilities hand the board back before it,
+ * `song-snippet`'s bar finishes its morph by it. No longer a beat of the timeline.
  */
 export const RESULTS_DELAY_MS = 1900
 
 /**
  * How long the verdict sounds, from its call to the last knock's ring (`ui/verdictSound`). My row
  * lands with it, the others' only once it has rung out: no marker's knock sounds into it
- * (Farbausmalung).
+ * (`guess-hue`).
  */
 export const VERDICT_MS = 550
 

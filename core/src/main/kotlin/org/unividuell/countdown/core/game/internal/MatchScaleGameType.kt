@@ -97,7 +97,7 @@ data class MatchScaleSolution(
 ) : GameSolution
 
 /**
- * Augenmaß: drag silhouette B to the size it would have next to the fixed A, at real scale.
+ * `match-scale`: drag silhouette B to the size it would have next to the fixed A, at real scale.
  *
  * The guess is the factor the player sizes B by, judged as a share of the true size: 25 % too large
  * and 25 % too small are equally far off, as the table's „Abstand“ reads.

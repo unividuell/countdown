@@ -42,7 +42,7 @@ und **keine nach außen exportierte Modul-API**. `org.unividuell.countdown.core.
 leer; alles liegt in `.internal`. Das erste Bildspiel bringt die Schnittstelle mit, weil es dann
 weiß, was es braucht. Die erste exportierte Schnittstelle ist `ImagePoolQuery` mit `candidateIds`,
 `displaySize`, `displayed`; mit dem zweiten Bildspiel kamen `playableIds`, `AspectRatio` und
-`ImageFit` dazu ([Platzierung](2026-10-15-platzierung-design.md)).
+`ImageFit` dazu ([`place-patch`](2026-10-15-place-patch-design.md)).
 
 Vorbild ist das alte, manuelle Verfahren aus `huettehuette`
 (`scripts/puzzle-scramble/prepare-puzzle-pieces.sh`): das Bild ging unverändert hinein, `magick`
@@ -81,7 +81,7 @@ die Community-Endpunkte schon geben.
 ausgesprochen ist: benutzt eine vergangene oder laufende Runde das Bild, zeigt sie danach einen
 Platzhalter. Der Pool kann das nicht verhindern — der Codepfeil wird `game → imagepool` zeigen, der
 Pool weiß nichts von Runden, und die Runde hält nur eine weiche Referenz.
-Das gilt nur zwischen Ziehung und Ankündigung; ab der Ankündigung hält Entstauber eine eigene
+Das gilt nur zwischen Ziehung und Ankündigung; ab der Ankündigung hält `deduster` eine eigene
 Kopie (`deduster.round_images`).
 
 ## Datenmodell

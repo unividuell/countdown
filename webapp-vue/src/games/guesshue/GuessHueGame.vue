@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Guess Hue: which card the round is on. Narrows the payload and the solution — both `unknown` by
+ * `guess-hue`: which card the round is on. Narrows the payload and the solution — both `unknown` by
  * contract — into the numbers the board and the reveal need, shows the input wheel until the
  * viewer's guess is spent, then switches to the reading wheel, and plays the reveal choreography
  * only when that switch just happened for real rather than on a reload into an already-spent round.

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** How Drückeberger is played. Text only — the folding lives in `ui/InfoBox`. */
+/** How `push-luck` is played. Text only — the folding lives in `ui/InfoBox`. */
 defineProps<{ stepPercent: number; cashOut: boolean }>()
 </script>
 

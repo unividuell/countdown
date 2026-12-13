@@ -56,7 +56,7 @@ const props = withDefaults(
      */
     tiles?: PatternTile[]
     /**
-     * Whether the outlines' beat has come, where a reveal times them itself (Musterung's others,
+     * Whether the outlines' beat has come, where a reveal times them itself (`find-pattern`'s others,
      * after the verdict). Omitted, they follow the grid's own arming.
      */
     outlinesShown?: boolean | undefined

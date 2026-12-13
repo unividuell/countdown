@@ -1,15 +1,15 @@
-# Hochstapler („Stack Floor“) — Balken stapeln, Überstand fällt weg
+# `stack-floor` — Balken stapeln, Überstand fällt weg
 
 **Status:** beschlossenes Design (2026-11-26).
 
 **Baut auf:** dem [Runden-Framework](2026-08-11-round-game-selection-design.md), der
 [Hülle](2026-09-25-reveal-cover-design.md), der [Rundenrampe](2026-11-22-rundenrampe-design.md), dem
-[Spiel-Labor](2026-08-08-game-lab-design.md), der Schwierigkeit aus der
-[Peilung](2026-10-25-peilung-design.md), Start, Neuladen und Zeit-Untergrenze aus
-[Entstauber](2026-09-14-entstauber-design.md) und der
+[Spiel-Labor](2026-08-08-game-lab-design.md), der Schwierigkeit aus
+[`echo-locate`](2026-10-25-echo-locate-design.md), Start, Neuladen und Zeit-Untergrenze aus
+[`deduster`](2026-09-14-deduster-design.md) und der
 [Kotlin/TS-Parität](../../../.claude/guidelines/cross-runtime-parity.md). Phasen, Punkte,
 Auflösungs-Takt, antippbare Namen und Zwischenstand übernimmt es von
-[Verrohrung](2026-11-18-verrohrung-design.md) und deren Vorgängern.
+[`turn-pipes`](2026-11-18-turn-pipes-design.md) und deren Vorgängern.
 
 **Berührt:** ein neues Modulith-Modul `stackfloor` (reine Logik, kein Schema), den Adapter
 `StackFloorGameType` (id `stack-floor`) in `game.internal`, Golden Vectors unter
@@ -65,7 +65,7 @@ Ein Geschicklichkeitsspiel, das sich in Sekunden erklärt.
 |---|---|---|
 | **1** | Client schickt Klickzeiten, Server rechnet den Turm mit derselben reinen Funktion nach | **gewählt** |
 | 2 | Client schickt die Lage jedes Balkens | verworfen: drei Zeilen Skript bauen einen perfekten Turm |
-| 3 | Ein Serveraufruf je Tipp, Server stempelt | verworfen: Latenz verschiebt jeden Tipp, am Handy unspielbar (Entstauber-Grund) |
+| 3 | Ein Serveraufruf je Tipp, Server stempelt | verworfen: Latenz verschiebt jeden Tipp, am Handy unspielbar (Grund bei `deduster`) |
 
 Ebenfalls verworfen: mehrere Turm-Varianten pro Runde, ein Bündel-Spieltyp mit `variant` in den
 Params, Wiederholungen über die Stufen-Leiter.
@@ -85,7 +85,7 @@ Params, Wiederholungen über die Stufen-Leiter.
 
 ## Start und Neuladen
 
-Wie Entstauber: Der Lauf lebt zwischen Aufdecken und Abgabe nur im Browser. **Das Aufdecken ist der
+Wie `deduster`: Der Lauf lebt zwischen Aufdecken und Abgabe nur im Browser. **Das Aufdecken ist der
 Start**, und nach einem Neuladen legt das Spiel seine eigene Hülle auf, ohne POST, mit „Neu geladen —
 dein Lauf wird markiert.“ Der Lauf trägt `restarted` in `outcome.marks`. Mark, never reject.
 
@@ -94,7 +94,7 @@ Startsignal, und jedes Neuladen wäre ein unbemerkter neuer Versuch. N verlöre 
 ist ein Tipp mehr nach dem Plakat.
 
 **Rampe und Plakat:** Vor jeder Runde steht das Plakat der Rundenrampe, wie bei jedem Spiel. Der Balken
-gleitet erst los, wenn der Vorhang offen ist (wie Anrührung und Augenmessung warten).
+gleitet erst los, wenn der Vorhang offen ist (wie `mix-color` und `match-scale` warten).
 
 ## Schwierigkeit
 
@@ -146,7 +146,7 @@ nachzurechnen. Das rechtfertigt den Spiegel ([Parität](../../../.claude/guideli
 
 ## Integrität
 
-- **Untergrenze, nie Obergrenze** (Entstauber): Die Laufzeit — Summe der Klickzeiten plus feste
+- **Untergrenze, nie Obergrenze** (`deduster`): Die Laufzeit — Summe der Klickzeiten plus feste
   Übergangszeiten — darf `GuessContext.sinceRevealMs` nicht übersteigen. Sonst eine Markierung in
   `outcome.marks`, nie eine Abweisung.
 - **`maxFloors` als verdeckte Decke** für die Länge des Tipps (vorläufig 999).
@@ -174,7 +174,7 @@ nachzurechnen. Das rechtfertigt den Spiegel ([Parität](../../../.claude/guideli
 
 ## Auflösung
 
-Wie Verrohrung: Takt, Zwischenstand, antippbare Namen. Je Spieler die Höhe, in Phase zwei der Sieger
+Wie `turn-pipes`: Takt, Zwischenstand, antippbare Namen. Je Spieler die Höhe, in Phase zwei der Sieger
 vorn; in Phase eins steht im Kopf „Lösung ≥ N“. **Ein Name im Scoreboard zeigt dessen Turm**, nachgebaut aus den Klickzeiten im Tipp, wie die
 antippbaren Namen der anderen Spiele. Es steht immer genau ein Turm auf dem Brett: meiner zuerst,
 ohne eigenen Tipp der erste der Tabelle; der gewählte Name lässt sich nicht abwählen. Der Turm steht ganz im Bild:
@@ -187,7 +187,7 @@ Startbreite werden im Code eingestellt und im Labor geprüft.
 
 ## Leitlinien danach
 
-- `game-integrity.md`: Hochstapler als zweite benannte Decke neben Entstauber.
+- `game-integrity.md`: `stack-floor` als zweite benannte Decke neben `deduster`.
 
 ## Offen für den Bauer
 

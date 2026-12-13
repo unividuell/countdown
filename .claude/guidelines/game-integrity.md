@@ -1,7 +1,7 @@
 # Game integrity — validated at the first game
 
 `docs/superpowers/specs/2026-08-02-anti-cheat-design.md` is the brainstorm; this file is what
-survived Musterung (`find-pattern`), whose secret sits in what the player can see. Every rule has
+survived `find-pattern`, whose secret sits in what the player can see. Every rule has
 code behind it; what is still intent stays in the spec. The exits, streams and assets themselves
 are [game-rounds.md](game-rounds.md)'s.
 
@@ -18,7 +18,7 @@ are [game-rounds.md](game-rounds.md)'s.
   unchanged across solution seeds — and the reverse.
 - **A picture is an asset, never a payload field.** In the payload it would arrive on the scored
   clock; as a `FromStage(0)` asset it is preloaded sealed under the cover. Its size is public
-  before the reveal — for Musterung that is the palette's compressibility, which helps no search.
+  before the reveal — for `find-pattern` that is the palette's compressibility, which helps no search.
 
 ## The client never materialises the solution, not even derived
 
@@ -34,7 +34,7 @@ this: it is a review point per game.
 - **Revealing is state, so a refresh does not reset the clock** (`revealOnce`).
 - No client-submitted duration, nothing to reconcile, no rule that flags or bans an outlier.
 
-## The ceiling, named — Entstauber
+## The ceiling, named — `deduster`
 
 The first game that cannot keep two of these rules, by necessity:
 
@@ -47,7 +47,7 @@ What stands in: a plausibility floor (`< 120 ms` or `> intervalMs` marks the run
 in the evaluation, the raw times stored. **Mark, never reject** — a false alarm must never cost a
 player their only attempt.
 
-## The second ceiling — Hochstapler
+## The second ceiling — `stack-floor`
 
 - **The client sends click times, not a height.** The server rebuilds the tower from them with
   the shared integer function, so a faked height is impossible.
@@ -56,7 +56,7 @@ player their only attempt.
 - What stands in: the lower bound `Σ clicks + (n − 1) × pauseMs` — a run submitted earlier than
   it can last is marked `SUBMITTED_BEFORE_RUN_END`. **Mark, never reject.**
 
-## A game without a ceiling — Drückeberger
+## A game without a ceiling — `push-luck`
 
 - **The randomness is born on the server, at the click.** `storedStep` rolls once per step with
   `StepRandom` (a CSPRNG) and stores the roll; `step` and `judge` only read stored rolls.

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * „Auswertung“ for Hochstapler: the shared table with one column, the tower's height. The name is a
+ * „Auswertung“ for `stack-floor`: the shared table with one column, the tower's height. The name is a
  * button — tapping it shows that player's tower on the reveal's board. In phase one the head names
  * what earned the point: „Lösung ≥ 12“.
  */
@@ -40,7 +40,7 @@ const columns = computed<ScoreboardColumn<ScoreRow>[]>(() => {
   ]
 })
 
-/** Like Augenmaß's head values: the solution row's ground, right-aligned like the column. */
+/** Like `match-scale`'s head values: the solution row's ground, right-aligned like the column. */
 const FACT = 'block bg-surface-container-highest px-0.5 text-end text-on-surface tabular-nums'
 </script>
 

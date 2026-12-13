@@ -13,7 +13,7 @@ const closed = (number: number, previous: number | null): RoundResponse => ({
   },
   game: {
     id: 'guess-hue',
-    displayName: 'Farbausmalung',
+    displayName: 'Farbgespür',
     requiresReveal: false,
     scoresOnDuration: false,
   },

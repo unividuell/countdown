@@ -189,7 +189,7 @@ function fade(row: ScoreRow) {
 </template>
 
 <style scoped>
-/* Dots take their player's colour. Gold as Hochstapler's target floor; red for the blow-out, as the
+/* Dots take their player's colour. Gold as `stack-floor`'s target floor; red for the blow-out, as the
    button; the same in light and dark. */
 .trail-mark {
   width: 70%;

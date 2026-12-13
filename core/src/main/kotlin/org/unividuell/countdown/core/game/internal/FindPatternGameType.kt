@@ -27,7 +27,7 @@ import tools.jackson.databind.JsonNode
  * reference point keeps `present()` and `solution()` field reads, and it means a later change to the
  * palette arithmetic cannot repaint a round that is already running.
  *
- * [timed] is how the phase reaches [requiresReveal] — the same shape as Guess Hue's `toleranceDeg`.
+ * [timed] is how the phase reaches [requiresReveal] — the same shape as `guess-hue`'s `toleranceDeg`.
  * Phase one is played at leisure, phase two against the clock.
  */
 data class FindPatternParams(
@@ -71,7 +71,7 @@ data class FindPatternSolution(
 ) : GameSolution
 
 /**
- * Musterung as an announceable game. Like Guess Hue's and Song Snippet's, the adapter lives here and
+ * `find-pattern` as an announceable game. Like `guess-hue`'s and `song-snippet`'s, the adapter lives here and
  * `findpattern` knows nothing about it.
  *
  * The draw order out of the presentation stream — blocks, delta, palette reference — is part of the
@@ -81,7 +81,7 @@ data class FindPatternSolution(
 class FindPatternGameType : GameType<FindPatternParams> {
 
     override val id = "find-pattern"
-    override val displayName = "Musterung"
+    override val displayName = "Muster"
     override val paramsType = FindPatternParams::class.java
 
     override fun draw(random: GameRandom, context: RoundContext): FindPatternParams {

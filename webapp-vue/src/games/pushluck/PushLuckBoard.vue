@@ -8,7 +8,7 @@ export const BLOW_MS = 1000
 
 <script setup lang="ts">
 /**
- * Playing Drückeberger: one red button with the next click's risk in it, and in phase two the
+ * Playing `push-luck`: one red button with the next click's risk in it, and in phase two the
  * button that secures the clicks so far.
  *
  *   ┌──────────────────┐

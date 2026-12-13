@@ -59,7 +59,7 @@ describe('RevealCover', () => {
     expect(mountCover().find('[data-test="reveal-cover-note"]').exists()).toBe(false)
   })
 
-  // Peilung names its count there, large: a game may bring its own line in the note's place.
+  // `echo-locate` names its count there, large: a game may bring its own line in the note's place.
   it('lets a game bring its own note line', () => {
     const cover = mount(RevealCover, {
       props: { state: 'ready', busy: false },

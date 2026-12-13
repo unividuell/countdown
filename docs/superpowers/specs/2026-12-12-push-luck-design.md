@@ -1,12 +1,12 @@
-# Drückeberger („Push Luck“) — drücken, bis es knallt, oder vorher sichern
+# `push-luck` — drücken, bis es knallt, oder vorher sichern
 
 **Status:** beschlossenes Design (2026-12-12). Gegengelesen von einem Bauenden gegen den Code.
 
 **Baut auf:** dem [Runden-Framework](2026-08-11-round-game-selection-design.md), dem
-[Spiel-Labor](2026-08-08-game-lab-design.md) und den Schritten der [Peilung](2026-10-25-peilung-design.md)
-und [Anrührung](2026-11-24-anruehrung-design.md) (`GameType.step`, `StepContext`, `round_plays.steps`).
+[Spiel-Labor](2026-08-08-game-lab-design.md) und den Schritten von [`echo-locate`](2026-10-25-echo-locate-design.md)
+und [`mix-color`](2026-11-24-mix-color-design.md) (`GameType.step`, `StepContext`, `round_plays.steps`).
 Phasen, Punkte, Auflösungs-Takt und Zwischenstand übernimmt es von
-[Hochstapler](2026-11-26-hochstapler-design.md) und [Verrohrung](2026-11-18-verrohrung-design.md).
+[`stack-floor`](2026-11-26-stack-floor-design.md) und [`turn-pipes`](2026-11-18-turn-pipes-design.md).
 
 **Berührt:** eine Erweiterung am Spielvertrag (das Spiel bestimmt, was von einem Zug gespeichert wird) samt
 ihren Aufrufern in `PlayService` und `LabService`, den Adapter `PushLuckGameType` (id
@@ -43,7 +43,7 @@ allein auf den Erwartungswert spielt, steigt nach 10 Klicks aus (≈ 6,3). In de
 nicht — wer gewinnen will, drückt weiter, als vernünftig ist.
 
 - **Codename:** `push-luck` (Game-ID), `PushLuck*` (Klassen) — die Mechanik „push your luck“.
-- **Anzeigename:** „Drückeberger“ — wer drückt, ist hier der Mutige; wer sich drückt, sichert früh.
+- **Anzeigename:** „Drückeberger“ (`push-luck`) — wer drückt, ist hier der Mutige; wer sich drückt, sichert früh.
 
 ## Ziele
 
@@ -82,23 +82,23 @@ kein Argument; das regelt die Gruppe.
 
 ## Der Zug: was der Server würfelt, wird gespeichert
 
-Heute speichert ein Zug, was der Client schickt (Peilung: Ping `{x, y}`, Anrührung: Tropfen `{base}`),
-und die Antwort wird für jede Antwort neu ausgerechnet. Drückeberger ist der erste Zug, dessen Inhalt
+Heute speichert ein Zug, was der Client schickt (`echo-locate`: Ping `{x, y}`, `mix-color`: Tropfen `{base}`),
+und die Antwort wird für jede Antwort neu ausgerechnet. `push-luck` ist der erste Zug, dessen Inhalt
 der Server erzeugt.
 
 ```
 Klick ──► POST step (Eingabe: keine)
             │
             ├─ Spiel: was wird gespeichert?   ← neu, Vorgabe: die Eingabe des Clients
-            │     Drückeberger: schon durchgebrannt? → 400; sonst Wurf {roll: 0…99} aus SecureRandom
+            │     push-luck: schon durchgebrannt? → 400; sonst Wurf {roll: 0…99} aus SecureRandom
             ├─ Rahmen: advanceStage(…, gespeichert)       (wie heute, bedingt auf die Stufe)
             └─ Antwort: step(params, stage, gespeichert)  (wie heute, rein)
-                  Drückeberger: {blown: roll < stage}
+                  push-luck: {blown: roll < stage}
 ```
 
 - **Neuer Haken am Spielvertrag**, Vorbild `Judgement.guess` („das Spiel bestimmt die gespeicherte
   Zeile“): Er bekommt Params, Stufe, Eingabe, `StepContext` und eine Zufallsquelle und gibt zurück, was
-  in `round_plays.steps` landet. **Vorgabe: die Eingabe unverändert** — Anspielung, Peilung, Anrührung
+  in `round_plays.steps` landet. **Vorgabe: die Eingabe unverändert** — `song-snippet`, `echo-locate`, `mix-color`
   bleiben unberührt. Name und genaue Signatur wählt der Bauende.
 - **Die Zufallsquelle wird hineingereicht**, nicht im Spiel gebaut: im Betrieb `SecureRandom`, in
   Tests fest. Nicht `GameRandom` — dessen Ströme sind an die Runde gesät und gleich für alle.
@@ -202,7 +202,7 @@ Klick ──► POST step (Eingabe: keine)
 
 ## Auflösung
 
-Wie Hochstapler und Verrohrung: Takt, Zwischenstand; in Phase zwei der Sieger vorn, in Phase eins im
+Wie `stack-floor` und `turn-pipes`: Takt, Zwischenstand; in Phase zwei der Sieger vorn, in Phase eins im
 Kopf „Ziel: N Klicks“. **Die Fläche ist so hoch wie die Spuren**, nicht quadratisch wie das Brett: ein leeres Quadrat wirkte, als fehle etwas. Oben rechts die Legende, darunter die Klickzahlen, dann die Spuren.
 Darauf die **Klickspuren**: eine Zeile je Spieler, ein Punkt je Klick.
 
@@ -230,9 +230,9 @@ werden im Code eingestellt und im Labor geprüft.
 ## Leitlinien danach
 
 - `game-rounds.md`, *Stages*: „The input is stored, the answer never“ wird zu „what the game chooses to
-  store — by default the input — is stored, the answer never“; Drückeberger als erster Zug, den der
+  store — by default the input — is stored, the answer never“; `push-luck` als erster Zug, den der
   Server erzeugt.
-- `game-integrity.md`: Drückeberger als Spiel ohne Decke — der Zufall entsteht auf dem Server, im
+- `game-integrity.md`: `push-luck` als Spiel ohne Decke — der Zufall entsteht auf dem Server, im
   Moment des Zugs.
 
 ## Dem Bauenden überlassen

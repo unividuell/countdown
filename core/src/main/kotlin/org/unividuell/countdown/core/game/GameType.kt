@@ -46,7 +46,7 @@ interface GameStepAnswer
  * somebody else's away, is the same for every game and lives in `awardFor` and `pointsFor`.
  */
 data class Judgement(
-    /** Eligible for points at all: Guess Hue's tolerance in phase one, unconditionally true in two. */
+    /** Eligible for points at all: `guess-hue`'s tolerance in phase one, unconditionally true in two. */
     val qualifies: Boolean,
     /**
      * Distance from the solution, smaller is better, `0.0` = perfect. The one value the framework
@@ -59,7 +59,7 @@ data class Judgement(
      * `null` — the default — persists the client's node verbatim, which is right for every game
      * whose guess is a single scalar and costs no other game a line.
      *
-     * The framework cannot narrow it: only the game knows its own fields. Weltanschauung rebuilds
+     * The framework cannot narrow it: only the game knows its own fields. `spot-object` rebuilds
      * the four it validated, because a tip is republished to every other player and a coordinate
      * pasted in next to it must never reach the column — see `CountryLookup`.
      */
@@ -121,7 +121,7 @@ interface GameType<P : Any> {
     /** URL segment and column value, e.g. `guess-hue`. Unique across the catalogue. */
     val id: String
 
-    /** German display name, e.g. „Farbausmalung“. */
+    /** German display name, e.g. „Farbgespür“. */
     val displayName: String
 
     /** For deserialising [params] back out of the round's `params` column. */
@@ -172,7 +172,7 @@ interface GameType<P : Any> {
      * the deleted `revealsOthersBeforeGuess`, which was a bug *because* its right answer was the
      * same everywhere — here the answers genuinely differ per game, so the switch earns its place.
      *
-     * Takes [params] rather than a phase: the phase is already in there (Guess Hue's
+     * Takes [params] rather than a phase: the phase is already in there (`guess-hue`'s
      * `toleranceDeg` shows how), and a game may just as well decide from its own content.
      */
     fun requiresReveal(params: P): Boolean
@@ -180,7 +180,7 @@ interface GameType<P : Any> {
     /**
      * Whether the span from the reveal to the guess IS this game's score.
      *
-     * Separate from [requiresReveal] because the two questions part ways: Entstauber needs the one
+     * Separate from [requiresReveal] because the two questions part ways: `deduster` needs the one
      * deliberate reveal, but scores on reaction times its own judge computes. When `true`, the
      * framework replaces [Judgement.deviation] with that span and publishes it as `durationMs`.
      *
@@ -228,7 +228,7 @@ interface GameType<P : Any> {
 
     /**
      * Whether the reached stage is the score: a wrong guess in phase one costs a stage, and the
-     * deviation is the stage (Anspielung). `false`: stages only count steps; the guess is scored as
+     * deviation is the stage (`song-snippet`). `false`: stages only count steps; the guess is scored as
      * in a single-stage game.
      */
     fun stagesScore(params: P): Boolean = stages(params) > 1
@@ -236,7 +236,7 @@ interface GameType<P : Any> {
     /**
      * A step from [stage] to `stage + 1`, with the player's input. Pure: the same arguments give the
      * same answer, so it is not stored but recomputed for every response. `null`: this step has no
-     * answer (Anspielung). An invalid input throws [InvalidStepException] → 400, before anything is
+     * answer (`song-snippet`). An invalid input throws [InvalidStepException] → 400, before anything is
      * written.
      */
     fun step(params: P, stage: Int, input: JsonNode?): GameStepAnswer? {
@@ -252,7 +252,7 @@ interface GameType<P : Any> {
 
     /**
      * What `round_plays.steps` keeps for the step from [stage], given the player's [input]. By default
-     * the input itself; a game may store something else, e.g. a roll drawn with [random] (Drückeberger).
+     * the input itself; a game may store something else, e.g. a roll drawn with [random] (`push-luck`).
      * Validated by [step] and stored as is. May throw [InvalidStepException] → 400, before anything is
      * written.
      */

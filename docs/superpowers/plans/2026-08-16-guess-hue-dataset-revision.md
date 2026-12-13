@@ -1,4 +1,4 @@
-# Guess Hue — Datenset-Überarbeitung: Implementierungsplan
+# `guess-hue` — Datenset-Überarbeitung: Implementierungsplan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -982,10 +982,10 @@ In `internal/GuessHueDatasetConfiguration.kt`, der `else`-Zweig der Logmeldung:
 
 ```kotlin
         if (loaded.isSample) {
-            logger.warn { "Guess Hue is running on the bundled sample dataset (${loaded.origin}) — local development only" }
+            logger.warn { "guess-hue is running on the bundled sample dataset (${loaded.origin}) — local development only" }
         } else {
             logger.info {
-                "Guess Hue loaded ${loaded.entries.size} entries from ${loaded.origin} — " +
+                "`guess-hue` loaded ${loaded.entries.size} entries from ${loaded.origin} — " +
                     GuessHueCohorts.summarise(loaded.entries)
             }
         }
@@ -1057,7 +1057,7 @@ Erwartet: eine Zeile, die die greifende `.gitignore`-Regel nennt. Kommt **nichts
 `$SCRATCH/import-original.py`:
 
 ```python
-"""One-off: convert huettehuette's colors.json into the new Guess Hue YAML shape.
+"""One-off: convert huettehuette's colors.json into the new `guess-hue` YAML shape.
 
 Throwaway. Lives in the scratchpad because its OUTPUT is game content; the script itself
 holds none. Run it once, check the result, forget it.
@@ -1102,7 +1102,7 @@ def main():
 
     entries.sort(key=lambda e: e["hue"])
     with open(TARGET, "w", encoding="utf-8") as out:
-        out.write("# Guess Hue — Produktions-Datenset (KLARTEXT, nie committen)\n")
+        out.write("# `guess-hue` — Produktions-Datenset (KLARTEXT, nie committen)\n")
         out.write("# Regeln + Prozess: docs/superpowers/specs/2026-08-07-guess-hue-dataset-design.md\n")
         yaml.safe_dump(
             {"entries": entries},
@@ -1133,10 +1133,10 @@ Erwartet: `76 entries written to …` und `dropped 2 of 78`. Steht dort etwas an
 
 Den Dev-Server über die Preview-Werkzeuge starten, **nicht** über Bash: `preview_start` mit `{name: "backend"}`. Die `backend`-Konfiguration in `.claude/launch.json` zeigt `GUESS_HUE_DATASET_PATH` bereits über `./scripts/guess-hue-dataset.sh dev-path` auf genau diese Pufferdatei — es ist also nichts zu exportieren. Läuft der Server aus einem früheren Task noch, genügt ein Neustart (`preview_stop`, dann `preview_start`), weil das Datenset beim Boot geladen wird.
 
-Dann `preview_logs` mit `{serverId, search: "Guess Hue"}`. Erwartet, genau eine Zeile:
+Dann `preview_logs` mit `{serverId, search: "guess-hue"}`. Erwartet, genau eine Zeile:
 
 ```
-Guess Hue loaded 76 entries from /opt/.../.local/guess-hue-dataset.yaml — 76 from 2024-03-03
+`guess-hue` loaded 76 entries from /opt/.../.local/guess-hue-dataset.yaml — 76 from 2024-03-03
 ```
 
 Das ist der eigentliche Test dieses Tasks: Reader, Wertebereiche und Datumsnormalisierung an echten Daten. Bricht der Start ab, nennt die Meldung Eintragsnummer und Feld — dort korrigieren, nicht den Reader aufweichen.
@@ -1192,7 +1192,7 @@ for e in entries:
 gap_list = "".join(f"<li>{g}° zwischen {a}° und {b}°</li>" for g, a, b in gaps[:5])
 
 open(TARGET, "w", encoding="utf-8").write(f"""<!doctype html>
-<meta charset="utf-8"><title>Guess Hue — Vorschau</title>
+<meta charset="utf-8"><title>`guess-hue` — Vorschau</title>
 <style>
   body {{ font: 15px/1.5 system-ui, sans-serif; margin: 2rem; background: #16181c; color: #e7e9ee; }}
   table {{ border-collapse: collapse; width: 100%; max-width: 70rem; }}
@@ -1286,9 +1286,9 @@ Fünfzehn Stück, verteilt auf die größten Lücken aus Step 1. Beim Schreiben 
 
 - [ ] **Step 3: Check that the backend still reads the file**
 
-`preview_stop` und `preview_start` mit `{name: "backend"}` — das Datenset wird beim Boot gelesen, ein laufender Server sieht die neuen Einträge nicht. Danach `preview_logs` mit `{search: "Guess Hue"}`.
+`preview_stop` und `preview_start` mit `{name: "backend"}` — das Datenset wird beim Boot gelesen, ein laufender Server sieht die neuen Einträge nicht. Danach `preview_logs` mit `{search: "guess-hue"}`.
 
-Erwartet: `Guess Hue loaded 91 entries … — 76 from 2024-03-03, 15 from 2026-08-16`.
+Erwartet: `guess-hue loaded 91 entries … — 76 from 2024-03-03, 15 from 2026-08-16`.
 
 - [ ] **Step 4: Preview and hand over for culling**
 
@@ -1303,7 +1303,7 @@ Per `SendUserFile` schicken. Frage konkret: welche Einträge fliegen raus, und s
 Runde 2, 3 und 4 zu je fünfzehn Einträgen, bis 60 stehen. Nach jeder Runde die Lückenliste neu lesen: die Abdeckung verschiebt sich mit jedem Eintrag. Nach der letzten Runde muss die Startmeldung lauten:
 
 ```
-Guess Hue loaded 136 entries … — 76 from 2024-03-03, 60 from 2026-08-16
+`guess-hue` loaded 136 entries … — 76 from 2024-03-03, 60 from 2026-08-16
 ```
 
 - [ ] **Step 6: Play a round in the game lab**
@@ -1356,10 +1356,10 @@ Erwartet: `0`. SOPS lässt die Schlüsselnamen im Klartext und verschlüsselt nu
 
 - [ ] **Step 3: Update `core/README.md`**
 
-Der Abschnitt „Guess Hue: checking the dataset" beschreibt einen Test, den es nicht mehr gibt. Ersetze ihn samt Codeblock durch (der Vierfach-Zaun hier ist nur die Klammer um den Markdown-Block — in die README kommt der Inhalt zwischen den Zäunen, mit seinem ```bash-Block):
+Der Abschnitt „`guess-hue`: checking the dataset" beschreibt einen Test, den es nicht mehr gibt. Ersetze ihn samt Codeblock durch (der Vierfach-Zaun hier ist nur die Klammer um den Markdown-Block — in die README kommt der Inhalt zwischen den Zäunen, mit seinem ```bash-Block):
 
 ````markdown
-## Guess Hue: checking the dataset
+## `guess-hue`: checking the dataset
 
 The production dataset doesn't live in the repo (see
 [game-content.md](../.claude/guidelines/game-content.md)). There is no test that grades it:
@@ -1375,7 +1375,7 @@ cd core && GUESS_HUE_DATASET_PATH=<path from the script output> ./mvnw spring-bo
 ```
 
 It either names the dataset and its cohorts —
-`Guess Hue loaded 136 entries from … — 76 from 2024-03-03, 60 from 2026-08-16` — or it refuses
+`guess-hue loaded 136 entries from … — 76 from 2024-03-03, 60 from 2026-08-16` — or it refuses
 to start and names the entry and the field that is wrong. Locally, without a mounted dataset,
 the app runs on `guess-hue-dataset.sample.yaml`; under `production` and `staging` it refuses to
 start instead.
@@ -1395,7 +1395,7 @@ In `.claude/guidelines/game-content.md` beschreiben die letzten drei Aufzählung
 ```markdown
 - **A checker can only check what is mechanically wrong.** Field types, ranges, a parseable
   date, a non-blank string: those belong in the loader and run on every start. Sentence counts,
-  word lists, quotas per category do not — Guess Hue had all three, and what they actually
+  word lists, quotas per category do not — `guess-hue` had all three, and what they actually
   enforced was a formula. Whoever writes the content writes to the checker, so a rule about
   taste becomes a template, and the template is what made the set unplayable.
 - **Review curated content by looking at it.** A throwaway page that puts each entry next to
@@ -1403,7 +1403,7 @@ In `.claude/guidelines/game-content.md` beschreiben die letzten drei Aufzählung
   is the content itself. That page is the review step; there is no green test that replaces it.
 - **The presentation must not contradict the text.** If a description names a property —
   dark, pale, muted — that property has to come from the entry, not be re-rolled per round.
-  Guess Hue drew saturation and lightness randomly for one revision, and every entry whose
+  `guess-hue` drew saturation and lightness randomly for one revision, and every entry whose
   text mentioned brightness was regularly refuted by its own screen.
 ```
 
@@ -1411,7 +1411,7 @@ Und der Schlusssatz der Datei, der auf „die Validierungsregeln" zeigt:
 
 ```markdown
 Concrete shape, and what is checked versus what is looked at:
-[the Guess Hue dataset spec](../../docs/superpowers/specs/2026-08-07-guess-hue-dataset-design.md).
+[the `guess-hue` dataset spec](../../docs/superpowers/specs/2026-08-07-guess-hue-dataset-design.md).
 ```
 
 - [ ] **Step 5: Run everything**
@@ -1453,7 +1453,7 @@ git push -u origin claude/guess-hue-dataset-revision-d6b97f
 ```
 
 ```bash
-gh pr create --base develop --title "Guess Hue: das Datenset überarbeiten" --body "$(cat <<'EOF'
+gh pr create --base develop --title "`guess-hue`: das Datenset überarbeiten" --body "$(cat <<'EOF'
 ## Was
 
 Ein Eintrag trägt wieder seine eigene Farbe. Die Zweitakt-Regel, `difficulty`

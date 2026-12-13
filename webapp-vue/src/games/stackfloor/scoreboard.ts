@@ -1,6 +1,6 @@
 /**
- * The ranking of „Hochstapler“: which rows exist, in which order, what each cell says. Pure, like
- * Verrohrung's `scoreboard.ts`, without a clock.
+ * The ranking of `stack-floor`: which rows exist, in which order, what each cell says. Pure, like
+ * `turn-pipes`'s `scoreboard.ts`, without a clock.
  */
 import type { AwardRule } from '@/api/types'
 import type { GameEntry } from '@/games/GameEntry'

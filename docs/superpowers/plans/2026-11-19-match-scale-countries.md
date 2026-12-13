@@ -1,14 +1,14 @@
-# Augenmaß (Länder) — Implementation Plan
+# `match-scale` (Länder) — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Das Spiel „Augenmaß“ (`match-scale`) als elftes Rundenspiel, mit der Kategorie Länder: zwei Silhouetten, A fest, B zieht der Spieler auf das wahre Größenverhältnis.
+**Goal:** Das Spiel `match-scale` als elftes Rundenspiel, mit der Kategorie Länder: zwei Silhouetten, A fest, B zieht der Spieler auf das wahre Größenverhältnis.
 
 **Architecture:** Ein Offline-Skript erzeugt aus Natural Earth eine Kategorie-Datei (normierte SVG-Pfade + `metresPerUnit`), sops verschlüsselt sie ganz, `update.sh` entschlüsselt alle Kategorien aus `deploy/games/match-scale/categories.txt` in ein Verzeichnis, das Backend lädt es. Neues Modulith-Modul `matchscale` (Datensatz, Ziehung, kein Schema), Adapter `MatchScaleGameType` in `game.internal`. Frontend `games/matchscale/`: reine Module (Typen, Gesten/Ansicht, Zwischenstand, Rangliste) unter einer SVG-Spielfläche.
 
 **Tech Stack:** Kotlin 2.4 / Spring Boot 4.1 / Spring Modulith 2.1 · JUnit 5 + kotest-Matcher + mockk · Jackson 3 · Node 24 (Skript, keine Abhängigkeiten) · sops/age · Vue 3 + TypeScript strict + Vitest + @vue/test-utils (happy-dom) · Tailwind v4.
 
-**Spec:** [`docs/superpowers/specs/2026-11-19-augenmessung-design.md`](../specs/2026-11-19-augenmessung-design.md) — vor jedem Task lesen; der Plan argumentiert aus ihr. **Tiere sind nicht Teil dieses Plans** (Folge-PR).
+**Spec:** [`docs/superpowers/specs/2026-11-19-match-scale-design.md`](../specs/2026-11-19-match-scale-design.md) — vor jedem Task lesen; der Plan argumentiert aus ihr. **Tiere sind nicht Teil dieses Plans** (Folge-PR).
 
 **Vorbilder:** Datensatz + Fail-Fast: `spotobject/internal/SpotObject{Configuration,TermsLoader,Properties}.kt` und `guesshue/`; Adapter + Feldmengen-Tests: `GuessHueGameType` / `GuessHueGameTypeTest`; Wiederholung vermeiden: `PlacePatchGameType` (`context.previousParams`); sops-Skript: `scripts/guess-hue-dataset.sh`; Deploy: `prepare_spot_object_terms` in `deploy/update.sh`; Frontend-Bauform und Zwischenstand: `games/turnpipes/`; Rangliste und Auflösungstakt: `games/guesshue/`.
 
@@ -22,12 +22,12 @@
 6. **Sample** im Classpath: zwei feste Ressourcen `/games/match-scale/sample/shapes.yaml` und `/games/match-scale/sample/blocks.yaml` (ein Classpath-Verzeichnis lässt sich im JAR nicht auflisten).
 7. **Grenze für `scale`** im Server: endlich und `> 0`. Client klemmt auf `[0.05, 20]`.
 8. **Toleranzgrenze** inklusive: `deviation <= ln(1.1) + 1e-9`.
-9. **Gespeicherter Tipp** wird verengt auf `{"scale": <Double>}` (`Judgement.guess`), wie Weltanschauung: fremde Felder werden nie anderen Spielern gezeigt.
+9. **Gespeicherter Tipp** wird verengt auf `{"scale": <Double>}` (`Judgement.guess`), wie `spot-object`: fremde Felder werden nie anderen Spielern gezeigt.
 10. **Spielfläche:** quadratisch, 9 × 9 Kästchen bei Zoom 1, Welt in Kästchen, y nach oben, Bodenlinie `y = 0`, sichtbar `y ∈ [-2, 7]`, `x ∈ [0, 9]`. A: längste Seite `START_CELLS = 3`, unten links bei `(1, 0)`. B: unten links bei `(2 + Breite(A), 0)`, Faktor 1. Zoom `[1/8, 8]` relativ zur Startgröße.
 11. **Raster beim Zoomen:** alle drei Kandidaten der Spec hinter einer Konstante `GRID_MODE: 'screen' | 'world' | 'stepped'`, Vorgabe `'stepped'` (Linienabstand `2^k` Kästchen, so dass er auf dem Schirm in `[24, 48)` px liegt). Entscheidung in der Handprobe (Task 9), danach fliegen die anderen zwei raus.
 12. **Farben:** A in `--color-on-surface-variant`, B in der eigenen Spielerfarbe (`useMyColorHex`), Labels in derselben Farbe. Labor kann umstimmen.
 13. **Griff:** sichtbarer Kreis, 44 px Durchmesser, Mittelpunkt auf B's Ecke oben rechts. Skalieren projiziert den Finger auf die Diagonale von B (unten links fest).
-14. **Gesten:** ein Finger auf B → verschieben; auf dem Griff → skalieren; auf leerer Fläche → Ansicht verschieben; zwei Finger → Pinch-Zoom um ihre Mitte; Mausrad → Zoom um den Zeiger (fürs Labor am Desktop). Während der Abgabeknopf gehalten wird, nimmt die Fläche nichts an (wie Verrohrung).
+14. **Gesten:** ein Finger auf B → verschieben; auf dem Griff → skalieren; auf leerer Fläche → Ansicht verschieben; zwei Finger → Pinch-Zoom um ihre Mitte; Mausrad → Zoom um den Zeiger (fürs Labor am Desktop). Während der Abgabeknopf gehalten wird, nimmt die Fläche nichts an (wie `turn-pipes`).
 15. **Auflösung:** Ansicht passt sich an, so dass A, wahres B und eigener Umriss sichtbar sind (`fitView`, höchstens Zoom-Minimum). Fremde Umrisse stehen an derselben Ecke unten links wie das wahre B.
 16. **Rangliste:** Abweichung vorzeichenbehaftet `(scale / factor − 1) × 100`, gerundet, mit `+`/`−`; Sortierung über `outcome.deviation`.
 
@@ -96,7 +96,7 @@ Was die Spec impliziert, aber kein Task von sich aus testet — jede Zeile ist e
   - `MatchScaleDatasetLoaderTest`: leeres `datasetDir` → beide Sample-Kategorien, `isSample = true`; Verzeichnis mit zwei `.yaml` (in `@TempDir`) → beide, `isSample = false`, Dateien ohne `.yaml`-Endung ignoriert; doppelter Kategorie-Schlüssel über Dateien → Exception; Pfad ist keine lesbares Verzeichnis → Exception mit `datasetDir`; eine Kategorie mit weniger als zwei Paaren im Faktor `[1/10, 10]` wird ausgelassen (Paar = ungeordnet, verschiedene Einträge); bleibt keine Kategorie → Exception.
   - `MatchScaleDatasetFailFastTest` (Bauform `SpotObjectTermsFailFastTest`, `MockEnvironment`): Sample unter `production` → Exception mit `production` und `MATCH_SCALE_DATASET_DIR`; unter `staging` → Exception; ohne Profil → zwei Kategorien.
 - [ ] **Step 6: Run** — FAIL.
-- [ ] **Step 7: Implement** Loader, Properties, Configuration (`DEPLOYED_PROFILES = setOf("production", "staging")`, Warnung bei Sample, bei echter Quelle `logger.info { "Augenmaß loaded ${n} categories (${keys}) from ${origin}" }`, Warnung je ausgelassener Kategorie). Sample-Dateien: je drei bis vier erfundene Einträge (Rechtecke/Dreiecke als Pfad, z. B. `M0 0 l1000 0 l0 500 l-1000 0 z`, Namen „Beispielform Alpha“ …), so dass jede Kategorie ≥ 2 Paare hat. `application.yaml`:
+- [ ] **Step 7: Implement** Loader, Properties, Configuration (`DEPLOYED_PROFILES = setOf("production", "staging")`, Warnung bei Sample, bei echter Quelle `logger.info { "match-scale loaded ${n} categories (${keys}) from ${origin}" }`, Warnung je ausgelassener Kategorie). Sample-Dateien: je drei bis vier erfundene Einträge (Rechtecke/Dreiecke als Pfad, z. B. `M0 0 l1000 0 l0 500 l-1000 0 z`, Namen „Beispielform Alpha“ …), so dass jede Kategorie ≥ 2 Paare hat. `application.yaml`:
   ```yaml
   app:
     match-scale:
@@ -159,7 +159,7 @@ Was die Spec impliziert, aber kein Task von sich aus testet — jede Zeile ist e
 - [ ] **Step 2: Run** `./mvnw test -Dtest=MatchScaleGameTypeTest` — FAIL.
 - [ ] **Step 3: Implement** nach `GuessHueGameType`. `used` aus `context.previousParams` wie `PlacePatchGameType` (Kategorie → Namen von `a` und `b`). KDocs: Payload-Felder kommen nur aus `presentation`, Faktor folgt aus dem Paar und bleibt im Server.
 - [ ] **Step 4: Run** `MatchScaleGameTypeTest`, `SongSnippetBootTest`, `LabServiceTest`, `LabPointsParityTest`, `ModularityTests` — PASS.
-- [ ] **Step 5: Commit** — `Add Augenmaß as a round game`.
+- [ ] **Step 5: Commit** — `Add match-scale as a round game`.
 
 ### Task 4: Offline-Skript (Länder)
 
@@ -199,10 +199,10 @@ Was die Spec impliziert, aber kein Task von sich aus testet — jede Zeile ist e
   - Erfolg: altes `./secrets/match-scale.$TARGET` löschen, `.new` dorthin `mv`; Verzeichnis `755`, Dateien `644` (Begründung wie beim Guess-Hue-File: Container-UID). `export MATCH_SCALE_DATASET_HOST_DIR=./secrets/match-scale.$TARGET`.
   - `sh -n deploy/update.sh` — keine Ausgabe.
 - [ ] **Step 4: `compose.yaml`** — Umgebung `MATCH_SCALE_DATASET_DIR=/config/match-scale`, Volume `${MATCH_SCALE_DATASET_HOST_DIR:?MATCH_SCALE_DATASET_HOST_DIR is not set -- export it yourself, or run this via deploy/update.sh, see deploy/README.md}:/config/match-scale:ro`. `docker compose -f deploy/compose.yaml config` mit gesetzten Pflichtvariablen läuft durch.
-- [ ] **Step 5: `deploy/README.md`** — Abschnitt „Prerequisite: the Augenmaß categories“ (Dauerwissen: `categories.txt`, eine Datei pro Kategorie, `encrypt`, `update.sh` überspringt ohne Liste). Die Reihenfolge des ersten Rollouts **nicht** hier, sondern in die PR-Beschreibung (`update.sh` zuerst auf `main`).
+- [ ] **Step 5: `deploy/README.md`** — Abschnitt „Prerequisite: the `match-scale` categories“ (Dauerwissen: `categories.txt`, eine Datei pro Kategorie, `encrypt`, `update.sh` überspringt ohne Liste). Die Reihenfolge des ersten Rollouts **nicht** hier, sondern in die PR-Beschreibung (`update.sh` zuerst auf `main`).
 - [ ] **Step 6: `.gitignore`** — `deploy/match-scale.*.sops.yaml` (Download-Kopien beim lokalen Test von `update.sh`); `.claude/launch.json` — `MATCH_SCALE_DATASET_DIR="$(../scripts/match-scale-dataset.sh dev-path)"` neben den anderen beiden.
-- [ ] **Step 7: Boot mit echten Daten:** Backend über die launch-Konfiguration starten; Log meldet „Augenmaß loaded … categories“ mit `countries`, keine Sample-Warnung. Stoppen.
-- [ ] **Step 8: Commit** — `Deploy Augenmaß's categories via sops` (Body: nur Cipher, kein Inhalt).
+- [ ] **Step 7: Boot mit echten Daten:** Backend über die launch-Konfiguration starten; Log meldet „match-scale loaded … categories“ mit `countries`, keine Sample-Warnung. Stoppen.
+- [ ] **Step 8: Commit** — `Deploy match-scale's categories via sops` (Body: nur Cipher, kein Inhalt).
 
 ### Task 6: Frontend — reine Module
 
@@ -226,7 +226,7 @@ Was die Spec impliziert, aber kein Task von sich aus testet — jede Zeile ist e
 - [ ] **Step 2: Run** `pnpm test src/games/matchscale` — FAIL.
 - [ ] **Step 3: Implement.** `draft.ts` nach `turnpipes/draft.ts` (Prefix `match-scale:draft:`, Fingerprint über `[a.path, b.path]`). `scoreboard.ts` nach `guesshue/scoreboard.ts` (shared `rowHead`, Ticks).
 - [ ] **Step 4: Run** — PASS. `pnpm exec vue-tsc -b` — keine Fehler.
-- [ ] **Step 5: Commit** — `Add Augenmaß's view, gesture and draft logic`.
+- [ ] **Step 5: Commit** — `Add match-scale's view, gesture and draft logic`.
 
 ### Task 7: Frontend — Spielfläche und Abgabe
 
@@ -246,7 +246,7 @@ Was die Spec impliziert, aber kein Task von sich aus testet — jede Zeile ist e
 - [ ] **Step 2: Run** `pnpm test src/games/matchscale` — FAIL.
 - [ ] **Step 3: Implement.** SVG mit `touch-action: none`; Pfade per `transform` (`translate` + `scale` aus Placement und View), A deckend, B deckend obenauf; Griff als eigener Kreis außerhalb der Pfad-Transformation (bleibt 44 px bei jedem Zoom). Pointer-Zustand lokal in `ScaleField` (Map aktiver Pointer); Mathematik nur über `gestures.ts`. Halten sperrt die Fläche wie in `TurnPipesBoard` (`useHoldLock`). Briefing nach `TurnPipesBriefing` mit den wörtlichen Texten.
 - [ ] **Step 4: Run** — PASS; `pnpm exec vue-tsc -b`; Prettier + `pnpm lint` ohne `warning`.
-- [ ] **Step 5: Commit** — `Add Augenmaß's board`.
+- [ ] **Step 5: Commit** — `Add match-scale's board`.
 
 ### Task 8: Frontend — Auflösung und Rangliste
 
@@ -267,12 +267,12 @@ Was die Spec impliziert, aber kein Task von sich aus testet — jede Zeile ist e
 - [ ] **Step 2: Run** — FAIL.
 - [ ] **Step 3: Implement.** Takt: Wechsel → ab `SOLUTION_DELAY_MS` wächst B per CSS-Transition (kein `requestAnimationFrame`) von Tipp zu Faktor → ab `RESULTS_DELAY_MS` Rangliste. Ansicht über `fitView` aus A, wahrem B und eigenem Umriss.
 - [ ] **Step 4: Run** — PASS; `vue-tsc -b`; Prettier + `pnpm lint` ohne `warning`.
-- [ ] **Step 5: Commit** — `Add Augenmaß's reveal and scoreboard`.
+- [ ] **Step 5: Commit** — `Add match-scale's reveal and scoreboard`.
 
 ### Task 9: Handprobe und Abschluss
 
 - [ ] **Step 1:** Backend (echte Daten) und Frontend über `.claude/launch.json` starten; Labor-Seite von `match-scale` im Browser-Pane: beide Phasen, mehrere Seeds, Screenshot. Konsole ohne Fehler.
-- [ ] **Step 2: Handprobe am Handy** (LAN-HTTP, Zug offen halten): Nutzer prüft Verschieben, Griff, Pinch, Halten, Auflösung. Er entscheidet `GRID_MODE`, Startgröße, Farben, Zoomgrenzen. Die verworfenen Raster-Modi aus `gestures.ts` und Tests entfernen; Werte setzen; Commit `Settle Augenmaß's grid and sizes`.
+- [ ] **Step 2: Handprobe am Handy** (LAN-HTTP, Zug offen halten): Nutzer prüft Verschieben, Griff, Pinch, Halten, Auflösung. Er entscheidet `GRID_MODE`, Startgröße, Farben, Zoomgrenzen. Die verworfenen Raster-Modi aus `gestures.ts` und Tests entfernen; Werte setzen; Commit `Settle match-scale's grid and sizes`.
 - [ ] **Step 3:** Spec nachziehen: unter *Spielfläche* die entschiedenen Werte, unter *Dem Bauenden überlassen* Erledigtes streichen. Erkenntnisse nach `.claude/guidelines/` (feeding-knowledge-back). Commit.
 - [ ] **Step 4: Volle Läufe:** `./mvnw clean test` — grün; `pnpm test`, `pnpm exec vue-tsc -b`, `pnpm lint` — grün, ohne `warning`.
 - [ ] **Step 5:** PR-Beschreibung vorbereiten (nicht anlegen, nicht pushen): Rollout-Reihenfolge — erst `update.sh` auf `main` (ohne Liste harmlos), dann der Branch nach `develop`.

@@ -46,7 +46,7 @@ class SpotObjectGameTypeTest {
     @Test
     fun `it is registered under a stable id and a German display name`() {
         game.id shouldBe "spot-object"
-        game.displayName shouldBe "Weltanschauung"
+        game.displayName shouldBe "Spürsinn"
     }
 
     /**

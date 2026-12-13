@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Convenient path to the local, opt-in Weltanschauung term list. Same shape as
+# Convenient path to the local, opt-in `spot-object` term list. Same shape as
 # ./scripts/guess-hue-dataset.sh -- see its comments for the reasoning behind every choice
 # below; this script only renames the game.
 #
@@ -47,7 +47,7 @@ unavailable() {
     echo "$line" >&2
   done
   if [ "$SUBCOMMAND" = "dev-path" ]; then
-    echo "Weltanschauung: staying on the bundled sample term list." >&2
+    echo "spot-object: staying on the bundled sample term list." >&2
     exit 0
   fi
   exit 1
@@ -125,7 +125,7 @@ case "$SUBCOMMAND" in
   dev-path)
     if [ ! -f "$PLAINTEXT" ]; then
       decrypt_cipher
-      echo "Weltanschauung: decrypted the real term list to $PLAINTEXT" >&2
+      echo "spot-object: decrypted the real term list to $PLAINTEXT" >&2
     fi
 
     echo "$PLAINTEXT"

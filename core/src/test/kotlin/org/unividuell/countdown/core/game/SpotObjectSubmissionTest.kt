@@ -27,7 +27,7 @@ import java.time.ZoneId
 import java.util.UUID
 
 /**
- * What a Weltanschauung submission leaves in `game.round_plays.guess` — the column every other
+ * What a `spot-object` submission leaves in `game.round_plays.guess` — the column every other
  * player of the round gets to read.
  *
  * Driven through [PlayService] rather than through the game type alone: the guarantee is only real
@@ -51,7 +51,7 @@ class SpotObjectSubmissionTest(
 
     @MockkBean lateinit var countries: CountryLookup
 
-    /** A community whose countdown starts in 2099, with a Weltanschauung round announced now. */
+    /** A community whose countdown starts in 2099, with a `spot-object` round announced now. */
     private fun aSpotObjectRound(name: String): Pair<Community, UUID> {
         val ownerId = requireNotNull(
             users.save(User(subject = System.nanoTime().toString(), githubLogin = "owner")).id,

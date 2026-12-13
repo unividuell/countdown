@@ -31,7 +31,7 @@ import java.time.ZoneId
 import java.util.UUID
 import java.util.concurrent.ConcurrentLinkedQueue
 
-/** Drückeberger through the real [PlayService]: rolls come from the step random and are stored. */
+/** `push-luck` through the real [PlayService]: rolls come from the step random and are stored. */
 @Import(TestcontainersConfiguration::class, PlayServicePushLuckTest.Dice::class)
 @SpringBootTest
 @Transactional
@@ -94,7 +94,7 @@ class PlayServicePushLuckTest(
 
     @Test
     fun `a click past the blow-out is refused and a guess judges the stored rolls`(@Autowired dice: QueueRandom) {
-        val (community, viewer) = aCommunity("Push Luck")
+        val (community, viewer) = aCommunity("push-luck")
         val round = announce(community)
         play.reveal(slug = community.slug, userId = viewer, isSuperAdmin = false, roundNumber = round.roundNumber)
         // Stage 2 blows on a roll below 2.

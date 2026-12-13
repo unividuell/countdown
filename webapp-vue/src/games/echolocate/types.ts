@@ -1,5 +1,5 @@
 /**
- * Peilung's wire shapes, narrowed by hand. `payload`, `solution`, `outcome`, every stored guess
+ * `echo-locate`'s wire shapes, narrowed by hand. `payload`, `solution`, `outcome`, every stored guess
  * and every step input arrive as `unknown` by contract, and a stale round may be junk —
  * narrowing here is what keeps `NaN` and an unknown sound out of the field.
  */

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * „Auswertung“ for Entstauber. The table is `RevealScoreboard`; this file decides the three columns,
+ * „Auswertung“ for `deduster`. The table is `RevealScoreboard`; this file decides the three columns,
  * the round's two facts above them (tempo and size, as in the original), and the name cell — a
  * button, because the rows are the curve's legend: tapping one brings that player's line forward.
  * A run's marks (a warning sign: implausible, a turning arrow: after a reload) stand behind the

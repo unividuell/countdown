@@ -1,6 +1,6 @@
 /**
- * A ratchet: one wooden knock per step, always the same pitch. Farbausmalung's knob turns it per
- * degree, Entstauber's curve per scrubbed level.
+ * A ratchet: one wooden knock per step, always the same pitch. `guess-hue`'s knob turns it per
+ * degree, `deduster`'s curve per scrubbed level.
  */
 import { START_LOOKAHEAD_SECONDS } from '@/ui/audio'
 import { soundGraph } from './soundOutput'

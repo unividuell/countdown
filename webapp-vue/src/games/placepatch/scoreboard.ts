@@ -1,5 +1,5 @@
 /**
- * „Auswertung“: which rows exist, in which order, and what each cell says. Pure, like Musterung's
+ * „Auswertung“: which rows exist, in which order, and what each cell says. Pure, like `find-pattern`'s
  * `scoreboard.ts` — this is the half a test can assert on.
  */
 import type { AwardRule } from '@/api/types'

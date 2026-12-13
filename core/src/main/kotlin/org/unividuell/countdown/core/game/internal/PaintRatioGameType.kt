@@ -62,20 +62,20 @@ data class PaintRatioOutcome(
 data class PaintRatioSolution(val targetRatio: Double, val tolerance: Double?) : GameSolution
 
 /**
- * Anmaßung as an announceable game; `paintratio` knows nothing about it.
+ * `paint-ratio` as an announceable game; `paintratio` knows nothing about it.
  *
  * Everything is drawn from the presentation stream: the artwork is visible at once and the target
  * share follows from it, so there is no secret for another stream to guard. The draw order — shape,
  * then one `artSeed` per attempt — is part of the round's identity.
  *
  * The ceiling: the solution is in the picture, so a script can count its pixels and send strokes of
- * exactly that share — accepted, as for Musterung.
+ * exactly that share — accepted, as for `find-pattern`.
  */
 @Component
 class PaintRatioGameType(private val mapper: ObjectMapper) : GameType<PaintRatioParams> {
 
     override val id = "paint-ratio"
-    override val displayName = "Anmaßung"
+    override val displayName = "Farbgewicht"
     override val paramsType = PaintRatioParams::class.java
 
     override fun draw(random: GameRandom, context: RoundContext): PaintRatioParams {
@@ -120,7 +120,7 @@ class PaintRatioGameType(private val mapper: ObjectMapper) : GameType<PaintRatio
         tolerance = params.tolerance,
     )
 
-    /** Never, in either phase: as in Farbausmalung, the clock is statistics rather than stake. */
+    /** Never, in either phase: as in `guess-hue`, the clock is statistics rather than stake. */
     override fun requiresReveal(params: PaintRatioParams) = false
 
     override fun scoresOnDuration(params: PaintRatioParams) = false

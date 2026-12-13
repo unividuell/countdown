@@ -1,9 +1,9 @@
-# Song Snippet („Anspielung") — Song-Raten in Stufen
+# `song-snippet` — Song-Raten in Stufen
 
 **Status:** beschlossenes Design (2026-08-20).
 
 **Baut auf:** dem Runden-Framework ([Round-Game-Selection](2026-08-11-round-game-selection-design.md)),
-dem [Spiel-Labor](2026-08-08-game-lab-design.md) und Guess Hue als Referenzspiel
+dem [Spiel-Labor](2026-08-08-game-lab-design.md) und `guess-hue` als Referenzspiel
 ([Dataset](2026-08-07-guess-hue-dataset-design.md), [Scoreboard](2026-08-16-guess-hue-scoreboard-design.md)).
 **Steht neben:** [Anti-Cheat](2026-08-02-anti-cheat-design.md) — dieses Spiel ist der erste Fall,
 in dem der Server Inhalte *dosiert* ausliefern muss, nicht nur Lösungen zurückhalten.
@@ -30,7 +30,7 @@ spaßig, nicht maximal abgesichert.
 **Stufenleiter: 0,1s → 0,5s → 2s → 8s → 15s** (fünf Stufen, Index 0–4). Alle Stufen sind
 Präfixe desselben Ausschnitts — mehr hören heißt „mehr vom selben", nie eine andere Stelle.
 Stufe 0 liegt sofort beim Betreten der Runde vor: `requiresReveal = false`, implizites Reveal
-beim Landen wie bei Guess Hue. Es gibt keine Zeitmessung; jede freigeschaltete Stufe darf
+beim Landen wie bei `guess-hue`. Es gibt keine Zeitmessung; jede freigeschaltete Stufe darf
 beliebig oft und beliebig lange gehört werden. **Ein Browser-Refresh ist verlustfrei in beide
 Richtungen:** Die Stufe lebt in `round_plays`, der Client findet nach dem Reload exakt seinen
 Stand wieder — man verliert nichts (Fortschritt ist Server-Zustand, nie Client-Zustand) und
@@ -57,7 +57,7 @@ ge-judged, aber bewusst nicht persistiert.
 Eine stufenabhängige Punkteleiter (erwogen war `[6,4,3,2,1]`) wurde **verworfen**: Das
 Framework legt fest, dass Punktarithmetik für jedes Spiel dieselbe ist („the game judges, the
 framework awards", `Scoring.kt`), und `pointsFor` kennt nur „volle `award.points` oder 0".
-Eine Song-Runde, die 6 Punkte ausschüttet, während Guess Hue 1 zahlt, würde Song-Kundige
+Eine Song-Runde, die 6 Punkte ausschüttet, während `guess-hue` 1 zahlt, würde Song-Kundige
 systematisch bevorzugen — das Gegenteil des Ziels, Song-Unkundige nicht zu bestrafen.
 
 Stattdessen trägt **`deviation` die erreichte Stufe** (0 = bei 0,1s getroffen; kleiner ist
@@ -143,7 +143,7 @@ Rate-Limits, Signatur-Verfall).
   aber ungenutzt.
 - In-Memory-Cache mit TTL (~6h); der Pool ändert sich langsam.
 - **Ziehung:** uniform über den Solution-Stream von `GameRandom`. Ausschluss: Track-IDs aller
-  früheren Song-Snippet-Runden derselben Edition (kein Song zweimal pro Sommer); ist der Pool
+  früheren `song-snippet`-Runden derselben Edition (kein Song zweimal pro Sommer); ist der Pool
   erschöpft, sind Wiederholungen erlaubt. Dafür wird `RoundContext` minimal erweitert (die
   Params früherer Runden desselben Spiels in dieser Edition).
 
@@ -155,7 +155,7 @@ Rate-Limits, Signatur-Verfall).
 Begründung: Der Guess-Flow (`PlayService`) muss die Stufe unter dem Runden-Lock lesen und
 fortschreiben; „wie weit hat der Spieler die Runde aufgedeckt" ist die Verallgemeinerung von
 `revealed_at`, also ein Framework-Begriff. *Was* eine Stufe bedeutet, weiß nur das Spiel. Für
-Guess Hue bleibt die Spalte konstant 0 und bedeutungslos.
+`guess-hue` bleibt die Spalte konstant 0 und bedeutungslos.
 
 ### `round_audio` gehört dem Spiel — bewusst ohne FK
 
@@ -181,7 +181,7 @@ Cleanup sie holt.
 
 ### Rundengeheimnis
 
-Bleibt vollständig in `round_games.params` (JSONB), wie bei Guess Hue: Track-ID, Artist,
+Bleibt vollständig in `round_games.params` (JSONB), wie bei `guess-hue`: Track-ID, Artist,
 Titel (`title_short`), Cover-URL, Deezer-Weblink (Admin-Komfort). Die Phase muss nicht
 eingefroren werden — die bereits eingefrorene `award_rule` unterscheidet sie
 (`ALL_QUALIFYING` = Phase eins, `CLOSEST_ONLY` = Phase zwei).
@@ -193,7 +193,7 @@ Begründung („a change to the GameType contract stays local to this module") b
 Vorhaben ihren Wert, denn der Vertrag ändert sich:
 
 ```kotlin
-fun stages(params: P): Int = 1                     // Song Snippet: 5; Guess Hue: Default 1
+fun stages(params: P): Int = 1                     // `song-snippet`: 5; `guess-hue`: Default 1
 fun materialised(params: P, roundGameId: UUID) {}  // Hook nach dem Announce-Insert
 fun asset(params: P, roundGameId: UUID, key: Int): RoundAsset? = null   // Bytes + MediaType
 fun releaseAssets(roundGameIds: List<UUID>) {}     // Cleanup abgelaufener Runden
@@ -211,7 +211,7 @@ fun releaseAssets(roundGameIds: List<UUID>) {}     // Cleanup abgelaufener Runde
 **Terminal oder vorrücken** entscheidet das Framework ohne neues Flag, als pure Funktion
 (analog `pointsFor`, exponiert, damit das Labor dieselbe benutzt):
 falscher Guess ⋀ `award_rule = ALL_QUALIFYING` ⋀ `stage < stages(params) − 1` → Stufe +1,
-nichts speichern; sonst terminal. Für Guess Hue (`stages = 1`) ändert sich exakt nichts.
+nichts speichern; sonst terminal. Für `guess-hue` (`stages = 1`) ändert sich exakt nichts.
 
 ## Announce-Pfad: alles im ersten Request („Ansatz C")
 

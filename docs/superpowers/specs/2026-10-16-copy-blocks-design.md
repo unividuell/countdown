@@ -1,22 +1,22 @@
-# Blockierung („Copy Blocks“) — ein Blockgebilde exakt nachbauen
+# `copy-blocks` — ein Blockgebilde exakt nachbauen
 
 **Status:** beschlossenes Design (2026-10-16).
 
 **Baut auf:** dem [Runden-Framework](2026-08-11-round-game-selection-design.md), der
 [Hülle](2026-09-25-reveal-cover-design.md), der [Spieluhr](2026-09-11-game-stopwatch-design.md) und dem
 [Spiel-Labor](2026-08-08-game-lab-design.md). Phasen, Punkte, Zeit und Auflösungs-Takt übernimmt es
-wörtlich von [Musterung](2026-08-24-musterung-design.md) und
-[Platzierung](2026-10-15-platzierung-design.md); die antippbaren Namen in der Rangliste von
-[Entstauber](2026-09-14-entstauber-design.md).
+wörtlich von [`find-pattern`](2026-08-24-find-pattern-design.md) und
+[`place-patch`](2026-10-15-place-patch-design.md); die antippbaren Namen in der Rangliste von
+[`deduster`](2026-09-14-deduster-design.md).
 
 **Steht neben:** [Anti-Cheat](2026-08-02-anti-cheat-design.md) — mit einer niedrigeren Decke als
-Musterung, benannt unter *Integrität*.
+`find-pattern`, benannt unter *Integrität*.
 
 **Berührt:** ein neues Modulith-Modul `copyblocks` (reine Logik, **kein Schema, keine Tabelle**), den
 Adapter `CopyBlocksGameType` in `game.internal`, Golden-Vektoren unter `shared/copy-blocks/`, im Frontend
 ein neues Spielverzeichnis `games/copyblocks/` plus die Einträge in `games/registry.ts` und
 `gamelab/games.ts`, eine neue Abhängigkeit `three`, den hochgezogenen `AudioContext` (`ui/audio.ts`,
-Anspielung stellt um) und einen Abschnitt auf der Rechtliches-Seite.
+`song-snippet` stellt um) und einen Abschnitt auf der Rechtliches-Seite.
 
 ## Zweck & Spielidee
 
@@ -47,7 +47,7 @@ Referenz zum Anfassen: Branch `feature/3d-blocks-game-spike-f3ad04` (Stand `51db
 Browser; hier ziehen und werten der Server.
 
 - **Codename:** `copy-blocks` (Game-ID), `copyblocks` (Modul), `CopyBlocks*` (Klassen).
-- **Anzeigename:** „Blockierung“.
+- **Anzeigename:** „Blockierung“ (`copy-blocks`).
 
 ## Die Regeln
 
@@ -86,7 +86,7 @@ Regel des Frameworks.
 **Verschiebung** und eine der **vier Drehungen um die Hochachse**. Gekippt, auf dem Kopf oder gespiegelt
 ist kein Treffer — so falsch wie jeder andere Fehler, ohne eigenen Hinweis.
 
-**Die Phasen — wörtlich die von Musterung und Platzierung:**
+**Die Phasen — wörtlich die von `find-pattern` und `place-patch`:**
 
 | | Phase eins | Phase zwei |
 |---|---|---|
@@ -243,7 +243,7 @@ gelesen werden, sonst sitzen die Markierungen daneben. `shared/copy-blocks/fit.j
 
 **Die Lösung steht im Payload.** Das muss sie: der Client zeichnet die Vorlage. Ein Skript kann sie
 deshalb unverändert als Tipp abschicken — in Phase eins ein sicherer Punkt, in Phase zwei der
-schnellste Treffer, jedes Mal. Das ist die Kategorie „Lösung liegt im Sichtbaren“ wie bei Musterung,
+schnellste Treffer, jedes Mal. Das ist die Kategorie „Lösung liegt im Sichtbaren“ wie bei `find-pattern`,
 aber ohne deren Rest-Aufwand: kein Bildvergleich, nur Kopieren. Nicht abwendbar, ohne das Spiel zu
 ändern (Drehen oder Verschieben im Payload hilft nicht, beides ist erlaubt). Hingenommen, wie die
 Anti-Cheat-Spec es für eine Gemeinschaft unter Freunden tut.
@@ -326,7 +326,7 @@ vorgegeben an; abgewählt steht der gewählte Tipp ohne Markierungen. Die Kamera
 nur den oberen Teil der Vorlage getroffen hat, steht höher als die Lösung, und sein eigener Boden
 schnitte sie mittendurch.
 
-Im Takt von `revealChoreography.ts`, die Stufen von Musterung und Platzierung:
+Im Takt von `revealChoreography.ts`, die Stufen von `find-pattern` und `place-patch`:
 
 1. **Wechsel** — nichts bewegt sich; der eigene Nachbau steht, wo er stand.
 2. **`SOLUTION_DELAY_MS` (900 ms)** — die Lösung: fehlende Blöcke erscheinen, Fehler werden markiert,
@@ -336,7 +336,7 @@ Im Takt von `revealChoreography.ts`, die Stufen von Musterung und Platzierung:
 3. **`RESULTS_DELAY_MS` (ab 1900 ms)** — die Rangliste baut sich auf, an der Stelle der unteren Vorlage.
 
 **Der eigene Tipp ist vorausgewählt.** Ein anderer Name in der Rangliste ist ein Knopf (wie bei
-Entstauber): er zeigt dessen Tipp in derselben Ansicht — Vorlage plus dessen Abweichungen, über
+`deduster`): er zeigt dessen Tipp in derselben Ansicht — Vorlage plus dessen Abweichungen, über
 `missing`/`extra`/`wrongType` in Vorlagen-Koordinaten und damit mit derselben eigenen Umkehrung
 gezeichnet. Derselbe Name nochmal — auch der eigene — hebt die Auswahl auf: dann steht nur die Lösung
 im Bild, ohne Markierungen, im eigenen Blickwinkel. Ohne eigenen Tipp (Historie, Zuschauer) steht die
@@ -347,7 +347,7 @@ Vorlage führt; die Takte; die Dauer der Drehung.
 
 ### Rangliste
 
-Echte Tabelle im Stil von Musterung und Platzierung. Spalten: **Name** (Knopf) **· K/D\* · [mm:ss] ·
+Echte Tabelle im Stil von `find-pattern` und `place-patch`. Spalten: **Name** (Knopf) **· K/D\* · [mm:ss] ·
 Pkt** — [mm:ss] nur in Phase zwei. **K/D** zählt wie die K/D der Shooter: korrekt gesetzte Blöcke /
 alles Markierte (fehlend, zu viel, falscher Typ), etwa `24/3`; ein perfekter Nachbau steht als `27/0`.
 Darunter rechts die Legende „* K korrekt · D daneben (fehlend, zu viel, falscher Typ)“. Sortierung wie dort: Punkte absteigend (`null` zuletzt), Treffer vor
@@ -379,8 +379,8 @@ den Schlägen); holt es einen abgebauten zurück, dessen Setz-Klang. Stumm gesch
 
 - **Der eine `AudioContext`** wandert aus `usePlayback` nach `ui/audio.ts` — die
   [Audio-Regel](../../../.claude/guidelines/frontend-state.md) verlangt einen für die ganze App, und
-  Anspielung behält ihr Verhalten. Abspielen mit 50 ms Vorlauf.
-- **Ton an/aus** merkt sich das Gerät (`localStorage`, `useStorage`), Vorgabe an — seit Verrohrung ein gemeinsamer Schalter für alle Spiele (`ui/useGameSound.ts`).
+  `song-snippet` behält ihr Verhalten. Abspielen mit 50 ms Vorlauf.
+- **Ton an/aus** merkt sich das Gerät (`localStorage`, `useStorage`), Vorgabe an — seit `turn-pipes` ein gemeinsamer Schalter für alle Spiele (`ui/useGameSound.ts`).
 - **Quellenangaben:** `sounds/CREDITS.md` neben den Dateien (Quelle, Autor, Lizenz, Umwandlung) und ein
   Abschnitt „Klänge in Blockierung“ auf der Rechtliches-Seite, neben Google Maps. Kies steht unter
   CC BY-NC 4.0 — countdown ist nicht-kommerziell; ändert sich das, müssen diese Dateien raus.
@@ -440,7 +440,7 @@ Abbauen.
   `Gravel_hit1`, keine Freesound-Quelle); die Schläge werden aus dem freien Sample nachgebildet.
 - **Weitere Blocktypen** — nur mit offen lizenziertem Klang; heute gibt es keinen weiteren.
 - **Schwierigkeit nach Phase oder Runde** — gezogen wird gleichverteilt, Regler gibt es keinen.
-- **Anomalie-Erkennung** unrealistisch schneller Treffer — dieselbe Begründung wie bei Musterung.
+- **Anomalie-Erkennung** unrealistisch schneller Treffer — dieselbe Begründung wie bei `find-pattern`.
 
 ## Dem Bauenden überlassen
 

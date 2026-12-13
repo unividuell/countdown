@@ -47,7 +47,7 @@ function useCommunity(e: EditionResponse | null) {
 
 const games: GameEntry[] = [
   { id: 'echo-locate', displayName: 'Peilung', weight: 'OFTEN' },
-  { id: 'song-snippet', displayName: 'Anspielung', weight: 'NORMAL' },
+  { id: 'song-snippet', displayName: 'Songblitz', weight: 'NORMAL' },
 ]
 
 beforeEach(() => {

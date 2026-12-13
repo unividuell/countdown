@@ -4,7 +4,7 @@
  *
  *   soundOutput (decoration) ─┐
  *   usePlayback (clips)  ─────┼─▶ master (gain: volume²) ─▶ destination
- *   EchoEngine (Peilung) ─────┘
+ *   EchoEngine (echo-locate) ─┘
  */
 import { effectScope, watch } from 'vue'
 import { useGameVolume, volumeGain } from './useGameVolume'

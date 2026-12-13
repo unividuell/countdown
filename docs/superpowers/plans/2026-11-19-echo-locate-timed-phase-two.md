@@ -1,16 +1,16 @@
-# Peilung: Phase zwei auf Zeit, Klick und langer Klick — Plan
+# `echo-locate`: Phase zwei auf Zeit, Klick und langer Klick — Plan
 
-Spec: `docs/superpowers/specs/2026-10-25-peilung-design.md`. Ersetzt die Ping-Kosten aus
-`2026-11-19-peilung-unlimited-pings.md` (Clemens, 2026-11-19: „Irrweg“).
+Spec: `docs/superpowers/specs/2026-10-25-echo-locate-design.md`. Ersetzt die Ping-Kosten aus
+`2026-11-19-echo-locate-unlimited-pings.md` (Clemens, 2026-11-19: „Irrweg“).
 
 ## Entscheidungen (Clemens)
 
-- Phase zwei auf Zeit wie Verrohrung/Platzierung: `timed = phase == TWO`, `requiresReveal` und
+- Phase zwei auf Zeit wie `turn-pipes`/`place-patch`: `timed = phase == TWO`, `requiresReveal` und
   `scoresOnDuration` = `timed`. Gate in beiden Phasen der Toleranzkreis ≤ 1,5.
 - Ping-Kosten zurück: `pingCost`, `score`, `GuessContext.stage`, Balken, Formel, *-Legende, „Wenige
   Pings werden belohnt.“ raus.
 - Versiegelung (geteilter `RevealCover`) nennt die Anzahl der Sprüche. Nach dem Aufheben läuft das
-  Spiel sofort: der erste Klick ist der erste Ping. Peilungs eigene Abdeckung entfällt (beide Phasen).
+  Spiel sofort: der erste Klick ist der erste Ping. Die eigene Abdeckung von `echo-locate` entfällt (beide Phasen).
 - Kurzer Klick: Ping, in der Welle Markierung. Langer Klick: Pin setzen/entfernen, jederzeit.
   Umschalter entfällt.
 - „Zurücksetzen“-Knopf entfällt; rechtsbündiger Link unter dem Feld: Besen-Icon + „Markierungen

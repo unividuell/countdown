@@ -39,7 +39,7 @@ const props = defineProps<{
         <template v-else>Beide Pins müssen im Toleranzkreis um ihren Spruch liegen.</template>
       </template>
       <template #closest>
-        <!-- Phase two, on the clock like Verrohrung's „heißer Zuber“. -->
+        <!-- Phase two, on the clock like `turn-pipes`'s „heißer Zuber“. -->
         <template v-if="props.clips === 1">
           Dein Pin im Toleranzkreis — und von allen, die das schaffen, die kürzeste Zeit.
         </template>

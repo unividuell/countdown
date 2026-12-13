@@ -3,7 +3,7 @@ import { posterName, rampLabel, roundLabel, stakeLine } from '@/ui/ramp/posterTe
 
 describe('posterName', () => {
   it('upper-cases ß to ẞ so CSS does not turn it into SS', () => {
-    expect(posterName('Anmaßung')).toBe('Anmaẞung')
+    expect(posterName('Augenmaß')).toBe('Augenmaẞ')
   })
 })
 
@@ -29,8 +29,8 @@ describe('stakeLine', () => {
 
 describe('rampLabel', () => {
   it('names the round and game, without the stake in phase one', () => {
-    expect(rampLabel({ game: 'Verrohrung', roundNumber: -98, phaseTwo: false, points: null })).toBe(
-      'Aktuelle Runde −98: Verrohrung. Öffnen.',
+    expect(rampLabel({ game: 'Rohrbruch', roundNumber: -98, phaseTwo: false, points: null })).toBe(
+      'Aktuelle Runde −98: Rohrbruch. Öffnen.',
     )
   })
 

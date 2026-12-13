@@ -23,10 +23,10 @@
  *   anna            160      −40  01:05     1
  *                  [cm]     [cm]  [mm:ss]
  *
- * Rows that are no player's — Anmaßung's Kollektiv Kommune — come through the `foot` slot, which
+ * Rows that are no player's — `paint-ratio`'s Kollektiv Kommune — come through the `foot` slot, which
  * gets the table's columns (the clock included) and stands above the units.
  *
- * A game may fill the name cell through the `name` slot — Entstauber puts a button there that picks
+ * A game may fill the name cell through the `name` slot — `deduster` puts a button there that picks
  * the player's line in its curve.
  */
 import { computed } from 'vue'

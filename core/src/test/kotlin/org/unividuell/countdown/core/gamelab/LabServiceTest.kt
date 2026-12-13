@@ -75,14 +75,14 @@ class LabServiceTest(
     @MockkBean lateinit var memberships: MembershipQuery
     @MockkBean lateinit var identities: MemberIdentityQuery
 
-    // Spot Object's judge resolves a country through this on every guess — mocked so the loop test
+    // `spot-object`'s judge resolves a country through this on every guess — mocked so the loop test
     // below does not reach out to Google for real.
     @MockkBean lateinit var countries: CountryLookup
 
-    // Entstauber draws from the image pool; one fake image keeps it drawable and off the database.
+    // `deduster` draws from the image pool; one fake image keeps it drawable and off the database.
     @MockkBean lateinit var pool: ImagePoolQuery
 
-    // Peilung draws from the audio pool; one short clip keeps it available and off the database.
+    // `echo-locate` draws from the audio pool; one short clip keeps it available and off the database.
     @MockkBean lateinit var audio: AudioPoolQuery
 
     private val communityId = UUID.randomUUID()
@@ -181,7 +181,7 @@ class LabServiceTest(
 
         response.seed shouldBe 42
         response.game shouldBe "guess-hue"
-        response.displayName shouldBe "Farbausmalung"
+        response.displayName shouldBe "Farbgespür"
         response.payload shouldBe expectedPayload(seed = 42)
         response.me.shouldBeNull()
         response.others.shouldBeEmpty()
@@ -796,7 +796,7 @@ class LabServiceTest(
         response.payload.shouldNotBeNull()
     }
 
-    /** The lab mirrors the round: its own reveal stamp is the span Entstauber checks a run against. */
+    /** The lab mirrors the round: its own reveal stamp is the span `deduster` checks a run against. */
     @Test
     fun `a run handed in faster than it can be played is marked in the lab too`() {
         val (community, mine) = aCommunityWithTwoMembers()

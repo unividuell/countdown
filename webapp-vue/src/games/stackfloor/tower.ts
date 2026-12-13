@@ -1,5 +1,5 @@
 /**
- * Hochstapler's tower: where the sliding bar is, what is left once its overhang is cut, and the
+ * `stack-floor`'s tower: where the sliding bar is, what is left once its overhang is cut, and the
  * whole tower from a list of click times. Integer-only.
  *
  * Mirror of `core/src/main/kotlin/org/unividuell/countdown/core/stackfloor/Tower.kt` — change Kotlin

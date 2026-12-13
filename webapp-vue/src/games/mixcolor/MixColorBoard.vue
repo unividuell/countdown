@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Playing Anrührung: the target field with the circle in it, the fill bar, one nozzle per pigment
+ * Playing `mix-color`: the target field with the circle in it, the fill bar, one nozzle per pigment
  * and the hold that hands in.
  *
  *   ┌──────────────────┐

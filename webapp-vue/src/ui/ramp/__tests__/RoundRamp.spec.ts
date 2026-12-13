@@ -20,7 +20,7 @@ vi.mock('@/ui/useSoundAwake', async () => {
 // The mock is a plain ref the tests set; the real one is a read-only computed.
 const stage = soundOnStage as unknown as Ref<boolean>
 
-const scene: RampScene = { game: 'Anmaßung', roundNumber: -98, phaseTwo: true, points: 12 }
+const scene: RampScene = { game: 'Farbgewicht', roundNumber: -98, phaseTwo: true, points: 12 }
 
 // Shows what the card's contents would see of the curtain.
 const Card = defineComponent({

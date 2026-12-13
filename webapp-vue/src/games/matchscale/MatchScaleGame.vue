@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Augenmaß: which card the round is on, and the one place `unknown` becomes typed. The board
+ * `match-scale`: which card the round is on, and the one place `unknown` becomes typed. The board
  * until the server reveals the factor, then the reveal.
  */
 import { computed, ref, watch } from 'vue'

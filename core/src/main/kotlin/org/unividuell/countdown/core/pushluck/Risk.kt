@@ -1,6 +1,6 @@
 package org.unividuell.countdown.core.pushluck
 
-/** Drückeberger's rules, pure: when a click blows, and where phase one's hidden N lies. */
+/** `push-luck`'s rules, pure: when a click blows, and where phase one's hidden N lies. */
 object Risk {
 
     /** Click [stage] (from 0) blows on a roll 0..99 below its risk: the first never, from 100 on always. */

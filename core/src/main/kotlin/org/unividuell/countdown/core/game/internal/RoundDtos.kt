@@ -99,7 +99,7 @@ data class OtherPlayDto(
     /** The game master's verdict, shown openly: it would otherwise be the one hidden move. */
     val adminOverride: Boolean? = null,
     /**
-     * The inputs only, without the answers: the reveal needs where the others stepped (Peilung's
+     * The inputs only, without the answers: the reveal needs where the others stepped (`echo-locate`'s
      * ping positions), not what each step told them.
      */
     val steps: List<JsonNode> = emptyList(),

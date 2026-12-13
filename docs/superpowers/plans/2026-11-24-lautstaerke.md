@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Ziel:** Ein Lautstärkewert für alles, was die App abspielt, mit Regler im Menü, in Anspielung, Peilung; Mute = 0.
+**Ziel:** Ein Lautstärkewert für alles, was die App abspielt, mit Regler im Menü, in `song-snippet`, `echo-locate`; Mute = 0.
 
 **Architektur:** `games:volume` in localStorage ist der einzige Zustand; `useGameSound()` wird daraus abgeleitet. Ein Master-Gain pro `AudioContext` vor `destination`, an dem Dekoklänge, `usePlayback` und `EchoEngine` hängen. Eine Komponente `VolumeSlider`, ein Hinweis `SoundOffNotice`.
 
@@ -17,15 +17,15 @@
 - Mute-Knopf: Ton an → Wert `0`; Ton aus → Wert `0.8`. Regler auf 0 = stumm. Kein ausgegrauter Zustand.
 - Nutzertext deutsch mit `„…“`: `aria-label="Lautstärke"`, Hinweis „Ton ist aus“.
 - Tap-Ziel 44 px (`h-11`). Mobile-first.
-- `VOLUME` aus `woodKnock.ts` entfällt samt Verwendungen. Peilungs `MASTER_GAIN = 0.6` bleibt.
+- `VOLUME` aus `woodKnock.ts` entfällt samt Verwendungen. `MASTER_GAIN = 0.6` von `echo-locate` bleibt.
 - Kommentare/Commits englisch, Commit-Regeln aus `CLAUDE.md`. Nach jedem Task `pnpm test`, `pnpm lint` (Ausgabe auf `warning` prüfen), `pnpm exec vue-tsc -b` in `webapp-vue/`.
 
 ## Review-Fokus
 
 1. Mute-Knopf bei Wert 0 → springt auf 0,8, nicht auf einen kleinen Rest. (Test in Task 1)
-2. Wert ändert sich, während ein Song oder Peilungs Bett läuft → Pegel folgt sofort, ohne Knacken (Rampe). (Task 2)
+2. Wert ändert sich, während ein Song oder das Bett von `echo-locate` läuft → Pegel folgt sofort, ohne Knacken (Rampe). (Task 2)
 3. Fallback über `<audio>`-Element (kein `AudioContext`): `element.volume` folgt dem Wert. (Task 2)
-4. Peilung Phase 2: Höhe der versiegelten Ansicht = Höhe des Boards unter dem Feld; nichts springt nach START. (Task 6)
+4. `echo-locate` Phase 2: Höhe der versiegelten Ansicht = Höhe des Boards unter dem Feld; nichts springt nach START. (Task 6)
 5. Drawer offen, Regler fokussiert: Tab-Zyklus und Klick-außen schließen nicht versehentlich. (Task 4)
 
 ---
@@ -104,7 +104,7 @@
 - [ ] **Schritt 3:** Name-Block durch `<div data-test="nav-volume" class="absolute left-0 flex items-center pl-5" :style="nameStyle"><VolumeSlider class="w-full" /></div>` ersetzen; `viewerName` und den `user.username`-Bezug nur dafür entfernen. `nameStyle` → `volumeStyle`.
 - [ ] **Schritt 4:** PASS; Commit „Put the volume slider in the menu's name row“
 
-### Task 5: Anspielung und Pool
+### Task 5: `song-snippet` und Pool
 
 **Dateien:**
 - Ändern: `games/songsnippet/SongSnippetBoard.vue:204`, `games/songsnippet/SongPlayerReveal.vue:150`, `audio/AudioPool.vue` (über `<ul>`)
@@ -113,9 +113,9 @@
 - [ ] **Schritt 1: Failing Tests** — Board und Auflösung: linke Spur enthält `[data-test="volume"]` vor `stop`/`stop-solution`; `sound-off` bei Wert 0 sichtbar. Pool: `sound-off` bei Wert 0.
 - [ ] **Schritt 2:** FAIL
 - [ ] **Schritt 3:** Linke Spur: `<span class="flex min-w-0 items-center justify-self-end gap-3 pr-4"><VolumeSlider class="w-20 min-w-0" /> <button …stop…/></span>`. `SoundOffNotice` zentriert unter der Play-Zeile (Board, Auflösung), über der Liste (Pool).
-- [ ] **Schritt 4:** PASS; Commit „Offer the volume slider beside Anspielung's stop“
+- [ ] **Schritt 4:** PASS; Commit „Offer the volume slider beside song-snippet's stop“
 
-### Task 6: Peilung — Regler, Hörprobe, Phase-2-Zeilen unter dem Vorhang
+### Task 6: `echo-locate` — Regler, Hörprobe, Phase-2-Zeilen unter dem Vorhang
 
 **Dateien:**
 - Neu: `games/echolocate/EchoLocateControls.vue` (Status, Pin-Hinweis, Abgeben-Zeile mit Regler links, `SoundOffNotice`)
@@ -133,7 +133,7 @@
   - `useVolumePreview`: zwei `onAdjust` in 100 ms → ein Bett mit Gain 1 gestartet; nach 400 ms gestoppt; ohne laufenden Graphen nichts gestartet
 - [ ] **Schritt 2:** FAIL
 - [ ] **Schritt 3:** Implementieren. Versiegelte Ansicht: `EchoLocateControls` mit `statusLine` des Leerlaufs (`'1. Klick: Ping, 2. Klick: Markieren'`), `PIN_HINT` (Konstante dafür nach `EchoLocateControls` oder `flow.ts` exportieren), `canHandIn=false`, `hasRings=false`, `touching=false`, `colorHex` aus `useMyColorHex`.
-- [ ] **Schritt 4:** PASS; Commit „Give Peilung the volume slider and a noise probe“; separater Commit „Lay out Peilung's controls under the sealed cover“, falls trennbar.
+- [ ] **Schritt 4:** PASS; Commit „Give echo-locate the volume slider and a noise probe“; separater Commit „Lay out echo-locate's controls under the sealed cover“, falls trennbar.
 
 ### Task 7: Guideline und Prüfung im Browser
 
@@ -141,6 +141,6 @@
 - Ändern: `.claude/guidelines/frontend-state.md` (Sound-Abschnitt: „One sound switch, in the header“ → ein Wert, Mute = 0, Regler-Orte; „a game whose sound is the game plays on“ streichen; „one master level (`VOLUME`)“ → Master-Gain in `masterOutput`)
 
 - [ ] **Schritt 1:** Guideline anpassen (wenige Zeilen, Regeln, keine Historie)
-- [ ] **Schritt 2:** Browser-Pane, mobile Breite: Menü offen (Regler in der Namenszeile), Anspielung im Labor (Regler neben Stopp, Hinweis bei 0), Peilung Phase 1/2 im Labor (kein Sprung nach START), Pool. Screenshots.
+- [ ] **Schritt 2:** Browser-Pane, mobile Breite: Menü offen (Regler in der Namenszeile), `song-snippet` im Labor (Regler neben Stopp, Hinweis bei 0), `echo-locate` Phase 1/2 im Labor (kein Sprung nach START), Pool. Screenshots.
 - [ ] **Schritt 3:** iOS-Simulator: Hörprobe nach Tipp auf den Regler; dokumentieren, ob ein reiner Drag stumm bleibt.
 - [ ] **Schritt 4:** Commit „Document the one volume value“
