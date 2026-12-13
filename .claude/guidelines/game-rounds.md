@@ -260,11 +260,13 @@ two). `difficultyOf` (`Difficulty.kt`) is its one source for a real round:
 - **Giving up is `guessed_at` set with no `guess`:** not qualifying, zero points, solution gate
   open.
 - **A stage can carry data: the step.** `GameType.step(params, stage, input)` answers one move
-  (Peilung's ping). The input is stored, the answer never: `step` is pure and recomputed from the
-  frozen params. `round_plays.steps` holds one entry per stage (JSON `null` without input), written
-  with the stage in one statement. `MyPlayDto.steps` carries input and answer, `OtherPlayDto.steps`
-  only inputs. A step answer may read the earlier inputs (`StepContext`); `judge` sees the stored
-  inputs (`GuessContext.steps`).
+  (Peilung's ping). What the game chooses to store (`storedStep`, by default the input) is stored,
+  the answer never: `step` is pure and recomputed from the frozen params. Drückeberger stores a
+  server roll; its `StepRandom` is `SecureRandom` in production, fixed in tests.
+  `round_plays.steps` holds one entry per stage (JSON `null` without input), written with the
+  stage in one statement. `MyPlayDto.steps` carries input and answer, `OtherPlayDto.steps`
+  only the stored steps. A step answer may read the earlier stored steps (`StepContext`); `judge`
+  sees them all (`GuessContext.steps`).
 - **A ladder unlimited for the player is finite for the row:** `stages` is a hidden ceiling
   (Peilung: 999 pings + 1). Peilung does not charge its steps in the score: phase two on time
   rewards few steps by itself.

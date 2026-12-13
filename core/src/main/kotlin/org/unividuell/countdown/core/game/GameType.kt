@@ -251,6 +251,15 @@ interface GameType<P : Any> {
         step(params = params, stage = stage, input = input)
 
     /**
+     * What `round_plays.steps` keeps for the step from [stage], given the player's [input]. By default
+     * the input itself; a game may store something else, e.g. a roll drawn with [random] (Drückeberger).
+     * Validated by [step] and stored as is. May throw [InvalidStepException] → 400, before anything is
+     * written.
+     */
+    fun storedStep(params: P, stage: Int, input: JsonNode?, context: StepContext, random: StepRandom): JsonNode? =
+        input
+
+    /**
      * The round's binary assets, each named and with its [AssetVisibility]; none by default. Plain
      * bytes: the framework seals what opens by stage. Expensive — may perform network I/O — and
      * called once per round: at materialisation for a real round, on first need for a lab round.

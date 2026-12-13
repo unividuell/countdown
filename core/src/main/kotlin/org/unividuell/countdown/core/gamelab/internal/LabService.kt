@@ -19,6 +19,7 @@ import org.unividuell.countdown.core.game.InvalidStepException
 import org.unividuell.countdown.core.game.Judgement
 import org.unividuell.countdown.core.game.Phase
 import org.unividuell.countdown.core.game.RoundContext
+import org.unividuell.countdown.core.game.StepRandom
 import org.unividuell.countdown.core.game.StoredAsset
 import org.unividuell.countdown.core.game.Vote
 import org.unividuell.countdown.core.game.VoteTally
@@ -55,6 +56,7 @@ class LabService(
     private val identities: MemberIdentityQuery,
     private val store: LabRoundStore,
     private val catalog: GameCatalog,
+    private val stepRandom: StepRandom,
 ) {
 
     private val logger = KotlinLogging.logger {}
@@ -213,15 +215,22 @@ class LabService(
         val stages = handle.stages(playing.params)
         // No skip off the top: the exits up there are the terminal guess, or giving up.
         if (fromStage < 0 || fromStage >= stages - 1) throw LabStageMovedOnException()
-        // Validated before the write: an invalid input must not spend the stage. The answer itself
-        // is recomputed for the response.
-        handle.step(
-            params = playing.params, stage = fromStage, input = input,
-            earlier = store.stepsOf(communityId = communityId, gameId = gameId, round = playing, userId = userId),
+
+        // As PlayService.skip: no draw against steps of another stage. Stage before steps, so a step
+        // racing in between only lengthens what is read, never hides it.
+        val stage = store.stageOf(communityId = communityId, gameId = gameId, round = playing, userId = userId)
+        if (stage != fromStage) throw LabStageMovedOnException()
+
+        // What the game chose to store is validated before the write: an invalid step must not spend
+        // the stage. The answer itself is recomputed for the response.
+        val earlier = store.stepsOf(communityId = communityId, gameId = gameId, round = playing, userId = userId)
+        val stored = handle.storedStep(
+            params = playing.params, stage = fromStage, input = input, earlier = earlier, random = stepRandom,
         )
+        handle.step(params = playing.params, stage = fromStage, input = stored, earlier = earlier)
         val advanced = store.advanceStage(
             communityId = communityId, gameId = gameId, round = playing, userId = userId, expected = fromStage,
-            input = input,
+            input = stored,
         )
         if (!advanced) throw LabStageMovedOnException()
         return respond(
