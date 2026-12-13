@@ -90,6 +90,9 @@
         .join('')
     }
 
+    // The holes of frame n of a shot: one list for all, or one per frame (the last one holding).
+    const holesAt = (at, n) => (Array.isArray(at[0]?.[0]) ? at[Math.min(at.length - 1, n)] : at)
+
     window.renderFrame = async (frame) => {
       const shot = timeline.findLast((s) => frame >= s.first) ?? timeline[0]
       const p = clamp01((frame - shot.first) / (shot.last - shot.first))
@@ -139,6 +142,7 @@
       // A dissolve out of a terminal: the previous shot's terminal runs on over the picture, fading.
       // With holes it stays inside them, as if seen through the picture, until they close:
       //   holes: { at: [[x, y, r], …] (x, y of the frame, r of its width), open: s, close: s }
+      // `at` may also hold one such list per frame of the shot, for holes moving with a camera.
       const prev = timeline[timeline.indexOf(shot) - 1]
       const outside = shot.dissolve ? 1 - clamp01(secondsIn / shot.dissolve) : 0
       const holes = shot.holes ? 1 - clamp01((secondsIn - shot.holes.open) / (shot.holes.close - shot.holes.open)) : 0
@@ -149,7 +153,7 @@
       }
       const [w, h] = [$('stage').clientWidth, $('stage').clientHeight]
       $('term').style.maskImage = through && shot.holes
-        ? [...shot.holes.at.map(([x, y, r]) =>
+        ? [...holesAt(shot.holes.at, frame - shot.first).map(([x, y, r]) =>
           `radial-gradient(circle at ${x * w}px ${y * h}px, rgba(0,0,0,${holes}) ${r * w}px, transparent ${r * w + 1.5}px)`),
         `linear-gradient(rgba(0,0,0,${outside}), rgba(0,0,0,${outside}))`].join(', ')
         : ''

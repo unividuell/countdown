@@ -1,7 +1,7 @@
 // Records trailer 1's clips from the local app, light. recordGuarded checks every clip for the name.
 //   cd t1-silvester && SCALE=6 node motion.mjs            -> all
 //   cd t1-silvester && SCALE=2 node motion.mjs deduster   -> only these, quick look
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 import { open, login, BASE, session, lab, clipOf, assertNoName, recordGuarded } from '../lib.mjs'
 import { prepare } from '../record.mjs'
@@ -40,21 +40,60 @@ function holesIn(file, guesses) {
   })
 }
 
+// Each predicted hole [x, y, r] fitted to the rim of its dot in the picture: the board's ground is
+// darker than any dot, so rim pixels are dot pixels with ground beside them. Only those near the
+// predicted rim count (a neighbour dot is no rim of this one); a circle is fitted through them
+// (least squares, Kåsa). With the rim off the picture the prediction stands. r gets a pixel.
+function fitHoles(file, predicted) {
+  const [W, Hp] = [540, 960]
+  const px = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-vf', `scale=${W}:${Hp},format=gray`, '-f', 'rawvideo', '-'])
+  const dot = (x, y) => px[y * W + x] > 22
+  return predicted.map(([hx, hy, hr]) => {
+    const [cx, cy, r] = [hx * W, hy * Hp, hr * W]
+    let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, sz = 0, sxz = 0, syz = 0
+    for (let y = 1; y < Hp - 1; y++) for (let x = 1; x < W - 1; x++) {
+      if (!dot(x, y) || Math.abs(Math.hypot(x - cx, y - cy) - r) > 0.15 * r + 4) continue
+      if (dot(x - 1, y) && dot(x + 1, y) && dot(x, y - 1) && dot(x, y + 1)) continue
+      const z = x * x + y * y
+      n++; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; sz += z; sxz += x * z; syz += y * z
+    }
+    if (n < 40) return [hx, hy, hr]
+    // Solve [sxx sxy sx; sxy syy sy; sx sy n] [D E F] = -[sxz syz sz] (Cramer).
+    const det3 = (m) => m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6])
+    const A = [sxx, sxy, sx, sxy, syy, sy, sx, sy, n]
+    const b = [-sxz, -syz, -sz]
+    const col = (k) => A.map((v, j) => (j % 3 === k ? b[Math.floor(j / 3)] : v))
+    const d = det3(A)
+    const [D, E, F] = [0, 1, 2].map((k) => det3(col(k)) / d)
+    const [fx, fy] = [-D / 2, -E / 2]
+    return [fx / W, fy / Hp, (Math.sqrt(fx * fx + fy * fy - F) + 1) / W].map((v) => Math.round(v * 1e4) / 1e4)
+  })
+}
+
+if (want('frame-holes')) {
+  // Refits the holes of the recorded frame clip (the frame take ends with this).
+  const holes = JSON.parse((await readFile('shots/frame-dot.js', 'utf8')).replace(/^window\.FRAME_HOLES = /, ''))
+  const fitted = holes.map((p, i) => fitHoles(`clips/frame/${String(i).padStart(4, '0')}.jpg`, p))
+  await writeFile('shots/frame-dot.js', `window.FRAME_HOLES = ${JSON.stringify(fitted)}\n`)
+  console.log('frame holes', fitted[0], fitted[32], fitted.at(-1))
+}
+
 if (want('frame')) {
   // The new frame as one camera move, each frame rendered sharp at its region (camera.mjs), sound off:
   //
-  //   0     inside one column of the countdown card, two stacked dots fill the picture
-  //   72    one of them flips (the seconds tick)
+  //   0     deep inside the upper dot of a column of the countdown card, its rim far off screen; out
+  //         until the rim cuts the picture, on until the column's two dots fill it (50)
+  //   72    the upper one flips (the seconds tick)
   //   83    out to the whole page, which rests with a little zoom left; at 150 a tap on the header
   //         countdown resets its board
-  //   300   in to the sound switch, which goes on at 392: the frame the earlier speaker shot had on
+  //   316   in to the sound switch, which goes on at 392: the frame the earlier speaker shot had on
   //         the beat (comp.html, chapter 4)
   //
   // Which pair flips when is learnt first: 20 s of the card's dots, no pictures. The seconds' units
   // repeat every 10 s, so a pair that flipped at f and f + 10 s flips again 10 s later; the
-  // recording starts so that this flip lands on FLIP. The dots it opens on go to shots/frame-dot.js,
-  // for the holes the terminal shows through.
-  const [FLIP, OUT, SPEAKER, TAP, SOUND_ON, FRAMES, PERIOD] = [72, [83, 128], [300, 328], 150, 392, 470, 300]
+  // recording starts so that this flip lands on FLIP. Where the dots sit in each opening frame goes
+  // to shots/frame-dot.js, for the holes the terminal shows through.
+  const [IN, FLIP, OUT, SPEAKER, TAP, SOUND_ON, FRAMES, PERIOD] = [[0, 50], 72, [83, 128], [316, 344], 150, 392, 470, 300]
   const VIEW = [360, 640]
   const { browser, page } = await session('/c/huettehuette/', { height: 640, ...LIGHT })
   const toggle = page.getByRole('button', { name: 'Ton' })
@@ -92,14 +131,16 @@ if (want('frame')) {
     const quiet = (a, b) => !flips.some((n) => n >= a && n < b)
     const f = flips.find((n) => n >= FLIP && n < PERIOD && flips.some((m) => Math.abs(m - n - PERIOD) <= 1)
       && quiet(n - FLIP, n) && quiet(n + PERIOD - FLIP, n + PERIOD - 1))
-    return f === undefined ? [] : [{ x, y: y + below.dy / 2, d, f, dist: Math.hypot(x - mid[0], y - mid[1]) }]
+    return f === undefined ? [] : [{ x, y: y + below.dy / 2, d, f, pitch: below.dy, dist: Math.hypot(x - mid[0], y - mid[1]) }]
   }).sort((a, b) => a.dist - b.dist)
   if (!pairs.length) throw new Error('frame: no dot pair flips on a steady beat')
-  const { x, y, d, f } = pairs[0]
+  const { x, y, d, f, pitch } = pairs[0]
   for (let n = 0; n < f - FLIP; n++) await tick()
 
   // The camera's regions, and its path through them.
   const DOT = { x, y, w: d / 0.9 }
+  const top = [x, y - pitch / 2]
+  const DEEP = { x: top[0], y: top[1], w: d / 5 }
   const FULL = { x: 180, y: 320, w: 360 }
   const REST = { x: 180, y: 288, w: 324 }
   const spk = [sound.x + sound.width / 2, sound.y + sound.height / 2]
@@ -107,13 +148,14 @@ if (want('frame')) {
   const SPK_END = inside({ x: spk[0], y: spk[1], w: 130 }, VIEW)
   const span = (i, [a, b]) => Math.min(1, Math.max(0, (i - a) / (b - a)))
   const camera = (i) => inside(
-    i < OUT[0] ? DOT
-      : i < OUT[1] ? between(DOT, FULL, [x, y], easeInOut(span(i, OUT)))
-        : i < SPEAKER[0] ? between(FULL, REST, [180, 320], span(i, [OUT[1], SPEAKER[0]]))
-          : i < SPEAKER[1] ? between(REST, SPK, spk, easeInOut(span(i, SPEAKER)))
-            : between(SPK, SPK_END, spk, span(i, [SPEAKER[1], FRAMES])), VIEW)
+    i < IN[1] ? between(DEEP, DOT, top, easeInOut(span(i, IN)))
+      : i < OUT[0] ? DOT
+        : i < OUT[1] ? between(DOT, FULL, [x, y], easeInOut(span(i, OUT)))
+          : i < SPEAKER[0] ? between(FULL, REST, [180, 320], span(i, [OUT[1], SPEAKER[0]]))
+            : i < SPEAKER[1] ? between(REST, SPK, spk, easeInOut(span(i, SPEAKER)))
+              : between(SPK, SPK_END, spk, span(i, [SPEAKER[1], FRAMES])), VIEW)
 
-  // Every dot in the opening picture, as [x, y] of the frame and r of its width.
+  // Every dot in the column picture, as [x, y] of the frame and r of its width.
   const h = H(DOT)
   const guesses = at
     .filter(([dx, dy, dd]) => Math.abs(dx - x) < DOT.w / 2 + dd / 2 && Math.abs(dy - y) < h / 2 + dd / 2)
@@ -130,9 +172,17 @@ if (want('frame')) {
 
   // The holes from the picture itself: zoomed this deep, the page snaps its layers a fraction of a
   // CSS px off what the DOM reports, enough for a dot's rim to peek past its hole.
-  const holes = holesIn('clips/frame/0000.jpg', guesses)
+  // Fitted on a column frame, in page px, then seen through the camera of every opening frame.
+  const fitted = holesIn(`clips/frame/${String(IN[1] + 5).padStart(4, '0')}.jpg`, guesses)
+    .map(([hx, hy, hr]) => [DOT.x + (hx - 0.5) * DOT.w, DOT.y + (hy - 0.5) * h, hr * DOT.w])
+  const round = (v) => Math.round(v * 1e4) / 1e4
+  const holes = Array.from({ length: FLIP }, (_, i) => {
+    const r = camera(i)
+    const predicted = fitted.map(([px, py, pr]) => [(px - r.x) / r.w + 0.5, (py - r.y) / H(r) + 0.5, pr / r.w].map(round))
+    return fitHoles(`clips/frame/${String(i).padStart(4, '0')}.jpg`, predicted)
+  })
   await writeFile('shots/frame-dot.js', `window.FRAME_HOLES = ${JSON.stringify(holes)}\n`)
-  console.log('frame: pair', pairs[0], 'of', pairs.length, 'holes', holes)
+  console.log('frame: pair', pairs[0], 'of', pairs.length, 'holes', holes[0], holes.at(-1))
 }
 
 if (want('speaker')) {

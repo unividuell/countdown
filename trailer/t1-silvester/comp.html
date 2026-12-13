@@ -56,10 +56,11 @@
     // should pass for the end); on the drop ssh, and docker compose starts the own stack.
     { t: T(7), terminal: window.TERMINAL_LINES },
 
-    // 4 The new frame as one camera move (motion.mjs): it opens inside one column of the countdown
-    // card, its dots holes the terminal still shows through; they close, one dot flips, the camera
-    // pulls out to the page and rests, then goes in to the sound switch, on at its beat.
-    { t: T(13), clip: 'frame', from: 0, rate: 1, dissolve: 0.8, holes: { at: FRAME_HOLES, open: 1.5, close: 2.1 }, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.5, 1)] },
+    // 4 The new frame as one camera move (motion.mjs): it opens deep inside a dot of the countdown
+    // card, a hole far bigger than the picture with the terminal behind; out until its rim cuts the
+    // picture, on to the column, whose holes close; one dot flips, the camera pulls out to the page
+    // and rests, then goes in to the sound switch, on at its beat.
+    { t: T(13), clip: 'frame', from: 0, rate: 1, holes: { at: FRAME_HOLES, open: 1.8, close: 2.2 }, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.5, 1)] },
 
     // 5 The group photo, mostly covered, the whole game card, up to the hit at 0:50,2.
     { t: T(20), clip: 'deduster', from: 0, rate: 1, cams: [cam(0.5, 0.45, 0.92), cam(0.5, 0.42, 0.8)] },
