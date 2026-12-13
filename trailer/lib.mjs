@@ -1,9 +1,10 @@
 import { chromium } from 'playwright-core'
+import { prepare } from './record.mjs'
 
 export const BASE = 'http://localhost:5173'
 
 // 360x640 CSS px at 3x = 1080x1920 device px, i.e. native 9:16 full HD.
-export async function open({ scale = 3, state } = {}) {
+export async function open({ scale = 3, state, theme = 'dark' } = {}) {
   const browser = await chromium.launch({ channel: 'chrome', headless: true })
   const context = await browser.newContext({
     viewport: { width: 360, height: 640 },
@@ -11,7 +12,7 @@ export async function open({ scale = 3, state } = {}) {
     isMobile: true,
     hasTouch: true,
     locale: 'de-DE',
-    colorScheme: 'dark',
+    colorScheme: theme,
     // Relative to this file, so scripts in a trailer folder share the root login.
     storageState: state && new URL(state, import.meta.url).pathname,
   })
@@ -23,4 +24,49 @@ export async function login(page, name = 'Bender') {
   await page.goto(BASE + '/login/start')
   await page.locator('button[type=submit]', { hasText: name }).first().click()
   await page.waitForLoadState('networkidle')
+}
+
+// A fresh page per clip, its clock paused before the app boots, logged in via state.json.
+export async function session(path, { height = 1100, settle = 3000, scale = Number(process.env.SCALE ?? 6), theme = 'dark' } = {}) {
+  const { browser, context, page } = await open({ scale, state: 'state.json', theme })
+  await prepare(context)
+  await page.setViewportSize({ width: 360, height })
+  await page.clock.install()
+  await page.clock.pauseAt(new Date(Date.now() + 5000))
+  await page.goto(BASE + path)
+  await page.waitForTimeout(1500)
+  // Let the page reach its resting state in virtual time.
+  if (settle) { await page.clock.runFor(settle); await page.waitForTimeout(800) }
+  return { browser, page }
+}
+
+// A fresh seed is a fresh round: an earlier clip's hand-in would leave the board sealed.
+export const lab = (game, { seed = 1000 + Math.floor(Math.random() * 1e6), ...opts } = {}) =>
+  session(`/c/huettehuette/lab/${game}?seed=${seed}`, opts)
+
+// A clip rectangle from an element's box, padded.
+export async function clipOf(page, selector, pad = 0, extra = {}) {
+  const b = await page.locator(selector).first().boundingBox()
+  return [b.x - pad, b.y - pad + (extra.dy ?? 0), b.width + 2 * pad, extra.h ?? b.height + 2 * pad]
+}
+
+// Trailer 1 must not show the new name: throws if a visible element inside clip [x, y, w, h]
+// says "daily" in its own text, alt, aria-label or title.
+export async function assertNoName(page, clip) {
+  const hits = await page.evaluate(([x, y, w, h]) => {
+    const said = (el) => [
+      ...[...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent),
+      el.getAttribute('alt'), el.getAttribute('aria-label'), el.getAttribute('title'),
+    ].filter(Boolean).join(' ')
+    return [...document.querySelectorAll('body *')].flatMap((el) => {
+      const text = said(el)
+      if (!/daily/i.test(text)) return []
+      const r = el.getBoundingClientRect()
+      const s = getComputedStyle(el)
+      const shown = r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && Number(s.opacity) > 0
+      const inside = r.right > x && r.left < x + w && r.bottom > y && r.top < y + h
+      return shown && inside ? [`<${el.tagName.toLowerCase()}> "${text.trim()}"`] : []
+    })
+  }, clip)
+  if (hits.length) throw new Error(`new name "daily" in the clip: ${hits.join(', ')}`)
 }

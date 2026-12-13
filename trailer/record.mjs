@@ -30,7 +30,8 @@ export async function prepare(context) {
  * @param step   async (i) => {...} runs before each frame, e.g. to move the mouse
  */
 export async function record(page, name, { clip, frames, fps = 30, slow = 1, step }) {
-  const dir = `clips/${name}`
+  // CLIPS_DIR lets a trial run write elsewhere instead of overwriting a clip the cut uses.
+  const dir = `${process.env.CLIPS_DIR ?? 'clips'}/${name}`
   await rm(dir, { recursive: true, force: true })
   await mkdir(dir, { recursive: true })
   const dt = 1000 / fps / slow

@@ -1,34 +1,11 @@
 // Records the moving clips. SCALE=2 for a quick look, default 6 for the cut.
 //   node motion.mjs            -> all clips
 //   node motion.mjs echo hue   -> only these
-import { open, login, BASE } from '../lib.mjs'
+import { open, login, BASE, session, lab, clipOf } from '../lib.mjs'
 import { prepare, record } from '../record.mjs'
 
-const SCALE = Number(process.env.SCALE ?? 6)
 const only = process.argv.slice(2)
 const want = (name) => only.length === 0 || only.includes(name)
-
-// A fresh page per clip, its clock paused before the app boots.
-async function session(path, { height = 1100, settle = 3000 } = {}) {
-  const { browser, context, page } = await open({ scale: SCALE, state: 'state.json' })
-  await prepare(context)
-  await page.setViewportSize({ width: 360, height })
-  await page.clock.install()
-  await page.clock.pauseAt(new Date(Date.now() + 5000))
-  await page.goto(BASE + path)
-  await page.waitForTimeout(1500)
-  // Let the page reach its resting state in virtual time.
-  if (settle) { await page.clock.runFor(settle); await page.waitForTimeout(800) }
-  return { browser, page }
-}
-// A fresh seed is a fresh round: an earlier clip's hand-in would leave the board sealed.
-const lab = (game, opts) => session(`/c/huettehuette/lab/${game}?seed=${1000 + Math.floor(Math.random() * 1e6)}`, opts)
-
-// A clip rectangle from an element's box, padded.
-async function clipOf(page, selector, pad = 0, extra = {}) {
-  const b = await page.locator(selector).first().boundingBox()
-  return [b.x - pad, b.y - pad + (extra.dy ?? 0), b.width + 2 * pad, (extra.h ?? b.height + 2 * pad)]
-}
 
 // The hue wheel: its box, its centre, and a point on the ring at an angle.
 async function wheel(page) {
