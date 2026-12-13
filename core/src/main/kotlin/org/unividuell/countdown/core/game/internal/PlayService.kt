@@ -190,7 +190,7 @@ class PlayService(
             ?: throw NotRevealedException()
 
         // The steps read must be the ones before fromStage: a request for another stage would judge a
-        // snapshot that may lack a burst, and draw a roll the write then throws away.
+        // snapshot that may lack a blow-out, and draw a roll the write then throws away.
         if (play.stage != fromStage) throw StageMovedOnException()
 
         // What the game chose to store is validated before the write: an invalid step must not spend

@@ -3,13 +3,13 @@ import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 import type { StepView } from '@/api/types'
 import PushLuckBoard, { MIN_ROLL_MS } from '../PushLuckBoard.vue'
-import { playBurst, playClick, playLatch, playReached, playSecured } from '../pushSound'
+import { playBlow, playClick, playLatch, playReached, playSecured } from '../pushSound'
 import type { PushLuckPayload } from '../types'
 
 vi.mock('../pushSound', () => ({
   playLatch: vi.fn(),
   playClick: vi.fn(),
-  playBurst: vi.fn(),
+  playBlow: vi.fn(),
   playReached: vi.fn(),
   playSecured: vi.fn(),
 }))
@@ -19,9 +19,9 @@ enableAutoUnmount(afterEach)
 const PHASE_ONE: PushLuckPayload = { stepPercent: 1, cashOut: false }
 const PHASE_TWO: PushLuckPayload = { stepPercent: 1, cashOut: true }
 
-const SURVIVED: StepView = { input: null, answer: { burst: false, reached: false } }
-const BURST: StepView = { input: null, answer: { burst: true, reached: false } }
-const REACHED: StepView = { input: null, answer: { burst: false, reached: true } }
+const SURVIVED: StepView = { input: null, answer: { blown: false, reached: false } }
+const BLOW: StepView = { input: null, answer: { blown: true, reached: false } }
+const REACHED: StepView = { input: null, answer: { blown: false, reached: true } }
 
 function survived(n: number): StepView[] {
   return Array.from({ length: n }, () => SURVIVED)
@@ -186,21 +186,21 @@ describe('PushLuckBoard', () => {
     expect(button(w).find('[data-test="risk"]').text()).toBe('1')
   })
 
-  it('a burst empties the board, flashes, bangs and submits once', async () => {
+  it('a blow-out empties the board, flashes, bangs and submits once', async () => {
     vi.useFakeTimers()
     const w = mountBoard({ steps: survived(2) })
 
     await button(w).trigger('click')
-    await answer(w, [...survived(2), BURST])
+    await answer(w, [...survived(2), BLOW])
     await vi.advanceTimersByTimeAsync(MIN_ROLL_MS)
 
-    expect(playBurst).toHaveBeenCalledTimes(1)
+    expect(playBlow).toHaveBeenCalledTimes(1)
     expect(button(w).element.parentElement!.classList).toContain('invisible')
     expect(w.find('[data-test="push-luck-flash"]').exists()).toBe(true)
-    expect(w.get('[data-test="push-luck-burst"]').text()).toBe('Geplatzt')
+    expect(w.get('[data-test="push-luck-blown"]').text()).toBe('Durchgebrannt')
     expect(button(w).attributes('disabled')).toBeDefined()
     expect(w.emitted('guess')).toEqual([[{}]])
-    expect(w.emitted('burst')).toHaveLength(1)
+    expect(w.emitted('blown')).toHaveLength(1)
   })
 
   it('reaching the target cheers and submits once', async () => {
@@ -212,7 +212,7 @@ describe('PushLuckBoard', () => {
     await vi.advanceTimersByTimeAsync(MIN_ROLL_MS)
 
     expect(playReached).toHaveBeenCalledTimes(1)
-    expect(playBurst).not.toHaveBeenCalled()
+    expect(playBlow).not.toHaveBeenCalled()
     expect(button(w).attributes('disabled')).toBeDefined()
     expect(w.emitted('guess')).toEqual([[{}]])
   })
@@ -228,7 +228,7 @@ describe('PushLuckBoard', () => {
   })
 
   it.each([
-    ['burst', BURST],
+    ['blown', BLOW],
     ['reached', REACHED],
   ])('auto-submit once after %s', async (_, last) => {
     const w = mountBoard({ steps: [...survived(3), last] })
@@ -240,12 +240,12 @@ describe('PushLuckBoard', () => {
     await w.setProps({ steps: [...survived(3), last] })
 
     expect(w.emitted('guess')).toEqual([[{}]])
-    expect(playBurst).not.toHaveBeenCalled()
+    expect(playBlow).not.toHaveBeenCalled()
     expect(playReached).not.toHaveBeenCalled()
   })
 
   it.each([
-    ['burst', BURST],
+    ['blown', BLOW],
     ['reached', REACHED],
   ])('a failed auto-submit after %s offers „Erneut senden“', async (_, last) => {
     const w = mountBoard({ steps: [...survived(3), last] })
@@ -266,12 +266,12 @@ describe('PushLuckBoard', () => {
     expect(resend(w).exists()).toBe(true)
   })
 
-  it('a live burst whose hand-in fails offers „Erneut senden“', async () => {
+  it('a live blow-out whose hand-in fails offers „Erneut senden“', async () => {
     vi.useFakeTimers()
     const w = mountBoard({ steps: survived(2) })
 
     await button(w).trigger('click')
-    await answer(w, [...survived(2), BURST])
+    await answer(w, [...survived(2), BLOW])
     expect(resend(w).exists()).toBe(false)
 
     await vi.advanceTimersByTimeAsync(MIN_ROLL_MS)
@@ -286,7 +286,7 @@ describe('PushLuckBoard', () => {
 
   it('an answer slower than MIN_ROLL_MS hands in once, after the host lets go', async () => {
     vi.useFakeTimers()
-    const { w, guesses } = mountHost(survived(2), [...survived(2), BURST], MIN_ROLL_MS + 100, 300)
+    const { w, guesses } = mountHost(survived(2), [...survived(2), BLOW], MIN_ROLL_MS + 100, 300)
 
     await button(w).trigger('click')
     await vi.advanceTimersByTimeAsync(MIN_ROLL_MS + 100)
@@ -301,7 +301,7 @@ describe('PushLuckBoard', () => {
   })
 
   it('no „Erneut senden“ once the guess landed', async () => {
-    const w = mountBoard({ steps: [...survived(3), BURST] })
+    const w = mountBoard({ steps: [...survived(3), BLOW] })
 
     await w.setProps({ disabled: true })
     await w.setProps({ disabled: false, submitted: true })
@@ -309,16 +309,16 @@ describe('PushLuckBoard', () => {
     expect(resend(w).exists()).toBe(false)
   })
 
-  it('a stored burst is an empty board, without a flash', () => {
-    const w = mountBoard({ steps: [...survived(3), BURST] })
+  it('a stored blow-out is an empty board, without a flash', () => {
+    const w = mountBoard({ steps: [...survived(3), BLOW] })
 
     expect(button(w).element.parentElement!.classList).toContain('invisible')
     expect(w.find('[data-test="push-luck-flash"]').exists()).toBe(false)
-    expect(w.emitted('burst')).toBeUndefined()
+    expect(w.emitted('blown')).toBeUndefined()
   })
 
   it('no auto-submit with a guess already in', () => {
-    const w = mountBoard({ steps: [...survived(3), BURST], submitted: true })
+    const w = mountBoard({ steps: [...survived(3), BLOW], submitted: true })
 
     expect(w.emitted('guess')).toBeUndefined()
   })

@@ -17,7 +17,7 @@ function row(userId: string, rolls: number[], over: Partial<ScoreRow> = {}): Sco
     durationLabel: null,
     tick: 0,
     clicks: rolls.length,
-    burst: false,
+    blown: false,
     trail: trailOf(rolls, 1),
     ...over,
   }
@@ -49,15 +49,15 @@ describe('PushLuckTrails', () => {
     expect(opacity(hot)).toBeGreaterThan(opacity(cool))
   })
 
-  it('a burst run ends in its burst mark, a secured one in a check', () => {
+  it('a blown run ends in its blown mark, a secured one in a check', () => {
     const w = mountTrails([
       row('me', [50, 50, 50], { points: 1 }),
-      row('b', [50, 0], { burst: true }),
+      row('b', [50, 0], { blown: true }),
     ])
 
-    const burstDots = w.get('[data-test="trail-b"]').findAll('[data-test="dot"]')
+    const blownDots = w.get('[data-test="trail-b"]').findAll('[data-test="dot"]')
 
-    expect(burstDots.at(-1)!.attributes()).toHaveProperty('data-burst')
+    expect(blownDots.at(-1)!.attributes()).toHaveProperty('data-blown')
     expect(w.get('[data-test="trail-b"]').find('[data-test="end"]').exists()).toBe(false)
     expect(w.get('[data-test="trail-me"]').find('[data-test="end"]').exists()).toBe(true)
     expect(w.text()).not.toMatch(/💥|✓/u)
@@ -121,7 +121,7 @@ describe('PushLuckTrails', () => {
   })
 
   it('phase one heads at least up to N, without a line or a goal text', () => {
-    const w = mountTrails([row('me', [50, 0], { burst: true })], 6)
+    const w = mountTrails([row('me', [50, 0], { blown: true })], 6)
 
     expect(w.findAll('[data-test="level"]')).toHaveLength(6)
     expect(w.text()).not.toContain('Ziel')

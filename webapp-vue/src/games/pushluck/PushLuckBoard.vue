@@ -2,8 +2,8 @@
 /** The roll's suspense: no result shows sooner after the tap. Provisional, tuned in the lab. */
 export const MIN_ROLL_MS = 600
 
-/** How long a live burst flashes; the game keeps the board until it has. */
-export const BURST_MS = 1000
+/** How long a live blow-out flashes; the game keeps the board until it has. */
+export const BLOW_MS = 1000
 </script>
 
 <script setup lang="ts">
@@ -18,10 +18,10 @@ export const BURST_MS = 1000
  *   │     Reicht mir   │
  *   └──────────────────┘
  *
- * A burst empties the board at once; seen live, the board flashes three times to a short circuit.
+ * A blow-out empties the board at once; seen live, the board flashes three times to a short circuit.
  *
  *   tap ── skip(n) ── steps grow ──┐
- *       └── MIN_ROLL_MS ───────────┴── shown: click · burst · reached
+ *       └── MIN_ROLL_MS ───────────┴── shown: click · blown · reached
  *
  * What counts is what `steps` holds; `shown` trails it by the suspense. A tap locks until the roll
  * shows or the request ends without a step (refused); no queue.
@@ -31,7 +31,7 @@ import type { AwardRule, StepView } from '@/api/types'
 import { useSoundStage } from '@/ui/useSoundAwake'
 import PushLuckBriefing from './PushLuckBriefing.vue'
 import PushLuckFrame from './PushLuckFrame.vue'
-import { playBurst, playClick, playLatch, playReached, playSecured } from './pushSound'
+import { playBlow, playClick, playLatch, playReached, playSecured } from './pushSound'
 import { asPushLuckRoll } from './types'
 import type { PushLuckPayload } from './types'
 
@@ -49,8 +49,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   skip: [stage: number]
   guess: [value: Record<string, never>]
-  /** A burst seen live started flashing. */
-  burst: []
+  /** A blow-out seen live started flashing. */
+  blown: []
 }>()
 
 // Its sounds are governed by the header's sound switch, which wakes the graph while it is here.
@@ -62,9 +62,9 @@ const shown = ref(props.steps.length)
 const last = computed(() =>
   shown.value > 0 ? asPushLuckRoll(props.steps[shown.value - 1]?.answer) : null,
 )
-const burst = computed(() => last.value?.burst === true)
+const blown = computed(() => last.value?.blown === true)
 const reached = computed(() => last.value?.reached === true)
-const ended = computed(() => burst.value || reached.value)
+const ended = computed(() => blown.value || reached.value)
 
 const risk = computed(() => shown.value * props.payload.stepPercent)
 
@@ -81,7 +81,7 @@ const locked = computed(
   () => props.disabled || props.submitted || rolling.value || ended.value || securing.value,
 )
 
-/** Only a burst seen live flashes; one found on mount is just an empty board. */
+/** Only a blow-out seen live flashes; one found on mount is just an empty board. */
 const flashing = ref(false)
 
 // One automatic hand-in per mount: after a failed one the player retries by hand, never a loop.
@@ -132,10 +132,10 @@ function settle(): void {
   shown.value = props.steps.length
   rolling.value = false
 
-  if (burst.value) {
+  if (blown.value) {
     flashing.value = true
-    emit('burst')
-    playBurst()
+    emit('blown')
+    playBlow()
   } else if (reached.value) {
     playReached()
   } else {
@@ -185,10 +185,10 @@ const label = computed(() => {
 <template>
   <div data-test="push-luck-board" class="flex flex-col gap-6">
     <PushLuckFrame>
-      <!-- A burst takes everything off the board at once. -->
+      <!-- A blow-out takes everything off the board at once. -->
       <div
         class="absolute inset-0 flex flex-col items-center justify-center gap-12"
-        :class="{ invisible: burst }"
+        :class="{ invisible: blown }"
       >
         <button
           type="button"
@@ -230,7 +230,7 @@ const label = computed(() => {
         </button>
       </div>
 
-      <p v-if="burst" data-test="push-luck-burst" role="status" class="sr-only">Geplatzt</p>
+      <p v-if="blown" data-test="push-luck-blown" role="status" class="sr-only">Durchgebrannt</p>
       <span
         v-if="flashing"
         data-test="push-luck-flash"
@@ -320,7 +320,7 @@ button:active:not(:disabled) .push-face {
 }
 
 /* Three flashes in one second, the most WCAG 2.3.1 allows; each up in 40 ms, then fading, each
-   weaker. Peaks at 0, 350 and 700 ms: on pushSound's BURST_BANGS_S. Lasts BURST_MS. */
+   weaker. Peaks at 0, 350 and 700 ms: on pushSound's BLOW_BANGS_S. Lasts BLOW_MS. */
 @keyframes push-flash {
   0% {
     opacity: 0;

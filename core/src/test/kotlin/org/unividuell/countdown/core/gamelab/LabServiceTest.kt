@@ -551,14 +551,14 @@ class LabServiceTest(
                     input = mapper.readTree("""{"base":"c"}"""),
                 )
             }
-            // Phase one only guesses once the run has burst or reached N; the rolls are random.
+            // Phase one only guesses once the run has blown or reached N; the rolls are random.
             if (gameId == "push-luck") {
                 for (stage in 0 until PushLuckGameType.STAGES - 1) {
                     val answer = service.skip(
                         slug = community.slug, gameId = gameId, seed = 42, phase = Phase.ONE,
                         userId = mine.other, isSuperAdmin = false, fromStage = stage, input = null,
                     ).mySteps.last().answer as PushLuckRoll
-                    if (answer.burst || answer.reached) break
+                    if (answer.blown || answer.reached) break
                 }
             }
             service.guess(

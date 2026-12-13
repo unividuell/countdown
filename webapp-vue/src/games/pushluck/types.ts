@@ -3,7 +3,7 @@
  * step arrive as `unknown` by contract, and a stale round may be junk.
  */
 
-/** A click from stage `s` bursts iff the roll is `< s × stepPercent`. */
+/** A click from stage `s` blows iff the roll is `< s × stepPercent`. */
 export interface PushLuckPayload {
   stepPercent: number
   cashOut: boolean
@@ -11,14 +11,14 @@ export interface PushLuckPayload {
 
 /** The server's answer to one click. */
 export interface PushLuckRoll {
-  burst: boolean
+  blown: boolean
   reached: boolean
 }
 
-/** `clicks` counts every roll, the bursting one included. */
+/** `clicks` counts every roll, the one that blew included. */
 export interface PushLuckOutcome {
   clicks: number
-  burst: boolean
+  blown: boolean
 }
 
 /** Phase one only; `null` in phase two. */
@@ -48,16 +48,16 @@ export function asPushLuckPayload(value: unknown): PushLuckPayload | null {
 
 export function asPushLuckRoll(value: unknown): PushLuckRoll | null {
   const raw = asObject(value)
-  if (!raw || typeof raw.burst !== 'boolean' || typeof raw.reached !== 'boolean') return null
+  if (!raw || typeof raw.blown !== 'boolean' || typeof raw.reached !== 'boolean') return null
 
-  return { burst: raw.burst, reached: raw.reached }
+  return { blown: raw.blown, reached: raw.reached }
 }
 
 export function asPushLuckOutcome(value: unknown): PushLuckOutcome | null {
   const raw = asObject(value)
-  if (!raw || !isWhole(raw.clicks) || typeof raw.burst !== 'boolean') return null
+  if (!raw || !isWhole(raw.clicks) || typeof raw.blown !== 'boolean') return null
 
-  return { clicks: raw.clicks, burst: raw.burst }
+  return { clicks: raw.clicks, blown: raw.blown }
 }
 
 export function asPushLuckSolution(value: unknown): PushLuckSolution | null {

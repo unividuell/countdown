@@ -3,7 +3,7 @@ import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { gameEntry, gameProps } from '@/games/__tests__/gameFixtures'
 import type { GameProps } from '@/games/GameProps'
 import { gameComponents } from '@/games/registry'
-import PushLuckBoard, { BURST_MS } from '../PushLuckBoard.vue'
+import PushLuckBoard, { BLOW_MS } from '../PushLuckBoard.vue'
 import PushLuckGame from '../PushLuckGame.vue'
 import PushLuckReveal from '../PushLuckReveal.vue'
 import type { ScoreRow } from '../scoreboard'
@@ -11,7 +11,7 @@ import type { ScoreRow } from '../scoreboard'
 enableAutoUnmount(afterEach)
 
 const PAYLOAD = { stepPercent: 1, cashOut: false }
-const STEPS = [{ input: null, answer: { burst: false, reached: false } }]
+const STEPS = [{ input: null, answer: { blown: false, reached: false } }]
 
 function mountGame(over: Partial<GameProps> = {}) {
   return mount(PushLuckGame, {
@@ -59,7 +59,7 @@ describe('PushLuckGame', () => {
   it('the reveal gets the rows, the target, and is live only under CLOSEST_ONLY', () => {
     const entry = gameEntry({
       userId: 'me',
-      outcome: { clicks: 2, burst: false },
+      outcome: { clicks: 2, blown: false },
       steps: [{ roll: 50 }, { roll: 50 }],
       points: 1,
     })
@@ -77,14 +77,14 @@ describe('PushLuckGame', () => {
     expect(reveal.props('animate')).toBe(false)
   })
 
-  it('a live burst keeps the board until it has flashed', async () => {
+  it('a live blow-out keeps the board until it has flashed', async () => {
     vi.useFakeTimers()
     try {
       const w = mountGame()
 
-      w.getComponent(PushLuckBoard).vm.$emit('burst')
+      w.getComponent(PushLuckBoard).vm.$emit('blown')
       await w.setProps({ myGuess: {} })
-      await vi.advanceTimersByTimeAsync(BURST_MS - 1)
+      await vi.advanceTimersByTimeAsync(BLOW_MS - 1)
       expect(w.findComponent(PushLuckBoard).exists()).toBe(true)
       expect(w.findComponent(PushLuckReveal).exists()).toBe(false)
 

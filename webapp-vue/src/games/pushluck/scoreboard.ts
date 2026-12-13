@@ -11,9 +11,9 @@ import type { TrailDot } from './trail'
 import { asPushLuckOutcome, asPushLuckStep } from './types'
 
 export interface ScoreRow extends ScoreboardRow {
-  /** Rolls drawn, the bursting one included; `null` when the outcome is not readable. */
+  /** Rolls drawn, the one that blew included; `null` when the outcome is not readable. */
   clicks: number | null
-  burst: boolean
+  blown: boolean
   /** The run, for the reveal to draw; from the stored steps, so it survives an unreadable outcome. */
   trail: TrailDot[]
 }
@@ -31,16 +31,16 @@ export function scoreRows(input: {
     return {
       ...rowHead(entry, input.awardRule),
       clicks: outcome?.clicks ?? null,
-      burst: outcome?.burst ?? false,
+      blown: outcome?.blown ?? false,
       trail: trailOf(rolls, input.stepPercent),
     }
   })
 
-  // Points, then a secured run before a burst one, then the longer run.
+  // Points, then a secured run before a blown one, then the longer run.
   rows.sort(
     (a, b) =>
       (b.points ?? -1) - (a.points ?? -1) ||
-      Number(a.burst) - Number(b.burst) ||
+      Number(a.blown) - Number(b.blown) ||
       (b.clicks ?? -1) - (a.clicks ?? -1) ||
       a.userId.localeCompare(b.userId),
   )
@@ -49,9 +49,9 @@ export function scoreRows(input: {
 }
 
 /**
- * The level a run kept: its clicks, secured or reached. A burst run kept nothing — its trail shows
- * how far it got. `null` for a burst or an unreadable outcome. E.g. secured after 7 → 7.
+ * The level a run kept: its clicks, secured or reached. A blown run kept nothing — its trail shows
+ * how far it got. `null` for a blown run or an unreadable outcome. E.g. secured after 7 → 7.
  */
-export function levelOf(row: Pick<ScoreRow, 'clicks' | 'burst'>): number | null {
-  return row.burst ? null : row.clicks
+export function levelOf(row: Pick<ScoreRow, 'clicks' | 'blown'>): number | null {
+  return row.blown ? null : row.clicks
 }

@@ -8,7 +8,7 @@
 import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import type { GameEmits, GameProps } from '@/games/GameProps'
 import { useRevealedLive } from '@/games/useRevealedLive'
-import PushLuckBoard, { BURST_MS } from './PushLuckBoard.vue'
+import PushLuckBoard, { BLOW_MS } from './PushLuckBoard.vue'
 import PushLuckReveal from './PushLuckReveal.vue'
 import { heightTween } from './heightTween'
 import { scoreRows } from './scoreboard'
@@ -23,18 +23,18 @@ const solution = computed(() => asPushLuckSolution(props.solution))
 const submitted = computed(() => props.myGuess !== null && props.myGuess !== undefined)
 const done = computed(() => props.closed === true || submitted.value)
 
-// A live burst hands in at once; the board stays until it has flashed, or the reveal would cut
+// A live blow-out hands in at once; the board stays until it has flashed, or the reveal would cut
 // the flash short.
-const bursting = ref(false)
-let burstTimer: ReturnType<typeof setTimeout> | undefined
+const blowing = ref(false)
+let blowTimer: ReturnType<typeof setTimeout> | undefined
 
-function onBurst(): void {
-  bursting.value = true
-  clearTimeout(burstTimer)
-  burstTimer = setTimeout(() => (bursting.value = false), BURST_MS)
+function onBlown(): void {
+  blowing.value = true
+  clearTimeout(blowTimer)
+  blowTimer = setTimeout(() => (blowing.value = false), BLOW_MS)
 }
 
-onBeforeUnmount(() => clearTimeout(burstTimer))
+onBeforeUnmount(() => clearTimeout(blowTimer))
 
 const rows = computed(() =>
   scoreRows({
@@ -72,7 +72,7 @@ const tween = heightTween(() => stage.value)
       @after-enter="tween.onAfterEnter"
     >
       <PushLuckBoard
-        v-if="!done || bursting"
+        v-if="!done || blowing"
         class="self-start [grid-area:1/1]"
         :payload="payload"
         :steps="props.steps ?? []"
@@ -82,7 +82,7 @@ const tween = heightTween(() => stage.value)
         :award-points="props.awardPoints"
         @skip="(step) => emit('skip', step)"
         @guess="(value) => emit('guess', value)"
-        @burst="onBurst"
+        @blown="onBlown"
       />
       <PushLuckReveal
         v-else

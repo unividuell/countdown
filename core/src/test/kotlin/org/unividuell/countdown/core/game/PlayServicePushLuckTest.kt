@@ -93,11 +93,11 @@ class PlayServicePushLuckTest(
     private fun json(raw: String): JsonNode = mapper.readTree(raw)
 
     @Test
-    fun `a click past the burst is refused and a guess judges the stored rolls`(@Autowired dice: QueueRandom) {
+    fun `a click past the blow-out is refused and a guess judges the stored rolls`(@Autowired dice: QueueRandom) {
         val (community, viewer) = aCommunity("Push Luck")
         val round = announce(community)
         play.reveal(slug = community.slug, userId = viewer, isSuperAdmin = false, roundNumber = round.roundNumber)
-        // Stage 2 bursts on a roll below 2.
+        // Stage 2 blows on a roll below 2.
         dice.rolls.addAll(listOf(50, 50, 1))
 
         val answers = (0..2).map { stage ->
@@ -108,7 +108,7 @@ class PlayServicePushLuckTest(
         }
 
         answers.last().me.shouldNotBeNull().steps.last().answer shouldBe
-            org.unividuell.countdown.core.game.internal.PushLuckRoll(burst = true, reached = false)
+            org.unividuell.countdown.core.game.internal.PushLuckRoll(blown = true, reached = false)
 
         shouldThrow<InvalidStepException> {
             play.skip(
@@ -124,7 +124,7 @@ class PlayServicePushLuckTest(
             roundNumber = round.roundNumber, guess = json("{}"),
         )
 
-        res.me.shouldNotBeNull().outcome shouldBe json("""{"clicks":3,"burst":true}""")
+        res.me.shouldNotBeNull().outcome shouldBe json("""{"clicks":3,"blown":true}""")
         res.me.shouldNotBeNull().points shouldBe 0
     }
 }

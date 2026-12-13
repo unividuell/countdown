@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * „Auswertung“ for Drückeberger: the shared table with one column, the level the run kept — a
- * dash for a burst one. In phase one the head names the target over it: „Ziel 6“. Names are
+ * dash for a blown one. In phase one the head names the target over it: „Ziel 6“. Names are
  * plain: every trail is on the frame already.
  */
 import { computed } from 'vue'

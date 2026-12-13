@@ -23,20 +23,20 @@ function row(userId: string, rolls: number[], over: Partial<ScoreRow> = {}): Sco
     durationLabel: null,
     tick: 0,
     clicks: rolls.length,
-    burst: false,
+    blown: false,
     trail: trailOf(rolls, 1),
     ...over,
   }
 }
 
 const MINE = row('me', [50, 50, 50, 50], { points: 1 })
-const BURST = row('them', [50, 50, 50, 50, 50, 50, 50, 50, 0], { burst: true, tick: 1 })
+const BLOW = row('them', [50, 50, 50, 50, 50, 50, 50, 50, 0], { blown: true, tick: 1 })
 
 function mountReveal(solution: PushLuckSolution | null) {
   return mount(PushLuckReveal, {
     props: {
       solution,
-      rows: [MINE, BURST],
+      rows: [MINE, BLOW],
       mineUserId: 'me',
       live: false,
       animate: false,
@@ -63,7 +63,7 @@ describe('PushLuckReveal', () => {
     expect(w.find('[data-test="push-luck-target"]').exists()).toBe(false)
   })
 
-  it('the scoreboard shows the level kept, a dash for a burst', () => {
+  it('the scoreboard shows the level kept, a dash for a blown run', () => {
     const w = mountReveal(PHASE_TWO)
 
     expect(w.get('[data-test="cell-level-me"]').text()).toBe('4')
@@ -88,7 +88,7 @@ describe('PushLuckReveal', () => {
           mount(PushLuckReveal, {
             props: {
               solution: PHASE_ONE,
-              rows: [MINE, BURST],
+              rows: [MINE, BLOW],
               mineUserId: 'me',
               live: false,
               animate: true,
@@ -116,7 +116,7 @@ describe('PushLuckReveal', () => {
       const w = mount(PushLuckReveal, {
         props: {
           solution: PHASE_TWO,
-          rows: [MINE, BURST],
+          rows: [MINE, BLOW],
           mineUserId: 'me',
           live: false,
           animate: true,

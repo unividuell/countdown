@@ -18,7 +18,7 @@ const props = defineProps<{
   animate: boolean
 }>()
 
-// The board judged the run as it ended — burst, reached or secured: the reveal only lands the rows.
+// The board judged the run as it ended — blown, reached or secured: the reveal only lands the rows.
 provideRevealTimeline({ animate: props.animate, won: () => null, judged: 'before' })
 </script>
 

@@ -28,7 +28,7 @@ Siblings: [frontend.md](frontend.md) (stack, HTTP, tooling),
   assumed: fetch that state and render it with one explanatory line.
 - **A board emits nothing while `disabled` is up.** A step's answer lands before the host's
   `finally` drops `busy`; a guess emitted then is lost, and the release reads as a failed hand-in.
-  Hold an automatic emit until `disabled` falls (Drückeberger's auto hand-in after a burst).
+  Hold an automatic emit until `disabled` falls (Drückeberger's auto hand-in after a blow-out).
 - **A list that loads more derives its next pointer from its last item** (`useRoundHistory`), so
   `null` is both "nothing more" and what hides the button. The load goes through `useAction`, which
   drops a second call in flight and clears `busy` in a `finally`.

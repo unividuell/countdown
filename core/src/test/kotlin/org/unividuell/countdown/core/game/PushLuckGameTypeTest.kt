@@ -62,8 +62,8 @@ class PushLuckGameTypeTest {
     @Test
     fun `what leaves the server has exactly these fields`() {
         fields(game.present(phaseOne)) shouldBe setOf("stepPercent", "cashOut")
-        fields(PushLuckRoll(burst = false, reached = false)) shouldBe setOf("burst", "reached")
-        fields(PushLuckOutcome(clicks = 3, burst = false)) shouldBe setOf("clicks", "burst")
+        fields(PushLuckRoll(blown = false, reached = false)) shouldBe setOf("blown", "reached")
+        fields(PushLuckOutcome(clicks = 3, blown = false)) shouldBe setOf("clicks", "blown")
         fields(PushLuckSolution(target = 5)) shouldBe setOf("target")
 
         game.present(phaseOne) shouldBe PushLuckPayload(stepPercent = 1, cashOut = false)
@@ -93,9 +93,9 @@ class PushLuckGameTypeTest {
     }
 
     @Test
-    fun `a click bursts by the risk rule`() {
-        answer(params = phaseTwo, stage = 5, roll = 5).burst shouldBe false
-        answer(params = phaseTwo, stage = 5, roll = 4).burst shouldBe true
+    fun `a click blows by the risk rule`() {
+        answer(params = phaseTwo, stage = 5, roll = 5).blown shouldBe false
+        answer(params = phaseTwo, stage = 5, roll = 4).blown shouldBe true
     }
 
     @Test
@@ -106,7 +106,7 @@ class PushLuckGameTypeTest {
     }
 
     @Test
-    fun `no click after burst`() {
+    fun `no click after a blow-out`() {
         shouldThrow<InvalidStepException> {
             game.storedStep(
                 params = phaseTwo, stage = 3, input = null,
@@ -154,16 +154,16 @@ class PushLuckGameTypeTest {
 
         judgement.qualifies shouldBe true
         judgement.deviation shouldBe -7.0
-        judgement.outcome shouldBe PushLuckOutcome(clicks = 7, burst = false)
+        judgement.outcome shouldBe PushLuckOutcome(clicks = 7, blown = false)
     }
 
     @Test
-    fun `a burst in phase two does not qualify`() {
+    fun `a blow-out in phase two does not qualify`() {
         val judgement = judge(params = phaseTwo, rolls = survived(8) + listOf(roll(0)))
 
         judgement.qualifies shouldBe false
         judgement.deviation shouldBe 0.0
-        judgement.outcome shouldBe PushLuckOutcome(clicks = 9, burst = true)
+        judgement.outcome shouldBe PushLuckOutcome(clicks = 9, blown = true)
     }
 
     @Test
@@ -172,15 +172,15 @@ class PushLuckGameTypeTest {
 
         judgement.qualifies shouldBe true
         judgement.deviation shouldBe 0.0
-        judgement.outcome shouldBe PushLuckOutcome(clicks = 4, burst = false)
+        judgement.outcome shouldBe PushLuckOutcome(clicks = 4, blown = false)
     }
 
     @Test
-    fun `a burst in phase one does not qualify`() {
+    fun `a blow-out in phase one does not qualify`() {
         val judgement = judge(params = phaseOne, rolls = survived(2) + listOf(roll(0)))
 
         judgement.qualifies shouldBe false
-        judgement.outcome shouldBe PushLuckOutcome(clicks = 3, burst = true)
+        judgement.outcome shouldBe PushLuckOutcome(clicks = 3, blown = true)
     }
 
     @Test

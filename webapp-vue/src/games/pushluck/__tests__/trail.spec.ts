@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { HEAT_SPAN, hatchOf, trailOf } from '@/games/pushluck/trail'
 
 describe('trailOf', () => {
-  it('derives risk, margin and the burst per click', () => {
+  it('derives risk, margin and whether it blew per click', () => {
     const trail = trailOf([50, 0, 3], 1)
 
     expect(trail.map((dot) => dot.risk)).toEqual([0, 1, 2])
     expect(trail.map((dot) => dot.margin)).toEqual([50, -1, 1])
-    expect(trail.map((dot) => dot.burst)).toEqual([false, true, false])
+    expect(trail.map((dot) => dot.blown)).toEqual([false, true, false])
     expect(trail.map((dot) => dot.click)).toEqual([1, 2, 3])
   })
 
@@ -19,11 +19,11 @@ describe('trailOf', () => {
     expect(warm!.heat).toBeCloseTo(0.8)
   })
 
-  it('burns the burst at full heat', () => {
-    const [, burst] = trailOf([50, 0], 5)
+  it('burns the blown click at full heat', () => {
+    const [, blown] = trailOf([50, 0], 5)
 
-    expect(burst!.burst).toBe(true)
-    expect(burst!.heat).toBe(1)
+    expect(blown!.blown).toBe(true)
+    expect(blown!.heat).toBe(1)
   })
 
   it('has no dots without rolls', () => {

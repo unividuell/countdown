@@ -1,10 +1,10 @@
 package org.unividuell.countdown.core.pushluck
 
-/** Drückeberger's rules, pure: when a click bursts, and where phase one's hidden N lies. */
+/** Drückeberger's rules, pure: when a click blows, and where phase one's hidden N lies. */
 object Risk {
 
-    /** Click [stage] (from 0) bursts on a roll 0..99 below its risk: the first never, from 100 on always. */
-    fun bursts(roll: Int, stage: Int, stepPercent: Int): Boolean = roll < stage * stepPercent
+    /** Click [stage] (from 0) blows on a roll 0..99 below its risk: the first never, from 100 on always. */
+    fun blows(roll: Int, stage: Int, stepPercent: Int): Boolean = roll < stage * stepPercent
 
     /**
      * N from a window three wide that moves with difficulty: 0.0 -> 6..8, 1.0 -> 14..16.

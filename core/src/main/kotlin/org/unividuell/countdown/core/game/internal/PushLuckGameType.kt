@@ -24,16 +24,16 @@ data class PushLuckParams(val stepPercent: Int, val target: Int?)
 
 data class PushLuckPayload(val stepPercent: Int, val cashOut: Boolean) : GamePayload
 
-/** What one click did: [burst] ends the run, [reached] is phase one's N. */
-data class PushLuckRoll(val burst: Boolean, val reached: Boolean) : GameStepAnswer
+/** What one click did: [blown] ends the run, [reached] is phase one's N. */
+data class PushLuckRoll(val blown: Boolean, val reached: Boolean) : GameStepAnswer
 
-/** [clicks] counts the rolls, the bursting one included. */
-data class PushLuckOutcome(val clicks: Int, val burst: Boolean) : GameOutcome
+/** [clicks] counts the rolls, the one that blew included. */
+data class PushLuckOutcome(val clicks: Int, val blown: Boolean) : GameOutcome
 
 data class PushLuckSolution(val target: Int) : GameSolution
 
 /**
- * Drückeberger: one red button. A click from stage `s` bursts iff the server's roll `r` (0..99) is
+ * Drückeberger: one red button. A click from stage `s` blows iff the server's roll `r` (0..99) is
  * below `s × stepPercent`, so the first click is safe and each one is riskier. Phase one ends by
  * itself at a hidden N; phase two lets the player secure their clicks.
  *
@@ -78,9 +78,9 @@ class PushLuckGameType(private val mapper: ObjectMapper) : GameType<PushLuckPara
     ): JsonNode? {
         if (input != null) throw InvalidStepException("a click carries no input")
 
-        // The run is over once a roll burst or reached N: no further click.
+        // The run is over once a roll blew or reached N: no further click.
         val over = context.earlier.withIndex().any { (rolledAt, roll) ->
-            rollAnswer(params = params, stage = rolledAt, input = roll).let { it.burst || it.reached }
+            rollAnswer(params = params, stage = rolledAt, input = roll).let { it.blown || it.reached }
         }
         if (over) throw InvalidStepException("the run is over")
 
@@ -110,37 +110,37 @@ class PushLuckGameType(private val mapper: ObjectMapper) : GameType<PushLuckPara
         }
 
         // Only the last click may have ended the run.
-        if (answers.dropLast(1).any { it.burst || it.reached }) throw InvalidGuessException("a click came after the end")
+        if (answers.dropLast(1).any { it.blown || it.reached }) throw InvalidGuessException("a click came after the end")
 
         val last = answers.last()
-        if (params.target != null && !last.burst && !last.reached) {
-            throw InvalidGuessException("phase one ends at a burst or at N")
+        if (params.target != null && !last.blown && !last.reached) {
+            throw InvalidGuessException("phase one ends at a blown or at N")
         }
 
         val clicks = answers.size
 
         return Judgement(
-            qualifies = if (params.target != null) last.reached else !last.burst,
-            deviation = if (params.target != null || last.burst) 0.0 else -clicks.toDouble(),
-            outcome = PushLuckOutcome(clicks = clicks, burst = last.burst),
+            qualifies = if (params.target != null) last.reached else !last.blown,
+            deviation = if (params.target != null || last.blown) 0.0 else -clicks.toDouble(),
+            outcome = PushLuckOutcome(clicks = clicks, blown = last.blown),
         )
     }
 
-    /** A roll below the risk bursts; reaching N takes the click that lands on it. */
+    /** A roll below the risk blows; reaching N takes the click that lands on it. */
     private fun rollAnswer(params: PushLuckParams, stage: Int, input: JsonNode?): PushLuckRoll {
         val roll = input?.get("roll")?.takeIf { it.isInt }?.intValue()?.takeIf { it in 0..99 }
             ?: throw InvalidStepException("a stored click needs a roll 0..99")
 
-        val burst = Risk.bursts(roll = roll, stage = stage, stepPercent = params.stepPercent)
+        val blown = Risk.blows(roll = roll, stage = stage, stepPercent = params.stepPercent)
 
-        return PushLuckRoll(burst = burst, reached = !burst && params.target != null && stage + 1 == params.target)
+        return PushLuckRoll(blown = blown, reached = !blown && params.target != null && stage + 1 == params.target)
     }
 
     companion object {
         /** Percent of risk each stage adds. */
         const val STEP_PERCENT = 1
 
-        /** Stage 0..101: from stage 100 on a click always bursts. */
+        /** Stage 0..101: from stage 100 on a click always blows. */
         const val STAGES = 102
     }
 }

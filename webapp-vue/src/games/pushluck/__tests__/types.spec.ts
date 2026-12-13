@@ -25,23 +25,23 @@ describe('asPushLuckPayload', () => {
 
 describe('asPushLuckRoll', () => {
   it('reads the exact shape', () => {
-    expect(asPushLuckRoll({ burst: false, reached: true })).toEqual({ burst: false, reached: true })
+    expect(asPushLuckRoll({ blown: false, reached: true })).toEqual({ blown: false, reached: true })
   })
 
   it('drops junk', () => {
-    expect(asPushLuckRoll({ burst: false })).toBeNull()
-    expect(asPushLuckRoll({ burst: 0, reached: true })).toBeNull()
+    expect(asPushLuckRoll({ blown: false })).toBeNull()
+    expect(asPushLuckRoll({ blown: 0, reached: true })).toBeNull()
   })
 })
 
 describe('asPushLuckOutcome', () => {
   it('reads the exact shape', () => {
-    expect(asPushLuckOutcome({ clicks: 12, burst: true })).toEqual({ clicks: 12, burst: true })
+    expect(asPushLuckOutcome({ clicks: 12, blown: true })).toEqual({ clicks: 12, blown: true })
   })
 
   it('drops junk', () => {
     expect(asPushLuckOutcome({ clicks: 12 })).toBeNull()
-    expect(asPushLuckOutcome({ clicks: 1.5, burst: true })).toBeNull()
+    expect(asPushLuckOutcome({ clicks: 1.5, blown: true })).toBeNull()
     expect(asPushLuckOutcome(undefined)).toBeNull()
   })
 })

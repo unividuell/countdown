@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  BURST_BANGS_S,
-  BURST_BUZZ_HZ,
-  BURST_THUD_HZ,
+  BLOW_BANGS_S,
+  BLOW_BUZZ_HZ,
+  BLOW_THUD_HZ,
   CLICK_HZ,
   LATCH_HZ,
   REACHED_HZ,
   SECURED_HZ,
-  playBurst,
+  playBlow,
   playClick,
   playLatch,
   playReached,
@@ -35,16 +35,16 @@ describe('pushSound', () => {
     expect(bodies().map(({ hz }) => hz)).toEqual([CLICK_HZ])
   })
 
-  it('a burst is a short circuit: a buzz, sparks, and a bang on each flash', () => {
-    playBurst()
+  it('a blow-out is a short circuit: a buzz, sparks, and a bang on each flash', () => {
+    playBlow()
 
     expect(started.map(({ hz }) => hz)).toEqual([
-      ...BURST_BUZZ_HZ,
-      ...BURST_BANGS_S.map(() => BURST_THUD_HZ),
+      ...BLOW_BUZZ_HZ,
+      ...BLOW_BANGS_S.map(() => BLOW_THUD_HZ),
     ])
-    expect(started.slice(2).map(({ at }) => at)).toEqual(BURST_BANGS_S)
+    expect(started.slice(2).map(({ at }) => at)).toEqual(BLOW_BANGS_S)
     // The sparks, then one crack per bang.
-    expect(noises.map(({ at }) => at)).toEqual([0, ...BURST_BANGS_S])
+    expect(noises.map(({ at }) => at)).toEqual([0, ...BLOW_BANGS_S])
   })
 
   it('reaching knocks a rising chord', () => {
@@ -62,7 +62,7 @@ describe('pushSound', () => {
   })
 
   it('stays silent while the graph sleeps or is muted', () => {
-    const all = [playLatch, playClick, playBurst, playReached, playSecured]
+    const all = [playLatch, playClick, playBlow, playReached, playSecured]
 
     graph.state = 'suspended'
     all.forEach((play) => play())

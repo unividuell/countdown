@@ -31,14 +31,14 @@ Ein Spiel um Mut, das sich in einem Satz erklärt.
  └──────────────────────────┘
 ```
 
-1. Ein fetter roter Knopf. **Klick k platzt mit (k − 1) %:** Klick 1 mit 0 %, Klick 2 mit 1 %, …,
+1. Ein fetter roter Knopf. **Klick k brennt mit (k − 1) % durch:** Klick 1 mit 0 %, Klick 2 mit 1 %, …,
    Klick 101 sicher.
 2. Jeder Klick ist ein **eigener Wurf auf dem Server, im Moment des Klicks.** Nichts steht vorher fest.
 3. **Phase eins:** Wer das verdeckte Ziel N erreicht, hat gewonnen — der Lauf endet von selbst.
 4. **Phase zwei: Sichern** beendet den Lauf und sichert die Zahl der überstandenen Klicks.
-5. **Platzt** ein Klick, ist der Lauf vorbei und zählt 0.
+5. **Brennt** ein Klick **durch**, ist der Lauf vorbei und zählt 0.
 
-Die Zahlen hinter der Spannung: Etwa jeder zweite Lauf, der nie sichert, platzt vor Klick 13. Wer
+Die Zahlen hinter der Spannung: Etwa jeder zweite Lauf, der nie sichert, brennt vor Klick 13 durch. Wer
 allein auf den Erwartungswert spielt, steigt nach 10 Klicks aus (≈ 6,3). In der Rangliste reicht das
 nicht — wer gewinnen will, drückt weiter, als vernünftig ist.
 
@@ -90,10 +90,10 @@ der Server erzeugt.
 Klick ──► POST step (Eingabe: keine)
             │
             ├─ Spiel: was wird gespeichert?   ← neu, Vorgabe: die Eingabe des Clients
-            │     Drückeberger: schon geplatzt? → 400; sonst Wurf {roll: 0…99} aus SecureRandom
+            │     Drückeberger: schon durchgebrannt? → 400; sonst Wurf {roll: 0…99} aus SecureRandom
             ├─ Rahmen: advanceStage(…, gespeichert)       (wie heute, bedingt auf die Stufe)
             └─ Antwort: step(params, stage, gespeichert)  (wie heute, rein)
-                  Drückeberger: {burst: roll < stage}
+                  Drückeberger: {blown: roll < stage}
 ```
 
 - **Neuer Haken am Spielvertrag**, Vorbild `Judgement.guess` („das Spiel bestimmt die gespeicherte
@@ -102,12 +102,12 @@ Klick ──► POST step (Eingabe: keine)
   bleiben unberührt. Name und genaue Signatur wählt der Bauende.
 - **Die Zufallsquelle wird hineingereicht**, nicht im Spiel gebaut: im Betrieb `SecureRandom`, in
   Tests fest. Nicht `GameRandom` — dessen Ströme sind an die Runde gesät und gleich für alle.
-- **Der Wurf ist eine ganze Zahl 0–99**, gleichverteilt. Klick auf Stufe s (= Klick s + 1) platzt bei
-  `roll < s`. Keine Fließkommazahl im gespeicherten Zug.
-- **`step` bleibt rein**: Er liest den gespeicherten Wurf und antwortet `{burst}`. Wird er mit
+- **Der Wurf ist eine ganze Zahl 0–99**, gleichverteilt. Klick auf Stufe s (= Klick s + 1) brennt bei
+  `roll < s` durch. Keine Fließkommazahl im gespeicherten Zug.
+- **`step` bleibt rein**: Er liest den gespeicherten Wurf und antwortet `{blown}`. Wird er mit
   Client-Eingabe aufgerufen, wirft er `InvalidStepException`.
-- **Nach dem Platzen kein weiterer Zug:** Der neue Haken sieht im `StepContext.earlier` einen
-  geplatzten Wurf und wirft `InvalidStepException` → 400 — **vor dem Schreiben.** Im `PlayService`
+- **Nach dem Durchbrennen kein weiterer Zug:** Der neue Haken sieht im `StepContext.earlier` einen
+  durchgebrannten Wurf und wirft `InvalidStepException` → 400 — **vor dem Schreiben.** Im `PlayService`
   rollte die Transaktion einen späten Wurf zurück, das Labor (`LabService.skip`, ohne Transaktion)
   behielte ihn.
 - **Ein Klick zur Zeit:** `advanceStage` ist bedingt auf die erwartete Stufe; ein Doppelklick ist der
@@ -116,7 +116,7 @@ Klick ──► POST step (Eingabe: keine)
   Stufe nicht; trifft beides zugleich ein, kann die Zeile „7 gesichert“ sagen und `steps` einen 8. Wurf
   tragen. Kein Vorteil daraus — gezählt wird, was vor dem Sichern stand. Die Client-Sperre genügt; eine
   Stufenprüfung in `recordGuess` träfe jedes Spiel und wird nicht gebaut.
-- **Die Leiter:** `stages = 102` — Stufe 0 vor dem ersten Klick, Klick 101 platzt sicher. Eine echte
+- **Die Leiter:** `stages = 102` — Stufe 0 vor dem ersten Klick, Klick 101 brennt sicher durch. Eine echte
   Decke, keine verdeckte.
 - **Das Labor** nutzt denselben Haken über denselben Weg (`LabService`), Würfe in seinem
   In-Memory-Speicher.
@@ -141,7 +141,7 @@ Klick ──► POST step (Eingabe: keine)
   Spielern schafft es in der schwersten Runde mindestens einer zu ≈ 86 % (1 − (1 − P)⁵, über 14–16
   gemittelt). 16–18 (≈ 74 %) ließ bei sechs Spielern etwa jede fünfte Runde alle leer ausgehen — zu oft.
 - **Erreicht:** Der Klick, der die N. Stufe übersteht, antwortet `reached`. Danach kein weiterer Zug
-  (Haken wirft wie nach dem Platzen, vor dem Schreiben).
+  (Haken wirft wie nach dem Durchbrennen, vor dem Schreiben).
 - **Gleichstand teilt** (`deviation ==`), wie überall.
 - `requiresReveal = false`, `scoresOnDuration = false`, `stagesScore = false` in beiden Phasen: der Lauf
   liegt Zug für Zug auf dem Server, ein Neuladen zeigt ihn genau so weiter. Nichts läuft auf Zeit.
@@ -149,22 +149,22 @@ Klick ──► POST step (Eingabe: keine)
 ## Abgabe
 
 - **Die Abgabe ist ein Tipp ohne Inhalt** (`{}`); `judge` liest alles aus `GuessContext.steps`:
-  Klicks = Zahl der Würfe, geplatzt oder nicht.
-- **Phase zwei:** Sichern schickt die Abgabe. **Nach dem Platzen** (beide Phasen) und **nach dem
+  Klicks = Zahl der Würfe, durchgebrannt oder nicht.
+- **Phase zwei:** Sichern schickt die Abgabe. **Nach dem Durchbrennen** (beide Phasen) und **nach dem
   Erreichen** (Phase eins) schickt der Client sie von selbst. `judge` setzt `qualifies` aus den Würfen —
   so steht jeder Lauf mit Outcome in der Auflösung; Aufgeben (ohne Tipp) hätte keins.
 - Schickt ein Client nach dem Ende nichts, bleibt die Zeile offen und bekommt keine Punkte; sie bleibt
   wie jede nie abgegebene Zeile verborgen.
 - `judge` wirft `InvalidGuessException` bei einem Tipp mit Feldern, bei einer Abgabe ohne Klick und in
-  Phase eins bei einer Abgabe, bevor N erreicht oder ein Wurf geplatzt ist (kein Sichern).
+  Phase eins bei einer Abgabe, bevor N erreicht oder ein Wurf durchgebrannt ist (kein Sichern).
 
 ## Rundengeheimnis: die Ausgänge
 
 | Ausgang | wann | Felder |
 |---|---|---|
 | Payload `PushLuckPayload` | sofort | `stepPercent` (1) — die Treppe, damit der Client sie nicht selbst kennt; `cashOut` — ob es den Sichern-Knopf gibt |
-| Zug-Antwort `PushLuckRoll` | je Klick | `burst`, `reached` |
-| Outcome `PushLuckOutcome` | nach eigener Abgabe, an alle | `clicks`, `burst` |
+| Zug-Antwort `PushLuckRoll` | je Klick | `blown`, `reached` |
+| Outcome `PushLuckOutcome` | nach eigener Abgabe, an alle | `clicks`, `blown` |
 | Lösung `PushLuckSolution` | nach eigener Abgabe | `target` (N) in Phase eins; `null` in Phase zwei |
 | Szene | — | `null` |
 
@@ -191,7 +191,7 @@ Klick ──► POST step (Eingabe: keine)
 - **Der Wurf braucht Spannung:** Während der Anfrage zittert der Knopf; die Latenz ist Teil der
   Spannung, nicht Wartezeit. Eine Mindestdauer stellt der Bauende im Labor ein.
 - **Überstanden:** kurzer Klack, die Prozentzahl im Knopf steigt.
-- **Geplatzt:** alles verschwindet vom Brett; das Brett blitzt dreimal in einer Sekunde in der
+- **Durchgebrannt:** alles verschwindet vom Brett; das Brett blitzt dreimal in einer Sekunde in der
   Schriftfarbe (mehr erlaubt WCAG nicht), dazu ein Kurzschluss; bei reduzierter Bewegung kein Blitz
   ([frontend-ui.md](../../../.claude/guidelines/frontend-ui.md)). Danach geht die Abgabe von selbst raus.
 - **Gesichert:** Kasse klingelt, Abgabe geht raus.
@@ -213,8 +213,8 @@ Darauf die **Klickspuren**: eine Zeile je Spieler, ein Punkt je Klick.
 
 - **Farbintensität wie eine Heatmap: wie knapp der Wurf war.** Abstand = Wurf − Risiko (beide in
   Prozentpunkten); je kleiner, desto heißer der Punkt. Locker überstanden: blass. Knapp: glühend. Der
-  geplatzte Klick ist 💥.
-- **Ende der Zeile:** ✓ gesichert oder N erreicht, 💥 geplatzt.
+  durchgebrannte Klick ist 💥.
+- **Ende der Zeile:** ✓ gesichert oder N erreicht, 💥 durchgebrannt.
 - **Phase eins:** eine goldene Spalte bei N.
 - Würfe der anderen kommen aus `OtherPlayDto.steps` — nicht geheim.
 - Antippbare Namen gibt es nicht. Viele Spieler: die Fläche scrollt in sich.

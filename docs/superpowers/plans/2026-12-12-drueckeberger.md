@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A new game `push-luck` („Drückeberger“): one red button, click k bursts with (k − 1) %, each click a fresh server roll; phase one ends by itself at a hidden N, phase two lets the player secure their clicks.
+**Goal:** A new game `push-luck` („Drückeberger“): one red button, click k blows with (k − 1) %, each click a fresh server roll; phase one ends by itself at a hidden N, phase two lets the player secure their clicks.
 
 **Architecture:** One extension to the game contract — a game may choose what a step stores (`storedStep`), fed by an injected `StepRandom` — wired into `PlayService.skip` and `LabService.skip`. The adapter `PushLuckGameType` in `game.internal` (no module of its own: the logic is a few lines). Frontend game under `webapp-vue/src/games/pushluck/`: a board that is only the button, a reveal with heat-mapped click trails.
 
@@ -13,8 +13,8 @@
 ## Global Constraints
 
 - Game id `push-luck`, classes `PushLuck*`, display name `Drückeberger`, frontend dir `games/pushluck/`.
-- Stored step: `{"roll": r}`, `r` an integer `0..99` from `StepRandom.nextInt(100)`. A click from stage `s` bursts iff `r < s × stepPercent`. `STEP_PERCENT = 1`.
-- `stages = 102` (stage 0 before the first click; the click from stage 100 bursts surely). `stagesScore = false`, `requiresReveal = false`, `scoresOnDuration = false`.
+- Stored step: `{"roll": r}`, `r` an integer `0..99` from `StepRandom.nextInt(100)`. A click from stage `s` blows iff `r < s × stepPercent`. `STEP_PERCENT = 1`.
+- `stages = 102` (stage 0 before the first click; the click from stage 100 blows surely). `stagesScore = false`, `requiresReveal = false`, `scoresOnDuration = false`.
 - Phase one: `target` N drawn from `GameRandom.solution`; difficulty `0.0` → uniform `4..8`, `1.0` → uniform `10..16` (bounds linear in difficulty, rounded down). Phase two: `target = null`.
 - Every roll belongs to a click: no draw without a step, no ghost run, no pre-drawn bomb.
 - Board: only the button, its label the next click's risk `"{s × stepPercent} %"`; in phase two below it `"{n} sichern"`. No click count, no gauge, no risk-dependent colour or sound.
@@ -26,9 +26,9 @@
 ## Review Focus
 
 1. **A double tap on the button** before the host sets `disabled` must emit one `skip`, not two (the second is a 409 and a reload). → Task 4 test `one click in flight`.
-2. **Reloading after a burst or after reaching N without a guess** must submit `{}` by itself exactly once per mount, not loop after a failed guess. → Task 4 test `auto-submit once`.
+2. **Reloading after a blow-out or after reaching N without a guess** must submit `{}` by itself exactly once per mount, not loop after a failed guess. → Task 4 test `auto-submit once`.
 3. **Reloading mid-run** must show the button at `steps.length` % and, in phase two, `„{n} sichern“` — not 0 %. → Task 4 test `resumes from stored steps`.
-4. **A click after the burst** (second tab, stale client) must answer 400 and store nothing — in the lab too, which has no transaction. → Task 1 test `a refused stored step writes nothing` (both worlds), Task 2 test `no click after burst`.
+4. **A click after the blow-out** (second tab, stale client) must answer 400 and store nothing — in the lab too, which has no transaction. → Task 1 test `a refused stored step writes nothing` (both worlds), Task 2 test `no click after a blow-out`.
 5. **Another player who gave up through the API** (guessed, no guess, `outcome: null`, steps present) must render a trail without an end mark and not crash. → Task 5 test.
 
 ---
@@ -84,27 +84,27 @@ Run: `cd core && ./mvnw clean test`
 - Produces (package `…game.internal`):
   - `data class PushLuckParams(val stepPercent: Int, val target: Int?)`
   - `data class PushLuckPayload(val stepPercent: Int, val cashOut: Boolean) : GamePayload` — `cashOut = target == null`.
-  - `data class PushLuckRoll(val burst: Boolean, val reached: Boolean) : GameStepAnswer`
-  - `data class PushLuckOutcome(val clicks: Int, val burst: Boolean) : GameOutcome` — `clicks` = number of rolls, the bursting one included.
+  - `data class PushLuckRoll(val blown: Boolean, val reached: Boolean) : GameStepAnswer`
+  - `data class PushLuckOutcome(val clicks: Int, val blown: Boolean) : GameOutcome` — `clicks` = number of rolls, the one that blew included.
   - `data class PushLuckSolution(val target: Int) : GameSolution` — phase one only; `solution()` returns `null` in phase two.
   - `companion object { const val STEP_PERCENT = 1; const val STAGES = 102; fun targetRange(difficulty: Double): IntRange }` — `(4 + ⌊6d⌋)..(8 + ⌊8d⌋)`.
 
 Rules (`step` and `judge` read only stored rolls):
-  - `storedStep`: client input ≠ `null` → throw; an earlier roll burst or reached → throw; else `{"roll": random.nextInt(100)}`.
-  - `step(stage, stored)`: `burst = roll < stage × stepPercent`; `reached = !burst && target != null && stage + 1 == target`. Missing/out-of-range `roll` → `InvalidStepException`.
-  - `judge(guess, context)`: guess must be `{}`; rebuild the run from `context.steps`. Throw `InvalidGuessException` for no steps, a corrupt step, or phase one with neither burst nor reached. Phase one: `qualifies = reached`, `deviation = 0.0`. Phase two: `qualifies = !burst`, `deviation = if (burst) 0.0 else -clicks`.
+  - `storedStep`: client input ≠ `null` → throw; an earlier roll blew or reached → throw; else `{"roll": random.nextInt(100)}`.
+  - `step(stage, stored)`: `blown = roll < stage × stepPercent`; `reached = !blown && target != null && stage + 1 == target`. Missing/out-of-range `roll` → `InvalidStepException`.
+  - `judge(guess, context)`: guess must be `{}`; rebuild the run from `context.steps`. Throw `InvalidGuessException` for no steps, a corrupt step, or phase one with neither blow-out nor reached. Phase one: `qualifies = reached`, `deviation = 0.0`. Phase two: `qualifies = !blown`, `deviation = if (blown) 0.0 else -clicks`.
   - `judge(params, guess)` (no context) delegates with `GuessContext(sinceRevealMs = null, playId = null)`.
 
 - [ ] **Step 1: Write the failing tests** — `PushLuckGameTypeTest`:
-  - Field sets, exactly: payload `{stepPercent, cashOut}`, step answer `{burst, reached}`, outcome `{clicks, burst}`, solution `{target}`; `scene` is `null`; `solution` is `null` in phase two.
+  - Field sets, exactly: payload `{stepPercent, cashOut}`, step answer `{blown, reached}`, outcome `{clicks, blown}`, solution `{target}`; `scene` is `null`; `solution` is `null` in phase two.
   - `` `target stays in its range` `` — over 1000 seeds: difficulty 0.0 within `4..8`, 1.0 within `10..16`, both ends hit; phase two `target == null`.
   - `` `target comes from the solution stream` `` — presentation seed fixed, solution seed varied → target varies; the reverse → target fixed.
-  - `` `the first click never bursts` `` — stage 0, roll 0 → `burst = false`. `` `roll equal to the risk survives` `` — stage 5, roll 5 → `false`; roll 4 → `true`. `` `the last click always bursts` `` — stage 100, roll 99 → `true`.
+  - `` `the first click never blows` `` — stage 0, roll 0 → `blown = false`. `` `roll equal to the risk survives` `` — stage 5, roll 5 → `false`; roll 4 → `true`. `` `the last click always blows` `` — stage 100, roll 99 → `true`.
   - `` `reaching N` `` — target 4: stage 3, roll 99 → `reached = true`; stage 2 → `false`; phase two never `reached`.
-  - `` `no click after burst` `` / `` `no click after reaching N` `` / `` `a click carries no input` `` — `storedStep` throws.
+  - `` `no click after a blow-out` `` / `` `no click after reaching N` `` / `` `a click carries no input` `` — `storedStep` throws.
   - `` `the roll comes from the step random` `` — `StepRandom { 37 }` → stored `{"roll": 37}`, `nextInt` called with `100`.
-  - Judge: phase two 7 survived → `qualifies`, `deviation = -7.0`, outcome `(7, false)`; burst on 9th → not qualifying, outcome `(9, true)`; phase one reached → qualifies, `0.0`; phase one guess mid-run → throws; guess `{"clicks": 5}` → throws; no steps → throws; a step without `roll` → throws.
-- `PlayServicePushLuckTest` (fixed `StepRandom` returning a queue, e.g. `[50, 50, 1]`): three skips in phase two → third answer `burst`; fourth skip → `InvalidStepException`, three steps stored; guess `{}` → outcome `(3, true)`, 0 points.
+  - Judge: phase two 7 survived → `qualifies`, `deviation = -7.0`, outcome `(7, false)`; blown on the 9th → not qualifying, outcome `(9, true)`; phase one reached → qualifies, `0.0`; phase one guess mid-run → throws; guess `{"clicks": 5}` → throws; no steps → throws; a step without `roll` → throws.
+- `PlayServicePushLuckTest` (fixed `StepRandom` returning a queue, e.g. `[50, 50, 1]`): three skips in phase two → third answer `blown`; fourth skip → `InvalidStepException`, three steps stored; guess `{}` → outcome `(3, true)`, 0 points.
 
 - [ ] **Step 2: Run them, expect FAIL**
 
@@ -128,14 +128,14 @@ Run: `cd core && ./mvnw clean test`
 
 **Interfaces:**
 - Produces:
-  - `types.ts`: `PushLuckPayload { stepPercent: number; cashOut: boolean }`, `PushLuckRoll { burst: boolean; reached: boolean }`, `PushLuckOutcome { clicks: number; burst: boolean }`, `PushLuckSolution { target: number }`, `PushLuckStep { roll: number }`; narrowing `asPushLuckPayload/Roll/Outcome/Solution/Step(value: unknown): T | null` (integers only, `roll` in `0..99`).
-  - `trail.ts`: `interface TrailDot { click: number; risk: number; margin: number; heat: number; burst: boolean }`; `trailOf(rolls: readonly number[], stepPercent: number): TrailDot[]` — `risk = (click − 1) × stepPercent`, `margin = roll − risk`, `burst = margin < 0`, `heat = clamp(1 − margin / HEAT_SPAN, 0, 1)` for survivors, `1` for the burst; `export const HEAT_SPAN = 25` (provisional, tuned in the lab).
-  - `scoreboard.ts`: `interface ScoreRow extends ScoreboardRow { clicks: number | null; burst: boolean; trail: TrailDot[] }`; `scoreRows(input: { entries: readonly GameEntry[]; awardRule: AwardRule | null; mineUserId: string | null; stepPercent: number }): ScoreRow[]` — rolls from `entry.steps` via `asPushLuckStep`; order like `stackfloor/scoreboard.ts`: points desc, then non-burst before burst, then clicks desc, then `withTicks`.
+  - `types.ts`: `PushLuckPayload { stepPercent: number; cashOut: boolean }`, `PushLuckRoll { blown: boolean; reached: boolean }`, `PushLuckOutcome { clicks: number; blown: boolean }`, `PushLuckSolution { target: number }`, `PushLuckStep { roll: number }`; narrowing `asPushLuckPayload/Roll/Outcome/Solution/Step(value: unknown): T | null` (integers only, `roll` in `0..99`).
+  - `trail.ts`: `interface TrailDot { click: number; risk: number; margin: number; heat: number; blown: boolean }`; `trailOf(rolls: readonly number[], stepPercent: number): TrailDot[]` — `risk = (click − 1) × stepPercent`, `margin = roll − risk`, `blown = margin < 0`, `heat = clamp(1 − margin / HEAT_SPAN, 0, 1)` for survivors, `1` for the blown one; `export const HEAT_SPAN = 25` (provisional, tuned in the lab).
+  - `scoreboard.ts`: `interface ScoreRow extends ScoreboardRow { clicks: number | null; blown: boolean; trail: TrailDot[] }`; `scoreRows(input: { entries: readonly GameEntry[]; awardRule: AwardRule | null; mineUserId: string | null; stepPercent: number }): ScoreRow[]` — rolls from `entry.steps` via `asPushLuckStep`; order like `stackfloor/scoreboard.ts`: points desc, then non-blown before blown, then clicks desc, then `withTicks`.
 
 - [ ] **Step 1: Write the failing tests**
   - `types.spec.ts`: each `as*` accepts the exact shape, rejects missing fields, non-integers, `roll` 100 and −1.
-  - `trail.spec.ts`: `trailOf([50, 0, 3], 1)` → risks `[0, 1, 2]`, margins `[50, -1, 1]`, burst only on click 2; `heat` of margin 0 is `1`, of margin ≥ 25 is `0`; empty rolls → `[]`.
-  - `scoreboard.spec.ts`: secured 7 ranks above burst at 12 in phase two; an entry with `outcome: null` and steps keeps its trail, `clicks = null`; mine-first not applied (order is the ranking).
+  - `trail.spec.ts`: `trailOf([50, 0, 3], 1)` → risks `[0, 1, 2]`, margins `[50, -1, 1]`, blown only on click 2; `heat` of margin 0 is `1`, of margin ≥ 25 is `0`; empty rolls → `[]`.
+  - `scoreboard.spec.ts`: secured 7 ranks above blown at 12 in phase two; an entry with `outcome: null` and steps keeps its trail, `clicks = null`; mine-first not applied (order is the ranking).
 
 - [ ] **Step 2: Run, expect FAIL** — `cd webapp-vue && pnpm test src/games/pushluck`
 - [ ] **Step 3: Implement** the three files.
@@ -157,20 +157,20 @@ Run: `cd core && ./mvnw clean test`
   - `PushLuckFrame.vue` — the fixed-size box (card-wide, square) that both board and reveal render into, so the switch does not jump.
   - `PushLuckBoard.vue` props `{ payload: PushLuckPayload; steps: StepView[]; disabled: boolean; submitted: boolean; awardRule: AwardRule | null; awardPoints: number | null }`, emits `skip(stage: number)`, `guess(value: {})`.
   - `PushLuckGame.vue` mirrors `StackFloorGame.vue`: `done = closed || myGuess !== null` picks the reveal (phase two has no solution).
-  - `pushSound.ts`: `playClick()`, `playBurst()`, `playReached()`, `playSecured()` through `useSoundStage()`, synthesised like `stackfloor/stopSound.ts`.
+  - `pushSound.ts`: `playClick()`, `playBlow()`, `playReached()`, `playSecured()` through `useSoundStage()`, synthesised like `stackfloor/stopSound.ts`.
 
 Behaviour:
   - The button shows `{steps.length × stepPercent} %`; tap → `skip(steps.length)`; local in-flight lock until `steps.length` grows (or a `disabled` round trip), so a double tap emits once.
-  - While in flight the button trembles; the result shows no earlier than `MIN_ROLL_MS = 600` (provisional) after the tap. Then: survived → `playClick`; burst → `playBurst`, the button shatters (reduced motion: no shatter, a static cracked state); reached → `playReached`.
-  - After burst or reached, and on mount when the last stored answer is either with no guess yet: emit `guess({})` once per mount.
+  - While in flight the button trembles; the result shows no earlier than `MIN_ROLL_MS = 600` (provisional) after the tap. Then: survived → `playClick`; blown → `playBlow`, the button shatters (reduced motion: no shatter, a static cracked state); reached → `playReached`.
+  - After a blow-out or reaching N, and on mount when the last stored answer is either with no guess yet: emit `guess({})` once per mount.
   - Phase two (`cashOut`): below the button `„{n} sichern“`, disabled before the first click and while in flight; tap → `playSecured`, `guess({})`.
-  - `PushLuckBriefing`: `InfoBox storage-key="push-luck"`, abstract „Drück den roten Knopf. Jeder Klick kann der letzte sein.“; `AwardBox` `qualifies` „Erreiche das verdeckte Ziel.“, `closest` „Die meisten gesicherten Klicks.“ `PushLuckRules` lists: Klick 1 platzt nie, jeder weitere 1 % wahrscheinlicher; geplatzt zählt 0; Phase eins: ein verdecktes Ziel beendet die Runde als Erfolg; Phase zwei: „sichern“ behält deine Klicks; genau ein Versuch.
+  - `PushLuckBriefing`: `InfoBox storage-key="push-luck"`, abstract „Drück den roten Knopf. Jeder Klick kann der letzte sein.“; `AwardBox` `qualifies` „Erreiche das verdeckte Ziel.“, `closest` „Die meisten gesicherten Klicks.“ `PushLuckRules` lists: Klick 1 brennt nie durch, jeder weitere 1 % wahrscheinlicher; durchgebrannt zählt 0; Phase eins: ein verdecktes Ziel beendet die Runde als Erfolg; Phase zwei: „sichern“ behält deine Klicks; genau ein Versuch.
 
 - [ ] **Step 1: Write the failing tests** (`PushLuckBoard.spec.ts`)
   - `` `shows the next click's risk` `` — `steps` of length 7 → button text `7 %`; no element shows a click count.
   - `` `one click in flight` `` — two clicks before props change → one `skip(0)`.
   - `` `resumes from stored steps` `` — mounted with 5 survived steps, `cashOut` → button `5 %`, `„5 sichern“` enabled.
-  - `` `auto-submit once` `` — mounted with last answer `burst`, no guess → one `guess({})`; a re-render with the same props emits nothing more. Same for `reached`.
+  - `` `auto-submit once` `` — mounted with last answer `blown`, no guess → one `guess({})`; a re-render with the same props emits nothing more. Same for `reached`.
   - `` `no secure button in phase one` `` — `cashOut: false` → no „sichern“.
   - `` `secure sends the empty guess` `` — phase two, 3 steps, click „3 sichern“ → `guess({})`.
   - `PushLuckGame.spec.ts`: board while not done; reveal once `myGuess` is set or `closed`.
@@ -193,13 +193,13 @@ Behaviour:
 - Produces: `PushLuckTrails.vue` props `{ rows: ScoreRow[]; target: number | null; mineUserId: string | null }`; `PushLuckReveal.vue` props like `StackFloorReveal.vue` plus `solution: PushLuckSolution | null`.
 
 Behaviour (spec *Auflösung*):
-  - Inside `PushLuckFrame`: one row per player, one dot per click; dot colour intensity = `heat` (readable light and dark); the burst dot is 💥; row end ✓ when secured or reached. Phase one: a gold column at `target` and the header „Ziel: N Klicks“. Overflow scrolls inside the frame.
-  - Below the frame `PushLuckScoreboard` like `StackFloorScoreboard`: name, „{n} Klicks“ or „geplatzt bei Klick {k}“, points; takt and live standings via `provideRevealTimeline` as in `StackFloorReveal.vue`.
+  - Inside `PushLuckFrame`: one row per player, one dot per click; dot colour intensity = `heat` (readable light and dark); the blown dot is 💥; row end ✓ when secured or reached. Phase one: a gold column at `target` and the header „Ziel: N Klicks“. Overflow scrolls inside the frame.
+  - Below the frame `PushLuckScoreboard` like `StackFloorScoreboard`: name, „{n} Klicks“ or „durchgebrannt bei Klick {k}“, points; takt and live standings via `provideRevealTimeline` as in `StackFloorReveal.vue`.
   - No tappable names.
 
 - [ ] **Step 1: Write the failing tests**
-  - `PushLuckTrails.spec.ts`: three rows → three trails; a margin-0 dot is hotter (higher opacity/intensity attribute) than a margin-50 dot; burst row ends in 💥, secured row in ✓; `target: 4` draws the gold column after dot 4, `null` draws none; a row with `clicks: null` and steps renders dots without an end mark.
-  - `PushLuckReveal.spec.ts`: phase one shows „Ziel: 4 Klicks“; phase two (solution `null`) renders without a header target; scoreboard says „geplatzt bei Klick 9“ for a burst row.
+  - `PushLuckTrails.spec.ts`: three rows → three trails; a margin-0 dot is hotter (higher opacity/intensity attribute) than a margin-50 dot; blown row ends in 💥, secured row in ✓; `target: 4` draws the gold column after dot 4, `null` draws none; a row with `clicks: null` and steps renders dots without an end mark.
+  - `PushLuckReveal.spec.ts`: phase one shows „Ziel: 4 Klicks“; phase two (solution `null`) renders without a header target; scoreboard says „durchgebrannt bei Klick 9“ for a blown row.
 - [ ] **Step 2: Run, expect FAIL** — `cd webapp-vue && pnpm test src/games/pushluck`
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run gates, expect PASS** — `pnpm exec vue-tsc -b && pnpm lint && pnpm test`
@@ -213,6 +213,6 @@ Behaviour (spec *Auflösung*):
 - Modify (only if tuning moves them): `PushLuckGameType.kt` (`targetRange`), `PushLuckBoard.vue` (`MIN_ROLL_MS`), `trail.ts` (`HEAT_SPAN`)
 
 - [ ] **Step 1:** Start backend and frontend (`.claude/launch.json`; check the dev server's cwd is this worktree). Open `/c/<slug>/lab/push-luck` in the browser pane, phase one and two, light and dark.
-- [ ] **Step 2:** Play to burst, to reached, and secure; reload mid-run and after burst. Expect: risk label continues, auto-submit once, frame does not jump into the reveal, heat readable.
+- [ ] **Step 2:** Play to a blow-out, to reached, and secure; reload mid-run and after a blow-out. Expect: risk label continues, auto-submit once, frame does not jump into the reveal, heat readable.
 - [ ] **Step 3:** Screenshot board and reveal; adjust the three provisional constants if needed, rerun `pnpm test` / `./mvnw test -Dtest=PushLuckGameTypeTest`.
 - [ ] **Step 4: Commit** (if anything moved) — `Tune Drückeberger in the lab`

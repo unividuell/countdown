@@ -63,4 +63,4 @@ player their only attempt.
 - **Nothing the client holds narrows the next roll or N.** A click carries no input, N sits in
   the solution stream and leaves only through `solution()` after the guess, and the payload says
   `cashOut`, not N.
-- No click after a burst or after reaching N — refused before anything is written.
+- No click after a blow-out or after reaching N — refused before anything is written.

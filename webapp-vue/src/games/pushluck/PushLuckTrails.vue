@@ -2,7 +2,7 @@
 /**
  * Every run of the round as a trail: per player one line across
  * the full width in their colour, no name, one dot per click, each dot as hot as the roll was close
- * to the risk, and hatched closer in the theme's ink. The last level of a run that did not burst
+ * to the risk, and hatched closer in the theme's ink. The last level of a run that did not blow
  * gets a ring: green where it was secured — thick for the winner, thin for the rest — gold where
  * it reached N. In phase one the head runs at least to N, N in gold: the run ends there anyway. The
  * levels run on top, under a legend at the top right that says what hot means.
@@ -58,8 +58,8 @@ function ringOf(row: ScoreRow): string {
   return (row.points ?? 0) > 0 ? 'trail-secured-winner' : 'trail-secured'
 }
 
-/** The level a secured or reached run rings; `null` for a burst or unreadable one. */
-const securedAt = (row: ScoreRow) => (row.clicks !== null && !row.burst ? row.trail.length : null)
+/** The level a secured or reached run rings; `null` for a blown or unreadable one. */
+const securedAt = (row: ScoreRow) => (row.clicks !== null && !row.blown ? row.trail.length : null)
 
 /** Five steps from cool to hot, for the legend. */
 const LEGEND = [0, 0.25, 0.5, 0.75, 1]
@@ -138,16 +138,16 @@ function fade(row: ScoreRow) {
             :style="{ gridColumn: String(dot.click) }"
           >
             <svg
-              v-if="dot.burst"
+              v-if="dot.blown"
               data-test="dot"
-              data-burst
+              data-blown
               viewBox="-10 -10 20 20"
               aria-hidden="true"
               class="trail-mark"
             >
               <!-- A ragged spark: rays of uneven length at uneven angles around a small core. -->
               <polygon
-                class="trail-burst"
+                class="trail-blown"
                 points="1.5,-10 2.5,-3.5 6.5,-8 3.8,-1.2 10,-1.5 4.2,2.2 7.5,8 1.2,4.2 -1.5,9.5 -2.2,3.5 -8,5.5 -4.2,0.4 -9.5,-3.5 -3.2,-2.6 -5,-9 -0.8,-4"
               />
             </svg>
@@ -189,7 +189,7 @@ function fade(row: ScoreRow) {
 </template>
 
 <style scoped>
-/* Dots take their player's colour. Gold as Hochstapler's target floor; red for the burst, as the
+/* Dots take their player's colour. Gold as Hochstapler's target floor; red for the blow-out, as the
    button; the same in light and dark. */
 .trail-mark {
   width: 70%;
@@ -201,7 +201,7 @@ function fade(row: ScoreRow) {
   border: 1px solid var(--color-on-surface-variant);
 }
 
-.trail-burst {
+.trail-blown {
   fill: #dc2626;
 }
 
