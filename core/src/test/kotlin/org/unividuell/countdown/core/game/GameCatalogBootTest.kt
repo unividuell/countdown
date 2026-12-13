@@ -1,4 +1,4 @@
-package org.unividuell.countdown.core.songsnippet
+package org.unividuell.countdown.core.game
 
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -6,11 +6,10 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.unividuell.countdown.core.TestcontainersConfiguration
-import org.unividuell.countdown.core.game.GameCatalog
 
 @Import(TestcontainersConfiguration::class)
 @SpringBootTest
-class SongSnippetBootTest(@Autowired val catalog: GameCatalog) {
+class GameCatalogBootTest(@Autowired val catalog: GameCatalog) {
 
     @Test
     fun `the catalogue carries all fourteen real games, sorted`() {
