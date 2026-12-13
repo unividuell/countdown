@@ -21,7 +21,7 @@
   const END = 96.05
 
   // Frame counts per folder under clips/.
-  const CLIPS = { 'orig-page': 300, 'old-game-1': 120, 'old-game-3': 120, frame: 340, speaker: 150, rangeln: 420, deduster: 210, reprise: 300 }
+  const CLIPS = { 'orig-page': 300, 'old-game-1': 120, 'old-game-3': 120, frame: 470, rangeln: 420, deduster: 210, reprise: 300 }
 
   // All 14 games by ID, one round poster per beat, framed on its name band (raster posters: top).
   // Some show their phase-two poster, in another colour.
@@ -43,9 +43,6 @@
   const big = (text) => `<div class="big">${text}</div>`
   const say = (text) => `<div class="say">${text}</div>`
 
-  // The lit dot the new frame starts in (motion.mjs measures it).
-  const dot = cam(FRAME_DOT.cx, FRAME_DOT.cy, FRAME_DOT.w * 1.5)
-
   const timeline = [
     // 1–2 Farewell, sepia, one cut on each of the intro's six hits (two groups of three, bars 2–4
     // and 6–8). Up to the first: a camera move over the original's first screen, from white.
@@ -59,15 +56,10 @@
     // should pass for the end); on the drop ssh, and docker compose starts the own stack.
     { t: T(7), terminal: window.TERMINAL_LINES },
 
-    // 4 The new frame, dissolving in out of the terminal one bar before its end: from inside one lit
-    // dot of the countdown card the camera pulls out fast to the whole page, then rests there with
-    // a little zoom left; the board resets with a tap once the camera is out.
-    { t: T(13), clip: 'frame', from: 0, rate: 1, dissolve: 1.1, cams: [dot, dot] },
-    { t: T(13) + 1.1, clip: 'frame', from: 33, rate: 1, ease: 'out', cams: [dot, cam(0.5, 0.5, 1)] },
-    { t: T(13) + 2.6, clip: 'frame', from: 78, rate: 1, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.45, 0.9)] },
-
-    // 5 The sound switch, off for a while, then on — on its beat.
-    { t: T(14) + 16 * BEAT, clip: 'speaker', from: 20, rate: 1, cams: [cam(0.76, 0.3, 0.42), cam(0.76, 0.3, 0.36)] },
+    // 4 The new frame as one camera move (motion.mjs): it opens inside one column of the countdown
+    // card, its dots holes the terminal still shows through; they close, one dot flips, the camera
+    // pulls out to the page and rests, then goes in to the sound switch, on at its beat.
+    { t: T(13), clip: 'frame', from: 0, rate: 1, dissolve: 0.8, holes: { at: FRAME_HOLES, open: 1.5, close: 2.1 }, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.5, 1)] },
 
     // 5 The group photo, mostly covered, the whole game card, up to the hit at 0:50,2.
     { t: T(20), clip: 'deduster', from: 0, rate: 1, cams: [cam(0.5, 0.45, 0.92), cam(0.5, 0.42, 0.8)] },
