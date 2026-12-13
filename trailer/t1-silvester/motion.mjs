@@ -1,9 +1,8 @@
-// Records trailer 1's clips from the local app, light. Every clip passes assertNoName first.
+// Records trailer 1's clips from the local app, light. recordGuarded checks every clip for the name.
 //   cd t1-silvester && SCALE=6 node motion.mjs            -> all
 //   cd t1-silvester && SCALE=2 node motion.mjs deduster   -> only these, quick look
 import { mkdir } from 'node:fs/promises'
-import { open, login, BASE, session, lab, clipOf, assertNoName } from '../lib.mjs'
-import { record } from '../record.mjs'
+import { open, login, BASE, session, lab, clipOf, assertNoName, recordGuarded } from '../lib.mjs'
 
 const only = process.argv.slice(2)
 const want = (name) => only.length === 0 || only.includes(name)
@@ -12,11 +11,6 @@ const LIGHT = { theme: 'light' }
 // All 14 games by ID, as in docs/superpowers/game-names.md.
 const GAMES = ['copy-blocks', 'deduster', 'echo-locate', 'find-pattern', 'guess-hue', 'match-scale', 'mix-color',
   'paint-ratio', 'place-patch', 'push-luck', 'song-snippet', 'spot-object', 'stack-floor', 'turn-pipes']
-
-async function guarded(page, name, opts) {
-  await assertNoName(page, opts.clip)
-  await record(page, name, opts)
-}
 
 // The game header bar on a lab page: round number, name, clock. Full width.
 async function headerBar(page) {
@@ -27,7 +21,7 @@ async function headerBar(page) {
 if (want('frame')) {
   // The community page coming up: flip-dot board, avatars flying in. Slowed down 2.5x, as v5's boot.
   const { browser, page } = await session('/c/huettehuette/', { height: 640, settle: 0, ...LIGHT })
-  await guarded(page, 'frame', { clip: [0, 0, 360, 640], frames: 400, slow: 2.5 })
+  await recordGuarded(page, 'frame', { clip: [0, 0, 360, 640], frames: 400, slow: 2.5 })
   await browser.close()
 }
 
@@ -37,7 +31,7 @@ if (want('speaker')) {
   const toggle = page.getByRole('button', { name: 'Ton' })
   if ((await toggle.getAttribute('aria-pressed')) === 'true') { await toggle.click(); await page.clock.runFor(500) }
   const box = await toggle.boundingBox()
-  await guarded(page, 'speaker', {
+  await recordGuarded(page, 'speaker', {
     clip: [0, 0, 360, 120], frames: 90,
     step: async (i) => { if (i === 30) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2) },
   })
@@ -73,7 +67,7 @@ if (want('rangeln')) {
   const centre = [wheel.x + wheel.width / 2, wheel.y + wheel.height / 2]
   const ring = (deg) => [centre[0] + wheel.width * 0.445 * Math.cos((deg * Math.PI) / 180), centre[1] + wheel.width * 0.445 * Math.sin((deg * Math.PI) / 180)]
   // Only the header with the member row: the wheel and the description stay out of the picture.
-  await guarded(page, 'rangeln', {
+  await recordGuarded(page, 'rangeln', {
     clip: [0, 0, 360, 230], frames: 420,
     step: async (i) => {
       if (i === 3) { await page.mouse.move(...ring(-120)); await page.mouse.down() }
@@ -120,7 +114,7 @@ if (want('deduster')) {
   while (seen.size < cells - 3) await tick(50)
   console.log('deduster: fast-forwarded to', seen.size, 'of', cells)
 
-  await guarded(page, 'deduster', {
+  await recordGuarded(page, 'deduster', {
     clip: [0, field.y, 360, field.height], frames: 150,
     step: async () => { const now = await revealed(); const fresh = now.find((i) => !seen.has(i)); if (fresh !== undefined) { now.forEach((i) => seen.add(i)); due = { tile: fresh, left: 250 } } if (due && (due.left -= 1000 / 30) <= 0) { await tap(due.tile); due = null } },
   })
@@ -149,7 +143,7 @@ if (want('echo-wave')) {
   // Close-up of the sonar field: one ping, the wave runs out. The gag is timed to it in the cut.
   const { browser, page } = await lab('echo-locate', { height: 900, ...LIGHT })
   const clip = await clipOf(page, 'canvas[aria-label="Sonarfeld"]')
-  await guarded(page, 'echo-wave', {
+  await recordGuarded(page, 'echo-wave', {
     clip, frames: 120,
     step: async (i) => { if (i === 6) await page.mouse.click(clip[0] + clip[2] * 0.42, clip[1] + clip[3] * 0.45) },
   })

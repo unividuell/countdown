@@ -11,7 +11,8 @@ const SCALE = Number(process.env.SCALE ?? 6)
 const CLIPS = ['orig-header', 'orig-members', 'orig-card']
 
 const dir = process.env.CLIPS_DIR ?? 'clips'
-const kept = CLIPS.filter((name) => existsSync(`${dir}/${name}`))
+const FULL = 'shots/orig-full.png'
+const kept = [...CLIPS.map((name) => `${dir}/${name}`), FULL].filter((path) => existsSync(path))
 if (kept.length && !process.argv.includes('--force')) {
   console.error(`kept: ${kept.join(', ')} already recorded; --force records again`)
   process.exit(1)
@@ -28,7 +29,7 @@ await page.clock.runFor(3000)
 await page.waitForTimeout(800)
 
 await mkdir('shots', { recursive: true })
-await page.screenshot({ path: 'shots/orig-full.png', fullPage: true })
+await page.screenshot({ path: FULL, fullPage: true })
 
 // Full width for each, so the camera can move across the row.
 const wide = ([, y, , h]) => [0, Math.max(0, y - 8), 360, h + 16]

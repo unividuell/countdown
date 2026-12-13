@@ -34,3 +34,21 @@ test('a clip without the name passes', async () => {
   await assertNoName(p, BOX)
   await browser.close()
 })
+
+test('a name appearing mid-recording aborts it and drops the clip', async () => {
+  const { mkdtempSync, existsSync } = await import('node:fs')
+  const dir = mkdtempSync('/private/tmp/claude-501/s/716242443374/scratchpad/clips-')
+  process.env.CLIPS_DIR = dir
+  const { recordGuarded } = await import('./lib.mjs')
+  const { browser, p } = await page('<h1 id="t">Farbgespür</h1>')
+  await p.clock.install()
+  await p.evaluate(() => { window.__seek = () => {} })
+  const step = async (i) => { if (i === 20) await p.evaluate(() => { document.getElementById('t').textContent = 'daily' }) }
+  try {
+    await assert.rejects(() => recordGuarded(p, 'leak', { clip: BOX, frames: 40, step }), /daily/i)
+    assert.equal(existsSync(`${dir}/leak`), false)
+  } finally {
+    delete process.env.CLIPS_DIR
+    await browser.close()
+  }
+})

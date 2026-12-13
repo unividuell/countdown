@@ -1,5 +1,6 @@
 import { chromium } from 'playwright-core'
-import { prepare } from './record.mjs'
+import { rm } from 'node:fs/promises'
+import { prepare, record } from './record.mjs'
 
 export const BASE = 'http://localhost:5173'
 
@@ -69,4 +70,18 @@ export async function assertNoName(page, clip) {
     })
   }, clip)
   if (hits.length) throw new Error(`new name "daily" in the clip: ${hits.join(', ')}`)
+}
+
+// record() with the name guard on every 15th frame and the last: a name that shows up mid-clip
+// (a fly-in, a click, a reveal) aborts the recording and drops what was written.
+export async function recordGuarded(page, name, opts) {
+  const check = () => assertNoName(page, opts.clip)
+  try {
+    await check()
+    await record(page, name, { ...opts, step: async (i) => { if (opts.step) await opts.step(i); if (i % 15 === 0) await check() } })
+    await check()
+  } catch (e) {
+    await rm(`${process.env.CLIPS_DIR ?? 'clips'}/${name}`, { recursive: true, force: true })
+    throw e
+  }
 }
