@@ -96,11 +96,10 @@
           term.dataset.cols = Math.floor(inner / (probe.getBoundingClientRect().width / 100))
           probe.remove()
         }
-        const { rows, cursor, progress } = window.terminalState(shot.terminal, secondsIn, { cols: +term.dataset.cols })
+        const { rows, cursor } = window.terminalState(shot.terminal, secondsIn, { cols: +term.dataset.cols })
         term.innerHTML = rows
-          .map((r, i) => `<div class="${r.startsWith('$ ') ? 'cmd' : 'log'}">${escapeHtml(r).replace('✔', '<span class="ok">✔</span>').replace(/^([\w-]+ +\|)/, '<span class="svc">$1</span>')}${cursor && i === rows.length - 1 ? '▍' : ''}</div>`)
-          .join('') +
-          (progress ? `<div class="apt"><span>${escapeHtml(progress.slice(0, 16))}</span>${escapeHtml(progress.slice(16))}</div>` : '')
+          .map((r, i) => `<div class="${r.startsWith('$ ') ? 'cmd' : 'log'}">${escapeHtml(r).replace('✔', '<span class="ok">✔</span>').replace(/^([\w-]+ +\|)/, '<span class="svc">$1</span>').replace(/^(Progress: \[[ \d]{3}%\])/, '<span class="apt">$1</span>')}${cursor && i === rows.length - 1 ? '▍' : ''}</div>`)
+          .join('')
       } else if (isCard) {
         $('card').innerHTML = shot.placeholder !== undefined
           ? `<div class="placeholder">Platzhalter · ${escapeHtml(shot.placeholder)}</div>`

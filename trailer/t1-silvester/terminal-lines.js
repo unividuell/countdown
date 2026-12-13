@@ -26,20 +26,22 @@
     "core     | Exposing 1 endpoint beneath base path '/actuator'",
     'core     | Tomcat started on port 8080 (http)',
   ]
-  // The shot starts on hit 6, two bars before the drop: Firebase goes, then the prompt waits with a
-  // blinking cursor. On the drop `ssh meine-kiste` types in; on the own box the stack comes up (apt's
-  // bar pinned to the bottom while the containers start) and its logs follow in the same command.
-  const DROP = 2 * 2.1812
+  // The shot starts on hit 5, three bars before the drop: Firebase works a moment and goes, RIP, then
+  // the prompt waits with a blinking cursor. On the drop `ssh meine-kiste` types in; on the own box
+  // the stack comes up (apt's bar right under the command) and its logs follow in the same command.
+  const DROP = 3 * 2.1812
   const UP = DROP + 1.9
   window.TERMINAL_LINES = [
-    { at: 0.3, text: 'firebase hosting:sites:delete huettehuette', kind: 'cmd' },
-    { at: 1.95, text: '✔ Site huettehuette deleted. Bye bye 👋', kind: 'log' },
-    { at: 2.5, text: 'rm firebase.json', kind: 'cmd' },
-    { at: 3.3, typeAt: DROP, cps: 40, text: 'ssh meine-kiste', kind: 'cmd' },
-    { at: DROP + 0.55, text: 'Welcome to Ubuntu 24.04 LTS (GNU/Linux aarch64)', kind: 'log' },
+    { at: 0.2, text: 'firebase hosting:sites:delete huettehuette', kind: 'cmd' },
+    { at: 1.75, kind: 'busy', until: 2.9, period: 1.1, width: 24, done: '✔ Site huettehuette deleted. Bye bye' },
+    { at: 3.1, text: 'rm firebase.json', kind: 'cmd' },
+    { at: 3.85, text: "echo 'RIP'", kind: 'cmd' },
+    { at: 4.3, text: 'RIP', kind: 'log' },
+    { at: 4.5, typeAt: DROP, cps: 40, text: 'ssh meine-kiste', kind: 'cmd' },
+    { at: DROP + 0.55, text: 'Welcome', kind: 'log' },
     { at: DROP + 0.85, cps: 48, text: 'docker compose up -d && docker compose logs -f', kind: 'cmd' },
     { at: UP, kind: 'progress', until: UP + 1.6 },
     ...started.map((name, i) => ({ at: UP + 0.25 + i * 0.3, text: ` ✔ Container ${name.padEnd(27)} Started`, kind: 'log' })),
-    ...logs.map((text, i) => ({ at: UP + 1.9 + i * 0.27, text, kind: 'log' })),
+    ...logs.map((text, i) => ({ at: UP + 1.9 + i * 0.25, text, kind: 'log' })),
   ]
 })()

@@ -20,7 +20,7 @@
   const END = 96.05
 
   // Frame counts per folder under clips/.
-  const CLIPS = { 'orig-page': 300, 'old-game-1': 120, 'old-game-2': 120, 'old-game-3': 120, frame: 300, speaker: 150, rangeln: 420, deduster: 210, reprise: 300 }
+  const CLIPS = { 'orig-page': 300, 'old-game-1': 120, 'old-game-3': 120, frame: 300, speaker: 150, rangeln: 420, deduster: 210, reprise: 300 }
 
   // All 14 games by ID, one round poster per beat, framed on its name band (raster posters: top).
   // Some show their phase-two poster, in another colour.
@@ -50,11 +50,10 @@
     { t: T(3), clip: 'old-game-3', from: 8, rate: 1.1, grade: 'sepia', cams: [cam(0.5, 0.48, 1), cam(0.5, 0.45, 0.9)] },
     // Two bars for the wheel: hit 3 to hit 4.
     { t: T(4), clip: 'old-game-1', from: 0, rate: 0.9, grade: 'sepia', cams: [cam(0.5, 0.42, 1), cam(0.5, 0.58, 0.92)] },
-    { t: T(6), card: say('RIP<br><br><br><br>Danke für 3 tolle Jahre'), grade: 'sepia', scale: [1, 1.04] },
-    { t: T(7), clip: 'old-game-2', from: 28, rate: 1.2, grade: 'sepia', cams: [cam(0.5, 0.5, 1), cam(0.5, 0.5, 0.92)] },
-    // 3 Hit 6 to the drop and on: the terminal on black. Firebase goes, the prompt waits (it should
-    // pass for the end); on the drop docker compose starts the own stack.
-    { t: T(8), terminal: window.TERMINAL_LINES },
+    { t: T(6), card: say('Danke für 3 tolle Jahre'), grade: 'sepia', scale: [1, 1.04] },
+    // 3 Hit 5 to the drop and on: the terminal on black. Firebase goes, RIP, the prompt waits (it
+    // should pass for the end); on the drop ssh, and docker compose starts the own stack.
+    { t: T(7), terminal: window.TERMINAL_LINES },
 
     // 4 The new frame at rest, a tap resets the flip-dot board; then the sound switch — off for a
     // while, then on. The fly-in is saved for the reprise.

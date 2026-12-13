@@ -5,8 +5,9 @@
 //   A bar is a service coming up, docker style, over `dur` seconds (name padded to `pad`, bar
 //   `width` wide):  ⠹ countdown-core-1   [=====>    ]   then   ✔ countdown-core-1   Started  2.2s
 //   A command can wait at an empty prompt: shown from `at`, typed from `typeAt` at `cps`.
-//   A progress line is apt's bar pinned to the bottom (returned apart from the rows), `cols` wide,
-//   full at `until`, then gone:  Progress: [ 75%] [#########...]
+//   A progress line is apt's bar as a row, `cols` wide, full at `until`:  Progress: [ 75%] [###...]
+//   A busy line bounces a block until `until` (one round trip per `period`), then shows `done`:
+//   [   <=>    ]
 ;(() => {
   const SPIN = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
 
@@ -25,9 +26,16 @@
     return `Progress: [${String(Math.floor(p * 100)).padStart(3)}%] [${'#'.repeat(k)}${'.'.repeat(n - k)}]`
   }
 
+  function busyRow({ until, period = 1.2, width = 24, done = '' }, since, secondsIn) {
+    if (secondsIn >= until) return done
+    // Triangle wave: left edge at 0, right edge at half a period, back at a whole one.
+    const phase = (since % period) / period
+    const x = Math.round((phase < 0.5 ? phase * 2 : 2 - phase * 2) * (width - 3))
+    return `[${' '.repeat(x)}<=>${' '.repeat(width - 3 - x)}]`
+  }
+
   function terminalState(lines, secondsIn, { typeCps = 28, maxLines = 22, cols = 56 } = {}) {
     const rows = []
-    let progress = null
     for (const line of lines) {
       const since = secondsIn - line.at
       if (since < 0) continue
@@ -36,11 +44,11 @@
         rows.push('$ ' + line.text.slice(0, Math.floor(typing * (line.cps ?? typeCps))))
       }
       else if (line.kind === 'bar') rows.push(barRow(line, since))
-      // Shown full for a moment, then gone, as apt clears it.
-      else if (line.kind === 'progress') progress = secondsIn < line.until + 0.4 ? progressBar(line, since, cols) : progress
+      else if (line.kind === 'progress') rows.push(progressBar(line, since, cols))
+      else if (line.kind === 'busy') rows.push(busyRow(line, since, secondsIn))
       else rows.push(line.text)
     }
-    return { progress, rows: rows.slice(-maxLines), cursor: ((secondsIn % 0.5) + 0.5) % 0.5 < 0.25 }
+    return { rows: rows.slice(-maxLines), cursor: ((secondsIn % 0.5) + 0.5) % 0.5 < 0.25 }
   }
 
   if (typeof module !== 'undefined') module.exports = { terminalState }

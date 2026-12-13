@@ -26,15 +26,21 @@ test('the spinner turns at 10 Hz', () => assert.match(terminalState(B, 2.15).row
 test('a finished bar shows its check and time', () =>
   assert.deepEqual(terminalState(B, 3).rows, [' ✔ countdown-web    Started  2.0s']))
 
-// One progress bar, apt style: pinned to the bottom (not a row), `cols` wide, gone once done.
+// apt's progress bar as a row where it stands, `cols` wide, staying full once done.
 const P = [{ at: 0, kind: 'progress', until: 4 }, { at: 1, text: 'log a', kind: 'log' }]
-test('the progress bar is not a row', () => assert.deepEqual(terminalState(P, 1, { cols: 31 }).rows, ['log a']))
-test('the progress bar fills apt style, cols wide', () =>
-  assert.equal(terminalState(P, 1, { cols: 31 }).progress, 'Progress: [ 25%] [###.........]'))
-test('the progress bar shows full, then goes', () => {
-  assert.equal(terminalState(P, 4.1, { cols: 31 }).progress, 'Progress: [100%] [############]')
-  assert.equal(terminalState(P, 5, { cols: 31 }).progress, null)
+test('the progress bar is a row in its place', () =>
+  assert.deepEqual(terminalState(P, 1, { cols: 31 }).rows, ['Progress: [ 25%] [###.........]', 'log a']))
+test('the progress bar stays full once done', () =>
+  assert.equal(terminalState(P, 9, { cols: 31 }).rows[0], 'Progress: [100%] [############]'))
+
+// Busy: a block bouncing in a bar until `until`, then the `done` line in its place.
+const Y = [{ at: 0, kind: 'busy', until: 3, period: 1, width: 10, done: 'deleted' }]
+test('a busy bar starts left', () => assert.deepEqual(terminalState(Y, 0).rows, ['[<=>       ]']))
+test('a busy bar bounces to the right and back', () => {
+  assert.deepEqual(terminalState(Y, 0.5).rows, ['[       <=>]'])
+  assert.deepEqual(terminalState(Y, 1).rows, ['[<=>       ]'])
 })
+test('a busy bar gives way to its done line', () => assert.deepEqual(terminalState(Y, 3).rows, ['deleted']))
 
 // A prompt can wait: the row shows "$ " from `at`, typing starts at `typeAt`, at its own `cps`.
 const W = [{ at: 1, typeAt: 3, cps: 10, text: 'docker', kind: 'cmd' }]
