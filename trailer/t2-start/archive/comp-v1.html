@@ -1,0 +1,189 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>trailer composition</title>
+<style>
+  html, body { margin: 0; background: #000; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+  .layer { position: absolute; inset: 0; overflow: hidden; }
+  .layer img { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+
+  /* Fake depth of field: the blurred copy shows only towards the top and bottom edge. */
+  #soft { -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 34%, transparent 66%, #000 100%); }
+  #soft img { filter: blur(18px); }
+
+  #fill img { filter: blur(70px) brightness(0.55); }
+
+  #grade { background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.62) 100%); }
+
+  #card { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #000;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #fff; text-align: center; }
+  #card .big { font-weight: 800; font-size: 104px; letter-spacing: 0.1em; margin-right: -0.1em; text-transform: uppercase; }
+  #card .small { font-weight: 500; font-size: 38px; letter-spacing: 0.42em; margin-right: -0.42em; text-transform: uppercase; opacity: 0.85; }
+  #card .logo { font-weight: 200; font-size: 330px; letter-spacing: -0.03em; line-height: 1;
+    background: linear-gradient(180deg, #ffd166 8%, #ff7a59 48%, #e0409a 78%, #8a3ffc 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent; padding: 0 0.1em 0.12em; }
+  #card .url { font-weight: 500; font-size: 40px; letter-spacing: 0.3em; margin: 70px -0.3em 0 0; }
+  #card .soon { text-transform: uppercase; font-weight: 800; font-size: 54px; letter-spacing: 0.5em; margin: 150px -0.5em 0 0; }
+
+  #black, #white { opacity: 0; }
+  #black { background: #000; }
+  #white { background: #fff; }
+</style>
+
+<div id="stage">
+  <div class="layer" id="fill"><img id="imgC" /></div>
+  <div class="layer" id="sharp"><img id="imgA" /></div>
+  <div class="layer" id="soft"><img id="imgB" /></div>
+  <div class="layer" id="grade"></div>
+  <div class="layer" id="card"></div>
+  <div class="layer" id="white"></div>
+  <div class="layer" id="black"></div>
+</div>
+
+<script>
+  // The music is 126 BPM: every cut sits on this grid. Bar = 4 beats.
+  const BEAT = 0.476
+  const FPS = 30
+  const TOTAL_BEATS = 64
+
+  // Camera: (cx, cy) = centre in image fractions, w = fraction of the image width that fills
+  // the frame, rot in degrees. 9:16 frame, so the visible height is w * 16/9 image widths.
+  const cam = (cx, cy, w, rot = 0) => ({ cx, cy, w, rot })
+
+  const ticks = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `shots/tick-${i}.png`)
+  const seq = (name, ids) => ids.map((i) => `shots/${name}-${i}.png`)
+
+  // at/len in beats. `src` is one still or a sequence; `every` = beats per sequence step.
+  const timeline = [
+    { at: 0, len: 4, card: '<div class="small">unividuell präsentiert</div>', fadeIn: 0.6, fadeOut: 0.5 },
+
+    { at: 4, len: 6, src: ticks, every: 2, from: cam(0.27, 0.5, 0.5), to: cam(0.7, 0.52, 0.44), fadeIn: 0.8 },
+    { at: 10, len: 4, card: '<div class="big">Jeden Tag.</div>' },
+
+    // Beat 14 carries a single hit in the music.
+    { at: 14, len: 6, src: 'shots/home-full.png', from: cam(0.1, 0.243, 0.3), to: cam(0.36, 0.243, 0.3), dof: true },
+    { at: 20, len: 4, card: '<div class="big">Eine Runde.</div>' },
+
+    { at: 24, len: 2, src: 'shots/start.png', from: cam(0.5, 0.5, 0.5), to: cam(0.5, 0.56, 0.4), dof: true },
+    // Beat 26: second hit, two beats before the drop.
+    { at: 26, len: 2, card: '<div class="big">Ein Versuch.</div>', fadeIn: 0 },
+
+    // Drop. Two-beat shots.
+    { at: 28, len: 2, src: seq('pipes', [0, 1, 2, 3]), every: 0.5, from: cam(0.4, 0.42, 0.5), to: cam(0.46, 0.5, 0.42) },
+    { at: 30, len: 2, src: seq('hue', [0, 1, 2, 3]), every: 0.5, from: cam(0.42, 0.37, 0.41), to: cam(0.55, 0.36, 0.4), dof: true },
+    { at: 32, len: 2, src: 'shots/paint.png', from: cam(0.5, 0.5, 0.36, -8), to: cam(0.5, 0.5, 0.24, 10) },
+    { at: 34, len: 2, src: 'shots/blocks-template.png', from: cam(0.5, 0.5, 0.76), to: cam(0.52, 0.44, 0.58) },
+
+    // One-beat shots.
+    { at: 36, len: 2, src: seq('echo', [1, 2, 3, 4]), every: 0.5, from: cam(0.33, 0.45, 0.5), to: cam(0.31, 0.42, 0.42) },
+    { at: 38, len: 1, src: 'shots/map.png', from: cam(0.7, 0.72, 0.5), to: cam(0.78, 0.78, 0.36) },
+    { at: 39, len: 1, src: 'shots/song.png', from: cam(0.5, 0.52, 0.39), to: cam(0.5, 0.62, 0.3), dof: true },
+    { at: 40, len: 1, src: seq('pipes', [4, 5]), every: 0.5, from: cam(0.62, 0.6, 0.4), to: cam(0.56, 0.54, 0.36) },
+    { at: 41, len: 1, src: 'shots/blocks-build.png', from: cam(0.48, 0.5, 0.66), to: cam(0.5, 0.52, 0.54) },
+    { at: 42, len: 1, src: 'shots/home-full.png', from: cam(0.4, 0.243, 0.24), to: cam(0.16, 0.243, 0.24), dof: true },
+    { at: 43, len: 1, src: seq('hue', [4, 5]), every: 0.5, from: cam(0.56, 0.5, 0.56), to: cam(0.5, 0.5, 0.46) },
+
+    // Half-beat shots.
+    { at: 44, len: 0.5, src: 'shots/paint.png', from: cam(0.4, 0.42, 0.2, 20), to: cam(0.42, 0.44, 0.17, 26) },
+    { at: 44.5, len: 0.5, src: 'shots/echo-4.png', from: cam(0.32, 0.38, 0.4), to: cam(0.32, 0.38, 0.34) },
+    { at: 45, len: 0.5, src: 'shots/blocks-palette.png', from: cam(0.4, 0.5, 0.36), to: cam(0.6, 0.5, 0.36), bg: '#262626' },
+    { at: 45.5, len: 0.5, src: 'shots/pipes-0.png', from: cam(0.28, 0.72, 0.34), to: cam(0.3, 0.7, 0.3) },
+    { at: 46, len: 0.5, src: 'shots/start.png', from: cam(0.5, 0.585, 0.36), to: cam(0.5, 0.585, 0.3) },
+    { at: 46.5, len: 0.5, src: 'shots/map.png', from: cam(0.4, 0.3, 0.5), to: cam(0.44, 0.34, 0.44) },
+    { at: 47, len: 0.5, src: 'shots/hue-2.png', from: cam(0.5, 0.56, 0.5), to: cam(0.54, 0.6, 0.44) },
+    { at: 47.5, len: 0.5, src: 'shots/blocks-template.png', from: cam(0.5, 0.36, 0.5), to: cam(0.5, 0.38, 0.44) },
+
+    { at: 48, len: 0.5, src: 'shots/song.png', from: cam(0.5, 0.65, 0.28), to: cam(0.5, 0.68, 0.24) },
+    { at: 48.5, len: 0.5, src: 'shots/pipes-3.png', from: cam(0.7, 0.3, 0.36), to: cam(0.68, 0.32, 0.32) },
+    { at: 49, len: 0.5, src: 'shots/echo-2.png', from: cam(0.3, 0.38, 0.3), to: cam(0.3, 0.38, 0.26) },
+    { at: 49.5, len: 0.5, src: 'shots/paint.png', from: cam(0.6, 0.56, 0.22, -30), to: cam(0.58, 0.54, 0.18, -24) },
+    { at: 50, len: 0.5, src: 'shots/home-full.png', from: cam(0.3, 0.243, 0.16), to: cam(0.24, 0.243, 0.16), dof: true },
+    { at: 50.5, len: 0.5, src: 'shots/hue-5.png', from: cam(0.74, 0.2, 0.36), to: cam(0.7, 0.2, 0.32) },
+    { at: 51, len: 0.5, src: 'shots/blocks-build.png', from: cam(0.5, 0.62, 0.5), to: cam(0.5, 0.6, 0.44) },
+    { at: 51.5, len: 0.5, src: 'shots/pipes-5.png', from: cam(0.5, 0.5, 0.3), to: cam(0.5, 0.5, 0.26) },
+
+    // Last bar: the countdown itself, pushed in hard, then a flash into the wordmark.
+    { at: 52, len: 4, src: ticks, every: 1, from: cam(0.5, 0.5, 0.54), to: cam(0.5, 0.33, 0.2), ease: 'in' },
+
+    { at: 56, len: 8, logo: true, flash: 0.5, fadeOut: 1.4 },
+  ]
+
+  const $ = (id) => document.getElementById(id)
+  const images = new Map()
+
+  async function load(src) {
+    if (!images.has(src)) {
+      const img = new Image()
+      img.src = src
+      await img.decode()
+      images.set(src, img)
+    }
+    return images.get(src)
+  }
+
+  const lerp = (a, b, p) => a + (b - a) * p
+  const clamp01 = (v) => Math.min(1, Math.max(0, v))
+
+  function place(el, img, c) {
+    const s = 1080 / (c.w * img.naturalWidth)
+    el.style.transform =
+      `translate(540px, 960px) rotate(${c.rot}deg) scale(${s}) ` +
+      `translate(${-c.cx * img.naturalWidth}px, ${-c.cy * img.naturalHeight}px)`
+  }
+
+  function logoCard(beatsIn) {
+    // Wordmark on the downbeat, address and date one bar later.
+    const second = beatsIn >= 4 ? 1 : 0
+    return `<div class="logo">daily</div>
+      <div class="url" style="opacity:${second}">daily.unividuell.org</div>
+      <div class="soon" style="opacity:${second}">Demnächst</div>`
+  }
+
+  window.totalFrames = Math.round((TOTAL_BEATS * BEAT) * FPS)
+
+  window.renderFrame = async (frame) => {
+    const t = frame / FPS
+    const beat = t / BEAT
+    const shot = timeline.findLast((s) => beat >= s.at) ?? timeline[0]
+    const into = beat - shot.at
+    const p = clamp01(into / shot.len)
+    const secondsIn = into * BEAT
+    const secondsLeft = (shot.len - into) * BEAT
+
+    const isCard = shot.card !== undefined || shot.logo
+    $('card').style.display = isCard ? 'flex' : 'none'
+    $('soft').style.display = shot.dof ? 'block' : 'none'
+    $('fill').style.display = isCard ? 'none' : 'block'
+    $('stage').style.background = shot.bg ?? '#000'
+
+    if (isCard) {
+      $('card').innerHTML = shot.logo ? logoCard(into) : shot.card
+      // A card breathes: it creeps towards the viewer while it stands.
+      $('card').style.transform = `scale(${lerp(1, 1.05, p)})`
+    } else {
+      const list = Array.isArray(shot.src) ? shot.src : [shot.src]
+      const src = list[Math.min(list.length - 1, Math.floor(into / (shot.every ?? shot.len)))]
+      const img = await load(src)
+      const q = shot.ease === 'in' ? p * p * p : p
+      const c = {
+        cx: lerp(shot.from.cx, shot.to.cx, q),
+        cy: lerp(shot.from.cy, shot.to.cy, q),
+        // Zoom interpolates in log space, so a push-in keeps a steady pace.
+        w: Math.exp(lerp(Math.log(shot.from.w), Math.log(shot.to.w), q)),
+        rot: lerp(shot.from.rot, shot.to.rot, q),
+      }
+      for (const id of ['imgA', 'imgB', 'imgC']) {
+        const el = $(id)
+        if (el.dataset.src !== src) { el.src = src; el.dataset.src = src; await el.decode() }
+        // The fill copy is blown up around the same centre until it covers the frame.
+        place(el, img, id === 'imgC' ? { ...c, w: c.w / 2.4 } : c)
+      }
+    }
+
+    let black = 0
+    if (shot.fadeIn) black = Math.max(black, 1 - clamp01(secondsIn / shot.fadeIn))
+    if (shot.fadeOut) black = Math.max(black, 1 - clamp01(secondsLeft / shot.fadeOut))
+    $('black').style.opacity = black
+    $('white').style.opacity = shot.flash ? 1 - clamp01(secondsIn / shot.flash) : 0
+  }
+</script>

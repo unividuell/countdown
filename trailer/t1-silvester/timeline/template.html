@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trailer 1 – Schnittplan</title>
+<meta name="claude:search" content="Schnittplan für einen Ankündigungs-Trailer: die Wellenform des Musiktitels mit eingezeichneten Abschnitten, Textmarken und Taktraster. Musik und Einschub lassen sich mit mitlaufendem Abspielkopf abspielen. Sieht aus wie eine Zeitleiste in einem Schnittprogramm.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16171a);--ink:light-dark(#18181b,#ececee);--mute:light-dark(#6b6b72,#9a9aa3);--bar:#2f3033;--line:light-dark(#e4e4e7,#2c2d31);--wave:light-dark(#b9bac0,#55575e);--acc:#7c3aed;--old:#a3c93a;--txt:#e11d74}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,'Segoe UI',Roboto,'Helvetica Neue','Noto Sans',Arial,sans-serif;overflow-x:clip}
+header{background:var(--bar);color:#f4f4f5;padding:14px 20px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font-size:clamp(22px,4vw,34px);font-weight:300;line-height:1.05}
+header span{color:#a1a1aa;font-size:14px}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
+#tl{position:relative;user-select:none;cursor:pointer}
+svg{display:block;width:100%}
+.ctl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0 6px;font-size:14px;color:var(--mute)}
+.ctl label,.ctl button{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font:inherit;cursor:pointer}
+.ctl input{display:none}
+#now{font-variant-numeric:tabular-nums;color:var(--ink);font-size:16px}
+h2{font-size:20px;margin:28px 0 8px;font-weight:600}
+ol{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 14px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+li time{font-variant-numeric:tabular-nums;color:var(--mute)}
+li b{font-weight:600}
+li p{margin:2px 0 0;color:var(--mute);grid-column:2}
+li.on{background:light-dark(#f4f0ff,#221c33)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;vertical-align:baseline}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+</style>
+</head>
+<body>
+<header><h1>Trailer 1 · Silvester</h1><span>Nature Report · 110 BPM · Takt 2,18 s · Drop 0:21,1</span></header>
+<main>
+<div id="tl"><svg id="sv" role="img" aria-label="Wellenform mit Abschnitten"></svg></div>
+<div class="ctl">
+<button id="pp" type="button">Abspielen</button>
+<label><input id="ins" type="checkbox" checked style="display:inline;margin-right:8px">Einschub bei 1:20</label>
+<span id="now">0:00,0</span>
+<span>Klick in die Wellenform oder auf einen Abschnitt springt dorthin.</span>
+</div>
+<h2>Abschnitte</h2>
+<ol id="ls"></ol>
+<p class="note">Zeiten sind Musikzeit. Der Gag bei 1:20 wird eingeschoben und verlängert den Trailer um seine Dauer.</p>
+</main>
+<script>
+{
+const D=__DATA__;
+const S=[
+ {a:0,b:3.68,n:'Anschwellen',d:'Weiß, Original-Header blendet ein',c:'old'},
+ {a:3.68,b:21.13,n:'Abschied – Original (Prod)',d:'T−-Header, Mitgliederliste, Karte „Spielfrei“. Wirkt wie ein Ende: wehmütig, dankbar.',c:'old'},
+ {a:21.13,b:29.86,n:'Drop: neuer Rahmen',d:'Einheitliche Farben + Typo, Member fliegen ein, Lautsprecher-Icon aus → an (hörbar)',c:'acc'},
+ {a:29.86,b:38.58,n:'deduster mit Gruppenbild',d:'Seed mit dem Gruppenfoto · „Das Beste bleibt.“',c:'acc'},
+ {a:38.58,b:47.31,n:'Terminal',d:'rm firebase.json → docker compose up, Boot-Logs mittendrin · schwarz',c:'term'},
+ {a:47.31,b:56.03,n:'frei',d:'In v1 leer. Option: paint-ratio alt → neu (Seed 1213694359)',c:'line'},
+ {a:56.03,b:64.75,n:'14 Spielnamen',d:'Game-Header, ein Name pro Schlag (14 Schläge) + 2 Schläge Schlusstext',c:'acc'},
+ {a:64.75,b:73.48,n:'Trophäe',d:'~8 s, deine Aufnahme',c:'acc'},
+ {a:73.48,b:80.02,n:'Ausklang: Rangeln',d:'Member überholt nach Punktzuwachs · „Komplett überarbeitet.“',c:'acc'},
+ {a:80.02,b:82.2,n:'Musik stoppt: echo-locate-Gag',d:'Einschub: Nahaufnahme Brett, eine Welle läuft los, dann der hintere Teil des Spruchs (1,9 s)',c:'txt'},
+ {a:82.2,b:90.93,n:'Intro kehrt wieder',d:'Neuer Rahmen, ruhig · „Demnächst“',c:'old'},
+ {a:90.93,b:96.05,n:'Ausblenden',d:'„Demnächst“ bleibt als Endbild, kein Schwarz',c:'old'}
+];
+const M=[{t:10.23,n:'„Danke für 3 Jahre!“',y:14},{t:18.95,n:'„Aber …“',y:30},{t:21.13,n:'Drop',y:46},{t:80.02,n:'Musik aus',y:14}];
+const col=k=>getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim()||'#888';
+const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+s.toFixed(1).padStart(4,'0').replace('.',',')};
+const sv=document.getElementById('sv'),tl=document.getElementById('tl'),ls=document.getElementById('ls');
+const au=new Audio('nature-report.mp3'),gag=new Audio('gag.mp3'),A=80.02;let cur=0,prev=0,inGag=false;
+const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ls.innerHTML=S.map((s,i)=>`<li data-i="${i}"><time>${fmt(s.a)}–${fmt(s.b)}</time> <div>${i+1} · <span class="sw" style="background:var(--${s.c==='term'?'bar':s.c})"></span><b>${esc(s.n)}</b></div><p>${esc(s.d)}</p></li>`).join('');
+function draw(){
+ const W=sv.clientWidth,H=W<600?230:260,top=62,wh=H-top-34,mid=top+wh/2,X=t=>t/D.dur*W;
+ sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.style.height=H+'px';
+ let g='';
+ S.forEach((s,i)=>{const c=s.c==='term'?col('bar'):col(s.c);g+=`<rect x="${X(s.a)}" y="${top}" width="${X(s.b)-X(s.a)}" height="${wh}" fill="${c}" opacity=".13"/><rect x="${X(s.a)}" y="${H-30}" width="${Math.max(1,X(s.b)-X(s.a)-1)}" height="6" fill="${c}"/><text x="${X(s.a)+3}" y="${top+14}" font-size="12" font-weight="600" fill="${col('mute')}">${i+1}</text>`});
+ for(let t=1.5038;t<D.dur;t+=2.181)g+=`<line x1="${X(t)}" x2="${X(t)}" y1="${top}" y2="${top+wh}" stroke="${col('line')}" stroke-width="1"/>`;
+ const n=D.peaks.length,bw=W/n;let p='';
+ D.peaks.forEach((v,i)=>{const h=Math.max(1,v*wh*.46);p+=`M${(i*bw).toFixed(1)} ${(mid-h).toFixed(1)}v${(2*h).toFixed(1)}`});
+ g+=`<path d="${p}" stroke="${col('wave')}" stroke-width="${Math.max(1,bw*.7)}"/>`;
+ M.forEach(m=>{const x=X(m.t),y=m.y;g+=`<line x1="${x}" x2="${x}" y1="${y+4}" y2="${top+wh}" stroke="${col('txt')}" stroke-width="1.5"/><text x="${x+4}" y="${y}" font-size="13" fill="${col('txt')}" text-anchor="${x>W*.8?'end':'start'}" dx="${x>W*.8?-8:0}">${m.n}</text>`});
+ for(let t=0;t<=90;t+=10)g+=`<text x="${X(t)+2}" y="${H-6}" font-size="12" fill="${col('mute')}">${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}</text>`;
+ g+=`<line id="ph" x1="${X(cur)}" x2="${X(cur)}" y1="${top-6}" y2="${top+wh+6}" stroke="${col('ink')}" stroke-width="2"/>`;
+ sv.innerHTML=g;
+}
+function seek(t){cur=Math.max(0,Math.min(D.dur,t));prev=cur;au.currentTime=cur;tick()}
+function tick(){
+ const ph=document.getElementById('ph');if(ph){const x=cur/D.dur*sv.clientWidth;ph.setAttribute('x1',x);ph.setAttribute('x2',x)}
+ document.getElementById('now').textContent=fmt(cur);
+ S.forEach((s,i)=>ls.children[i].classList.toggle('on',cur>=s.a&&cur<s.b));
+}
+tl.addEventListener('click',e=>{const r=sv.getBoundingClientRect();seek((e.clientX-r.left)/r.width*D.dur)});
+ls.addEventListener('click',e=>{const li=e.target.closest('li');if(li)seek(S[+li.dataset.i].a)});
+const pp=document.getElementById('pp');
+gag.addEventListener('ended',()=>{inGag=false;au.play().catch(()=>{})});
+au.addEventListener('ended',()=>{pp.textContent='Abspielen'});
+pp.addEventListener('click',()=>{if(inGag){gag.pause();inGag=false;pp.textContent='Abspielen';return}if(au.paused){prev=au.currentTime;au.play().catch(()=>{});pp.textContent='Pause'}else{au.pause();pp.textContent='Abspielen'}});
+(function loop(){if(!au.paused){cur=au.currentTime;if(document.getElementById('ins').checked&&prev<A&&cur>=A){au.pause();au.currentTime=A;cur=A;inGag=true;gag.currentTime=0;gag.play().catch(()=>{inGag=false;au.play()})}prev=cur;tick()}requestAnimationFrame(loop)})();
+const ro=new ResizeObserver(draw);ro.observe(sv);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+draw();tick();
+}
+</script>
+</body>
+</html>

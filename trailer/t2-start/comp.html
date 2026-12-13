@@ -1,0 +1,223 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>trailer composition</title>
+<style>
+  /* The app's own stack (Tailwind's default sans): SF Pro on Mac and iPhone. */
+  :root { --app-font: -apple-system, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif; }
+
+  html, body { margin: 0; background: #000; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+  .layer { position: absolute; inset: 0; overflow: hidden; }
+  .layer img { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+
+  /* Fake depth of field: the blurred copy shows only towards the top and bottom edge. */
+  #soft { -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 34%, transparent 66%, #000 100%); }
+  #soft img { filter: blur(18px); }
+
+  #fill img { filter: blur(70px) brightness(0.55); }
+
+  #grade { background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.62) 100%); }
+
+  #card { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #000;
+    font-family: var(--app-font); color: #fff; text-align: center; }
+  #card .big { font-weight: 800; font-size: 104px; letter-spacing: 0.1em; margin-right: -0.1em; text-transform: uppercase; }
+  #card .small { font-weight: 500; font-size: 38px; letter-spacing: 0.42em; margin-right: -0.42em; text-transform: uppercase; opacity: 0.85; }
+  #card .logo { font-weight: 200; font-size: 330px; letter-spacing: -0.03em; line-height: 1;
+    background: linear-gradient(180deg, #ffd166 8%, #ff7a59 48%, #e0409a 78%, #8a3ffc 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent; padding: 0 0.1em 0.12em; }
+  #card .url { font-weight: 500; font-size: 40px; letter-spacing: 0.3em; margin: 70px -0.3em 0 0; }
+  #card .soon { text-transform: uppercase; font-weight: 800; font-size: 54px; letter-spacing: 0.5em; margin: 150px -0.5em 0 0; }
+
+  #caption { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 250px; box-sizing: border-box;
+    font-family: var(--app-font); color: #fff; font-weight: 500; font-size: 38px;
+    letter-spacing: 0.42em; text-transform: uppercase; text-shadow: 0 0 24px #000, 0 0 8px #000; }
+
+  #black, #white { opacity: 0; }
+  #black { background: #000; }
+  #white { background: #fff; }
+</style>
+
+<div id="stage">
+  <div class="layer" id="fill"><img id="imgC" /></div>
+  <div class="layer" id="sharp"><img id="imgA" /></div>
+  <div class="layer" id="soft"><img id="imgB" /></div>
+  <div class="layer" id="grade"></div>
+  <div class="layer" id="caption"></div>
+  <div class="layer" id="card"></div>
+  <div class="layer" id="white"></div>
+  <div class="layer" id="black"></div>
+</div>
+
+<script>
+  const FPS = 30
+
+  // Music: Pixabay 647807, used whole. 150 BPM, measured: beat b of bar 0 at B(b), bars of 4 beats.
+  // Groove bars 0–7, the build in bar 7, the drop at beat 32, a lighter bar 15, the last hit at beat 68.
+  const BEAT = 0.4
+  const B = (beat) => 0.4437 + beat * BEAT
+  const END = B(68) + 2.9
+
+  // Camera: (cx, cy) = centre in image fractions, w = fraction of the image width that fills
+  // the frame, rot in degrees. 9:16 frame, so the visible height is w * 16/9 image widths.
+  const cam = (cx, cy, w, rot = 0) => ({ cx, cy, w, rot })
+
+  // Moving clips: frame count per folder under clips/. `clip` shots play them from frame `from`
+  // at `rate` clip frames per video frame.
+  const CLIPS = { boot: 200, tick: 150, echo: 150, pipes: 110, water: 75, hue: 130, paint: 120, blocks: 120, build: 110, reveal: 360, mix: 150, luck: 240, stack: 420 }
+
+  // t = start in seconds; a shot runs until the next one. A shot is a card, a still (`src`) or a `clip`.
+  const timeline = [
+    // Groove: one shot or card per bar.
+    { t: 0, clip: 'boot', from: 4, rate: 1.5, cams: [cam(0.5, 0.63, 0.56), cam(0.5, 0.5, 1)], fadeIn: 0.4,
+      caption: 'unividuell präsentiert', captionUntil: 2.9 },
+    { t: B(8), card: '<div class="big">Jeden Tag</div>' },
+    { t: B(12), clip: 'tick', from: 10, cams: [cam(0.3, 0.52, 0.5), cam(0.68, 0.54, 0.44)] },
+    { t: B(16), card: '<div class="big">Eine Runde</div>' },
+
+    // Bar 5: the stomps get heavier, the shots halve.
+    { t: B(20), clip: 'stack', from: 170, rate: 2, cams: [cam(0.62, 0.62, 0.62), cam(0.62, 0.6, 0.5)] },
+    { t: B(22), clip: 'luck', from: 20, rate: 2.5, cams: [cam(0.5, 0.5, 0.72), cam(0.5, 0.5, 0.56)] },
+    { t: B(24), clip: 'mix', from: 10, rate: 2, cams: [cam(0.5, 0.4, 0.8), cam(0.5, 0.38, 0.62)] },
+    { t: B(26), clip: 'water', from: 6, rate: 1.25, cams: [cam(0.5, 0.42, 0.62), cam(0.5, 0.375, 0.46)] },
+
+    // The build: the card stands on it, the drop flashes in.
+    { t: B(29), card: '<div class="big">Ein Versuch</div>', fadeIn: 0, scale: [1, 1.08] },
+
+    // Drop. Two-beat shots, each game in motion.
+    { t: B(32), clip: 'pipes', from: 0, rate: 1.6, cams: [cam(0.44, 0.44, 0.5), cam(0.46, 0.46, 0.42)], flash: 0.25 },
+    { t: B(34), clip: 'hue', from: 4, rate: 2, cams: [cam(0.5, 0.5, 0.56), cam(0.5, 0.5, 0.5)] },
+    { t: B(36), clip: 'paint', from: 0, rate: 2, cams: [cam(0.5, 0.5, 0.42), cam(0.5, 0.5, 0.4)] },
+    { t: B(38), clip: 'blocks', from: 4, rate: 2, cams: [cam(0.5, 0.5, 0.74), cam(0.5, 0.46, 0.62)] },
+
+    // The reveal: tips land on the ring, then the camera drops to the ranking.
+    { t: B(40), clip: 'reveal', from: 96, rate: 1.1, cams: [cam(0.5, 0.44, 0.86), cam(0.5, 0.31, 0.6)] },
+    { t: B(44), clip: 'reveal', from: 150, rate: 1.1, cams: [cam(0.5, 0.56, 0.8), cam(0.5, 0.68, 0.62)] },
+
+    // One-beat shots.
+    { t: B(48), clip: 'echo', from: 8, rate: 2.4, cams: [cam(0.33, 0.47, 0.52), cam(0.33, 0.43, 0.46)] },
+    { t: B(49), clip: 'build', from: 6, rate: 5, cams: [cam(0.5, 0.58, 0.58), cam(0.5, 0.66, 0.46)] },
+    { t: B(50), clip: 'stack', from: 260, rate: 2, cams: [cam(0.6, 0.56, 0.5), cam(0.6, 0.56, 0.44)] },
+    { t: B(51), clip: 'luck', from: 140, rate: 2, cams: [cam(0.5, 0.5, 0.5), cam(0.5, 0.5, 0.42)] },
+
+    // Half-beat shots, two bars.
+    { t: B(52), clip: 'mix', from: 70, rate: 2, cams: [cam(0.5, 0.36, 0.5), cam(0.5, 0.36, 0.44)] },
+    { t: B(52.5), clip: 'hue', from: 70, rate: 2, cams: [cam(0.6, 0.62, 0.5), cam(0.56, 0.6, 0.44)] },
+    { t: B(53), clip: 'pipes', from: 50, rate: 2, cams: [cam(0.56, 0.44, 0.4), cam(0.52, 0.42, 0.34)] },
+    { t: B(53.5), clip: 'paint', from: 60, rate: 3, cams: [cam(0.5, 0.5, 0.4, -6), cam(0.5, 0.5, 0.36, 4)] },
+    { t: B(54), clip: 'reveal', from: 140, rate: 2, cams: [cam(0.22, 0.2, 0.4), cam(0.2, 0.19, 0.36)] },
+    { t: B(54.5), clip: 'blocks', from: 70, rate: 2, cams: [cam(0.5, 0.42, 0.56), cam(0.5, 0.4, 0.48)] },
+    { t: B(55), clip: 'luck', from: 200, rate: 2, cams: [cam(0.5, 0.5, 0.36), cam(0.5, 0.5, 0.3)] },
+    { t: B(55.5), clip: 'echo', from: 90, rate: 2, cams: [cam(0.7, 0.6, 0.44), cam(0.7, 0.62, 0.4)] },
+
+    { t: B(56), clip: 'stack', from: 330, rate: 2, cams: [cam(0.6, 0.52, 0.4), cam(0.6, 0.52, 0.36)] },
+    { t: B(56.5), clip: 'water', from: 20, rate: 1, cams: [cam(0.5, 0.375, 0.4), cam(0.5, 0.375, 0.36)] },
+    { t: B(57), clip: 'build', from: 60, rate: 3, cams: [cam(0.5, 0.66, 0.44), cam(0.5, 0.66, 0.4)] },
+    { t: B(57.5), clip: 'mix', from: 120, rate: 2, cams: [cam(0.5, 0.36, 0.36), cam(0.5, 0.36, 0.32)] },
+    { t: B(58), clip: 'hue', from: 30, rate: 2, cams: [cam(0.66, 0.36, 0.4), cam(0.7, 0.36, 0.36)] },
+    { t: B(58.5), clip: 'reveal', from: 200, rate: 2, cams: [cam(0.5, 0.7, 0.6), cam(0.5, 0.72, 0.52)] },
+    { t: B(59), clip: 'pipes', from: 80, rate: 2, cams: [cam(0.62, 0.3, 0.32), cam(0.62, 0.3, 0.28)] },
+    { t: B(59.5), clip: 'paint', from: 100, rate: 2, cams: [cam(0.5, 0.5, 0.3, 14), cam(0.5, 0.5, 0.26, 20)] },
+
+    // Bar 15 eases off: the avatars, slowed down.
+    { t: B(60), clip: 'boot', from: 40, rate: 1.2, cams: [cam(0.5, 0.5, 0.74), cam(0.5, 0.44, 0.6)] },
+
+    // Last bar: the countdown itself, pushed in hard, then a flash into the wordmark on the last hit.
+    { t: B(64), clip: 'tick', from: 20, rate: 2, cams: [cam(0.5, 0.5, 0.54), cam(0.5, 0.33, 0.2)], ease: 'in' },
+
+    { t: B(68), logo: true, flash: 0.5 },
+  ]
+
+  // Frame-exact shot borders, so a cut never falls between two frames.
+  const frameOf = (seconds) => Math.round(seconds * FPS)
+  timeline.forEach((shot, i) => {
+    shot.first = frameOf(shot.t)
+    shot.last = frameOf(timeline[i + 1]?.t ?? END)
+  })
+
+  const $ = (id) => document.getElementById(id)
+  const images = new Map()
+
+  async function load(src) {
+    if (!images.has(src)) {
+      const img = new Image()
+      img.src = src
+      await img.decode()
+      images.set(src, img)
+      // Oldest out: a clip is hundreds of large frames.
+      if (images.size > 6) images.delete(images.keys().next().value)
+    }
+    return images.get(src)
+  }
+
+  const lerp = (a, b, p) => a + (b - a) * p
+  const clamp01 = (v) => Math.min(1, Math.max(0, v))
+
+  function place(el, img, c) {
+    const s = 1080 / (c.w * img.naturalWidth)
+    el.style.transform =
+      `translate(540px, 960px) rotate(${c.rot}deg) scale(${s}) ` +
+      `translate(${-c.cx * img.naturalWidth}px, ${-c.cy * img.naturalHeight}px)`
+  }
+
+  function logoCard(secondsIn) {
+    // Wordmark on the hit, address and date a moment later.
+    const second = clamp01((secondsIn - 1.1) / 0.3)
+    return `<div class="logo">daily</div>
+      <div class="url" style="opacity:${second}">daily.unividuell.org</div>
+      <div class="soon" style="opacity:${second}">Demnächst</div>`
+  }
+
+  // Pixabay 647807, used whole.
+  window.MUSIC = 'music/percussion-647807.mp3'
+  window.totalFrames = frameOf(END)
+
+  window.renderFrame = async (frame) => {
+    const shot = timeline.findLast((s) => frame >= s.first) ?? timeline[0]
+    const p = clamp01((frame - shot.first) / (shot.last - shot.first))
+    const secondsIn = (frame - shot.first) / FPS
+    const secondsLeft = (shot.last - frame) / FPS
+
+    const isCard = shot.card !== undefined || shot.logo
+    $('card').style.display = isCard ? 'flex' : 'none'
+    $('soft').style.display = shot.dof ? 'block' : 'none'
+    $('fill').style.display = isCard ? 'none' : 'block'
+
+    if (isCard) {
+      $('card').innerHTML = shot.logo ? logoCard(secondsIn) : shot.card
+      // A card breathes: it creeps towards the viewer while it stands.
+      const [from, to] = shot.scale ?? [1, 1.05]
+      $('card').style.transform = `scale(${lerp(from, to, p)})`
+    } else {
+      // Video frame -> clip frame, clamped to the clip's last one.
+      const src = shot.clip
+        ? `clips/${shot.clip}/${String(Math.min(CLIPS[shot.clip] - 1, Math.round(shot.from + (frame - shot.first) * (shot.rate ?? 1)))).padStart(4, '0')}.jpg`
+        : shot.src
+      const img = await load(src)
+      const q = shot.ease === 'in' ? p * p * p : p
+      const [from, to] = shot.cams
+      const c = {
+        cx: lerp(from.cx, to.cx, q),
+        cy: lerp(from.cy, to.cy, q),
+        // Zoom interpolates in log space, so a push-in keeps a steady pace.
+        w: Math.exp(lerp(Math.log(from.w), Math.log(to.w), q)),
+        rot: lerp(from.rot, to.rot, q),
+      }
+      for (const id of ['imgA', 'imgB', 'imgC']) {
+        const el = $(id)
+        if (el.dataset.src !== src) { el.src = src; el.dataset.src = src; await el.decode() }
+        // The fill copy is blown up around the same centre until it covers the frame.
+        place(el, img, id === 'imgC' ? { ...c, w: c.w / 2.4 } : c)
+      }
+    }
+
+    const cap = shot.caption && secondsIn < shot.captionUntil
+    $('caption').textContent = cap ? shot.caption : ''
+    if (cap) $('caption').style.opacity = Math.min(clamp01((secondsIn - 0.5) / 0.6), clamp01((shot.captionUntil - secondsIn) / 0.5))
+
+    let black = 0
+    if (shot.fadeIn) black = Math.max(black, 1 - clamp01(secondsIn / shot.fadeIn))
+    if (shot.fadeOut) black = Math.max(black, 1 - clamp01(secondsLeft / shot.fadeOut))
+    $('black').style.opacity = black
+    $('white').style.opacity = shot.flash ? 1 - clamp01(secondsIn / shot.flash) : 0
+  }
+</script>
