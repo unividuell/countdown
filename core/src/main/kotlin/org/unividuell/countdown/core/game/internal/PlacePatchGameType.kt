@@ -69,7 +69,7 @@ class PlacePatchGameType(
     private val logger = KotlinLogging.logger {}
 
     override val id = "place-patch"
-    override val displayName = "Platzierung"
+    override val displayName = "Ausschnitt"
     override val paramsType = PlacePatchParams::class.java
 
     override fun isAvailable(context: RoundContext) = pool.playableIds(context.communityId).isNotEmpty()

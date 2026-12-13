@@ -29,7 +29,7 @@ const closed = (number: number, over: Partial<RoundResponse> = {}): RoundRespons
   },
   game: {
     id: 'guess-hue',
-    displayName: 'Farbausmalung',
+    displayName: 'Farbgespür',
     requiresReveal: false,
     scoresOnDuration: false,
   },
@@ -61,7 +61,7 @@ const closedSpotObject = (number: number): RoundResponse => ({
   },
   game: {
     id: 'spot-object',
-    displayName: 'Weltanschauung',
+    displayName: 'Spürsinn',
     requiresReveal: false,
     scoresOnDuration: false,
   },

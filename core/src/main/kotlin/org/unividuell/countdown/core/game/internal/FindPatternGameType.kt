@@ -81,7 +81,7 @@ data class FindPatternSolution(
 class FindPatternGameType : GameType<FindPatternParams> {
 
     override val id = "find-pattern"
-    override val displayName = "Musterung"
+    override val displayName = "Muster"
     override val paramsType = FindPatternParams::class.java
 
     override fun draw(random: GameRandom, context: RoundContext): FindPatternParams {

@@ -71,7 +71,7 @@ class PlayServicePlacePatchTest(
     }
 
     private fun aCommunity(): Community {
-        val community = communities.create(creatorUserId = aUser("owner"), rawName = "Platzierung Flow")
+        val community = communities.create(creatorUserId = aUser("owner"), rawName = "place-patch Flow")
         editions.save(
             anEdition(
                 communityId = requireNotNull(community.id),

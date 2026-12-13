@@ -56,7 +56,7 @@ class PushLuckGameTypeTest {
     @Test
     fun `it is registered under a stable id and a German display name`() {
         game.id shouldBe "push-luck"
-        game.displayName shouldBe "Drückeberger"
+        game.displayName shouldBe "Klick!"
     }
 
     @Test

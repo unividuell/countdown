@@ -62,7 +62,7 @@ class SongSnippetGameType(
 ) : GameType<SongSnippetParams> {
 
     override val id = "song-snippet"
-    override val displayName = "Anspielung"
+    override val displayName = "Songblitz"
     override val paramsType = SongSnippetParams::class.java
 
     override fun draw(random: GameRandom, context: RoundContext): SongSnippetParams {

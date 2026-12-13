@@ -181,7 +181,7 @@ class LabServiceTest(
 
         response.seed shouldBe 42
         response.game shouldBe "guess-hue"
-        response.displayName shouldBe "Farbausmalung"
+        response.displayName shouldBe "Farbgespür"
         response.payload shouldBe expectedPayload(seed = 42)
         response.me.shouldBeNull()
         response.others.shouldBeEmpty()

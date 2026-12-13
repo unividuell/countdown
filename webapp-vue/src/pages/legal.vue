@@ -42,14 +42,14 @@ definePage({ meta: { public: true } })
         >.
       </p>
       <p>
-        Zu einem im Spiel „Weltanschauung“ abgegebenen Tipp speichert daily die Panorama-ID der
+        Zu einem im Spiel „Spürsinn“ abgegebenen Tipp speichert daily die Panorama-ID der
         Street-View-Aufnahme und das daraus ermittelte Land; die Position hinter der Panorama-ID
         wird serverseitig nur zur Bestimmung des Landes aufgelöst und nicht gespeichert.
       </p>
     </div>
 
     <div class="space-y-2">
-      <h2 class="font-semibold">Klänge in Blockierung</h2>
+      <h2 class="font-semibold">Klänge in Blockbau</h2>
       <p>
         Die Klänge beim Setzen und Abbauen stammen aus Minecraft; Mojang hat sie aus offen
         lizenzierten Aufnahmen von Freesound bearbeitet. Wir haben sie ins AAC-Format umgewandelt.

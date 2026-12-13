@@ -84,7 +84,7 @@ data class GuessHueSolution(val targetHue: Double, val toleranceDeg: Double?) : 
 class GuessHueGameType(private val dataset: GuessHueDataset) : GameType<GuessHueParams> {
 
     override val id = "guess-hue"
-    override val displayName = "Farbausmalung"
+    override val displayName = "Farbgespür"
     override val paramsType = GuessHueParams::class.java
 
     override fun draw(random: GameRandom, context: RoundContext): GuessHueParams {

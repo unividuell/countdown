@@ -61,7 +61,7 @@ class PlayServiceDedusterTest(
 
     private fun aCommunity(): Pair<Community, UUID> {
         val owner = aUser("owner")
-        val community = communities.create(creatorUserId = owner, rawName = "Entstauber Flow")
+        val community = communities.create(creatorUserId = owner, rawName = "deduster Flow")
         editions.save(
             anEdition(
                 communityId = requireNotNull(community.id),

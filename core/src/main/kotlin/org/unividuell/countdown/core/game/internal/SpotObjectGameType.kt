@@ -49,7 +49,7 @@ class SpotObjectGameType(
 ) : GameType<SpotObjectParams> {
 
     override val id = "spot-object"
-    override val displayName = "Weltanschauung"
+    override val displayName = "Spürsinn"
     override val paramsType = SpotObjectParams::class.java
 
     /**

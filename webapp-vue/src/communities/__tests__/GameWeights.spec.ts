@@ -5,7 +5,7 @@ import type { GameEntry, GameWeight } from '@/api/types'
 
 const games: GameEntry[] = [
   { id: 'echo-locate', displayName: 'Peilung', weight: 'NORMAL' },
-  { id: 'song-snippet', displayName: 'Anspielung', weight: 'OFF' },
+  { id: 'song-snippet', displayName: 'Songblitz', weight: 'OFF' },
 ]
 
 function mountWeights(modelValue: Record<string, GameWeight>) {

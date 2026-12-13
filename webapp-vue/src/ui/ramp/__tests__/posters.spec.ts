@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import BandPoster from '@/ui/ramp/BandPoster.vue'
 import RasterPoster from '@/ui/ramp/RasterPoster.vue'
 
-const scene = { game: 'Anmaßung', roundNumber: -98, phaseTwo: true, points: 12 }
+const scene = { game: 'Augenmaß', roundNumber: -98, phaseTwo: true, points: 12 }
 const props = { ...scene, running: true, tilt: 0 as const }
 
 // happy-dom ships an `animate` of its own: nothing may animate here, so take it away.
@@ -30,7 +30,7 @@ describe.each([
     const w = mount(Poster, { props })
 
     expect(w.get('[data-test="ramp-poster"]').attributes('aria-label')).toBe(
-      'Aktuelle Runde −98: Anmaßung. 12 Punkte zum Abstauben. Öffnen.',
+      'Aktuelle Runde −98: Augenmaß. 12 Punkte zum Abstauben. Öffnen.',
     )
     expect(w.text()).toContain('Aktuelle Runde')
     expect(w.text()).toContain('№ −98')
@@ -80,7 +80,7 @@ describe('BandPoster', () => {
   const Poster = BandPoster
 
   it('sets the name whole', () => {
-    expect(mount(Poster, { props }).text()).toContain('Anmaẞung')
+    expect(mount(Poster, { props }).text()).toContain('Augenmaẞ')
   })
 
   it('cuts the stake out of a disc', () => {

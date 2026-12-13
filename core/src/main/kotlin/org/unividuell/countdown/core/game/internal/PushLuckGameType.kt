@@ -44,7 +44,7 @@ data class PushLuckSolution(val target: Int) : GameSolution
 class PushLuckGameType(private val mapper: ObjectMapper) : GameType<PushLuckParams> {
 
     override val id = "push-luck"
-    override val displayName = "Drückeberger"
+    override val displayName = "Klick!"
     override val paramsType = PushLuckParams::class.java
 
     override fun draw(random: GameRandom, context: RoundContext): PushLuckParams {

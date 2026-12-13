@@ -82,7 +82,7 @@ const aRound = (over: Partial<RoundResponse> = {}): RoundResponse => ({
   round: { number: 12, start: '2026-08-14T10:00:00Z', end: '2026-08-15T10:00:00Z' },
   game: {
     id: 'guess-hue',
-    displayName: 'Farbausmalung',
+    displayName: 'Farbgespür',
     requiresReveal: true,
     scoresOnDuration: true,
   },
@@ -537,7 +537,7 @@ describe('RoundCard', () => {
     const band = mountCard({ round, stage: 'playing' }).getComponent(GameHeader)
 
     expect(band.props('roundNumber')).toBe(12)
-    expect(band.props('title')).toBe('Farbausmalung')
+    expect(band.props('title')).toBe('Farbgespür')
     expect(band.props('endsAt')).toBe('2026-08-15T10:00:00Z')
   })
 
@@ -591,7 +591,7 @@ describe('RoundCard', () => {
       // The poster says it too: open it first, so only the card is left.
       await w.get('[data-test="ramp-poster"]').trigger('click')
 
-      expect(w.text().match(/Farbausmalung/g)).toHaveLength(1)
+      expect(w.text().match(/Farbgespür/g)).toHaveLength(1)
     } finally {
       restore()
     }
@@ -686,7 +686,7 @@ describe('RoundCard', () => {
       round: aRound({
         game: {
           id: 'guess-hue',
-          displayName: 'Farbausmalung',
+          displayName: 'Farbgespür',
           requiresReveal: false,
           scoresOnDuration: false,
         },
@@ -729,7 +729,7 @@ describe('RoundCard ramp', () => {
     const w = mountCard({ round: aRound({ payload: null }), stage: 'sealed' })
 
     expect(sceneOf(w)).toEqual({
-      game: 'Farbausmalung',
+      game: 'Farbgespür',
       roundNumber: 12,
       phaseTwo: false,
       points: null,
@@ -741,7 +741,7 @@ describe('RoundCard ramp', () => {
       round: aRound({
         game: {
           id: 'guess-hue',
-          displayName: 'Farbausmalung',
+          displayName: 'Farbgespür',
           requiresReveal: false,
           scoresOnDuration: false,
         },

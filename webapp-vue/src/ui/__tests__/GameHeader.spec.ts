@@ -13,7 +13,7 @@ const END = '2026-06-15T09:00:00Z'
 
 function mountHeader(props: Partial<InstanceType<typeof GameHeader>['$props']> = {}) {
   return mount(GameHeader, {
-    props: { roundNumber: 5, title: 'Farbausmalung', endsAt: END, ...props },
+    props: { roundNumber: 5, title: 'Farbgespür', endsAt: END, ...props },
   })
 }
 
@@ -23,7 +23,7 @@ enableAutoUnmount(afterEach)
 
 describe('GameHeader', () => {
   it('sets number and title at the base size, both alike', () => {
-    const w = mount(GameHeader, { props: { roundNumber: 3, title: 'Anmaßung', endsAt: null } })
+    const w = mount(GameHeader, { props: { roundNumber: 3, title: 'Farbgewicht', endsAt: null } })
 
     expect(w.get('[data-test="game-header-round"]').classes()).toContain('text-base')
     expect(w.get('[data-test="game-header-title"]').classes()).toContain('text-base')
@@ -59,7 +59,7 @@ describe('GameHeader', () => {
     const heading = mountHeader().get('h1')
 
     expect(heading.attributes('data-test')).toBe('game-header-title')
-    expect(heading.text()).toBe('Farbausmalung')
+    expect(heading.text()).toBe('Farbgespür')
   })
 
   it('reads the time left of the round off the shared clock', () => {

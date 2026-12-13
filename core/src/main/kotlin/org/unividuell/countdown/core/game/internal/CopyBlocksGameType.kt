@@ -65,7 +65,7 @@ data class CopyBlocksOutcome(
 class CopyBlocksGameType(private val mapper: ObjectMapper) : GameType<CopyBlocksParams> {
 
     override val id = "copy-blocks"
-    override val displayName = "Blockierung"
+    override val displayName = "Blockbau"
     override val paramsType = CopyBlocksParams::class.java
 
     override fun draw(random: GameRandom, context: RoundContext): CopyBlocksParams {

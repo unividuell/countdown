@@ -75,7 +75,7 @@ data class PaintRatioSolution(val targetRatio: Double, val tolerance: Double?) :
 class PaintRatioGameType(private val mapper: ObjectMapper) : GameType<PaintRatioParams> {
 
     override val id = "paint-ratio"
-    override val displayName = "Anmaßung"
+    override val displayName = "Farbgewicht"
     override val paramsType = PaintRatioParams::class.java
 
     override fun draw(random: GameRandom, context: RoundContext): PaintRatioParams {

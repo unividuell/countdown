@@ -9,8 +9,8 @@ import { checkLabGate } from '@/gamelab/api'
 
 // Off in the community, listed anyway: the lab tests games, not the community's mix.
 const GAMES: GameEntry[] = [
-  { id: 'paint-ratio', displayName: 'Anmaßung', weight: 'NORMAL' },
-  { id: 'song-snippet', displayName: 'Anspielung', weight: 'OFF' },
+  { id: 'paint-ratio', displayName: 'Farbgewicht', weight: 'NORMAL' },
+  { id: 'song-snippet', displayName: 'Songblitz', weight: 'OFF' },
 ]
 
 const replace = vi.fn()

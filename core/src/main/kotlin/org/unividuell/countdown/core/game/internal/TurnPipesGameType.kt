@@ -63,7 +63,7 @@ data class TurnPipesOutcome(val correct: Boolean, val wet: List<Int>, val leak: 
 class TurnPipesGameType(private val mapper: ObjectMapper) : GameType<TurnPipesParams> {
 
     override val id = "turn-pipes"
-    override val displayName = "Verrohrung"
+    override val displayName = "Rohrbruch"
     override val paramsType = TurnPipesParams::class.java
 
     override fun draw(random: GameRandom, context: RoundContext): TurnPipesParams {

@@ -65,7 +65,7 @@ data class MixColorOutcome(
 class MixColorGameType : GameType<MixColorParams> {
 
     override val id = "mix-color"
-    override val displayName = "Anrührung"
+    override val displayName = "Mische"
     override val paramsType = MixColorParams::class.java
 
     override fun draw(random: GameRandom, context: RoundContext): MixColorParams {

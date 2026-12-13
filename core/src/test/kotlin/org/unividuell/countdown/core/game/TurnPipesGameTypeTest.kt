@@ -38,7 +38,7 @@ class TurnPipesGameTypeTest {
     @Test
     fun `it is registered under a stable id and a German display name`() {
         game.id shouldBe "turn-pipes"
-        game.displayName shouldBe "Verrohrung"
+        game.displayName shouldBe "Rohrbruch"
     }
 
     @Test

@@ -46,7 +46,7 @@ class CopyBlocksGameTypeTest {
     @Test
     fun `it is registered under a stable id and a German display name`() {
         game.id shouldBe "copy-blocks"
-        game.displayName shouldBe "Blockierung"
+        game.displayName shouldBe "Blockbau"
     }
 
     @Test
