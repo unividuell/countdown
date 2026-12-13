@@ -1,11 +1,12 @@
 // Renders a trailer's comp.html frame by frame; paths below are relative to that trailer's folder.
 //   node render.mjs t2-start preview          -> one still per shot (start and end) into preview/
 //   node render.mjs t2-start frames 54 127    -> single frames into preview/
-//   node render.mjs t2-start out/x.mp4        -> all frames, piped into ffmpeg with comp.html's MUSIC
+//   node render.mjs t2-start out/x.mp4        -> all frames, piped into ffmpeg with comp.html's audio
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { audioArgs } from './audio.mjs'
 
 const [dir, ...args] = process.argv.slice(2)
 process.chdir(resolve(import.meta.dirname, dir))
@@ -19,7 +20,7 @@ page.on('pageerror', (e) => console.error('page error', e))
 await page.goto('file://' + resolve('comp.html'))
 const total = await page.evaluate(() => window.totalFrames)
 // Frame 0 is the music's first sample.
-const MUSIC = await page.evaluate(() => window.MUSIC)
+const AUDIO = await page.evaluate(() => window.AUDIO)
 
 if (args[0] === 'frames') {
   for (const f of args.slice(1).map(Number)) {
@@ -42,7 +43,7 @@ if (args[0] === 'frames') {
   const ff = spawn('ffmpeg', [
     '-v', 'error', '-y',
     '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
-    '-i', MUSIC,
+    ...audioArgs(AUDIO), '-map', '0:v',
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p',
     '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest',
     args[0] ?? 'out/trailer.mp4',

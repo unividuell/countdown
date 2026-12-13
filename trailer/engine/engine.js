@@ -51,7 +51,7 @@
    * (`card`: html, or (secondsIn) => html), a still (`src`) or a `clip` played from frame `from`
    * at `rate` clip frames per video frame, a `placeholder` (name of what is still missing) or a
    * `terminal` (lines for terminalState, needs terminal.js). cfg.clips: frame count per folder under
-   * clips/. cfg.theme: 'dark' (default) or 'light' — stage, cards, captions and fades follow it.
+   * clips/. cfg.music: track path or { music, overlays } (audio.mjs). cfg.theme: 'dark' (default) or 'light' — stage, cards, captions and fades follow it.
    */
   function start({ fps = 30, end, music, clips = {}, timeline, theme = 'dark' }) {
     // comp.html calls this from its head, before the parser has opened a body.
@@ -66,7 +66,8 @@
     })
 
     window.timeline = timeline
-    window.MUSIC = music
+    // A track path, or an audio edit list for audio.mjs: { music, overlays }.
+    window.AUDIO = typeof music === 'string' ? { music } : music
     window.totalFrames = frameOf(end)
 
     window.renderFrame = async (frame) => {
