@@ -13,4 +13,4 @@ music/
 *.wav
 *.m4a
 # Generated from template.html + peaks.json by build.py.
-t1-silvester/timeline/index.html
+*/timeline/index.html
