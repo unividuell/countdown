@@ -57,10 +57,9 @@ Zeiten in Musikzeit = Videozeit.
 | 5 | 0:43,7–0:56,8 (6 Takte) | `deduster`, Seed 1469, ganze Seite von oben: Poster antippen, Start halten und einzählen, ein Tipp pro Kachel (eine grüne Welle), ~3 s vor Ende ein falscher Tipp; das Spiel blendet aufs freie Bild über und beendet das Kapitel | Labor lokal, hell |
 | 7 | 0:56,8–1:05,5 | 14 Runden-Poster, eins pro Schlag (14 Schläge), auf das Namensband gerahmt, fünf davon in Phase 2 (andere Farbe) · „Mehr Abwechslung“ (2 Schläge) | Labor (`?ramp=1`) |
 | 8 | 1:05,5–1:14,2 | Trophäe, ~6,5 s, dann „Wer verewigt sich?“ (Wanderpokal: Jeder Editions-Sieger graviert sich ein, für die Ewigkeit. Nur andeuten, nicht erklären). Bis die Aufnahme da ist: Platzhalter | Aufnahme vom Nutzer, folgt |
-| 9 | 1:14,2–1:20,8 Ausklang | Rangeln: volle Mitgliederleiste (fünf Spieler tippen vorher daneben), Fry dreht das `guess-hue`-Rad, trifft genau und überholt alle. Ganzer erster Bildschirm, Spiel sichtbar (kein Spoiler, Original-Spiel) · „Komplett überarbeitet.“ | Labor, hell |
-| 10 | 1:20,8–1:22,9 leiser Takt | „Komplett überarbeitet.“ (kein Gag mehr) | – |
-| 11 | 1:22,9–1:31,7 Reprise | Community-Seite baut sich erneut auf: Mitglieder fliegen ein | lokale App, hell |
-| 12 | 1:31,7–1:36,1 Ausblenden | „2027“ bleibt als Endbild stehen | – |
+| 9 | 1:14,2–1:22,9 Ausklang | Rangeln: volle Mitgliederleiste (fünf Spieler tippen vorher daneben), Fry dreht das `guess-hue`-Rad, trifft genau und überholt alle. Ganzer erster Bildschirm, Spiel sichtbar (kein Spoiler, Original-Spiel) · „Komplett überarbeitet.“ | Labor, hell |
+| 10 | 1:22,9–1:25,1 Gong | „2027 kommen wir wieder zusammen“, leitet die Reprise ein | – |
+| 11 | 1:25,1–1:36,1 Gong, Ausklang | Reprise: Community-Seite baut sich erneut auf, Mitglieder fliegen ein; läuft mit der Musik aus, Blende nach Weiß | lokale App, hell |
 
 Jeder Text steht auf einer eigenen Karte, nie über einem Bild. Kein Gag: `echo-locate` und `gag-source.flac` sind raus.
 

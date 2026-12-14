@@ -66,10 +66,9 @@ const S=[
  {a:T(26)+14*B,b:T(30),n:'„Mehr Abwechslung“',d:'Textkarte, 2 Schläge',c:'txt'},
  {a:T(30),b:T(33),n:'Trophäe',d:'Platzhalter bis zur Aufnahme',c:'line'},
  {a:T(33),b:T(34),n:'„Wer verewigt sich?“',d:'Textkarte',c:'txt'},
- {a:T(34),b:T(37),n:'Rangeln',d:'Sechs Spieler in der Leiste, Fry dreht das Rad, trifft und überholt alle',c:'acc'},
- {a:T(37),b:T(38),n:'„Komplett überarbeitet.“',d:'Textkarte',c:'txt'},
- {a:T(38),b:T(42),n:'Reprise',d:'Community-Seite baut sich erneut auf: Mitglieder fliegen ein',c:'acc'},
- {a:T(42),b:96.05,n:'„2027“',d:'Endbild, bleibt stehen',c:'txt'}
+ {a:T(34),b:T(38),n:'Rangeln',d:'Sechs Spieler in der Leiste, Fry dreht das Rad, trifft und überholt alle',c:'acc'},
+ {a:T(38),b:T(39),n:'Gong: „2027 kommen wir wieder zusammen“',d:'Textkarte, leitet die Reprise ein',c:'txt'},
+ {a:T(39),b:96.05,n:'Gong: Reprise',d:'Community-Seite baut sich erneut auf, Mitglieder fliegen ein; läuft mit der Musik aus, Blende nach Weiß',c:'acc'}
 ];
 const M=[[2,'1'],[3,'2'],[4,'3'],[6,'4'],[7,'5'],[8,'6'],[10,'Drop']].map(([n,l],i)=>({t:T(n),n:l,y:i%2?30:14}));
 const col=k=>getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim()||'#888';
