@@ -1,0 +1,76 @@
+import { arc, pie } from 'd3-shape'
+
+export interface DonutSlice {
+  key: string
+  label: string
+  value: number
+}
+
+export interface DonutGeometry {
+  key: string
+  label: string
+  value: number
+  path: string
+  labelAt: { x: number; y: number; rotate: number; fontSize: number } | null
+}
+
+const PAD_ANGLE = 0.018
+const CORNER_RADIUS = 3
+const INNER = 0.42
+const FONT_SIZES = [12, 11, 10]
+
+/** Rough glyph width of the label font, as a fraction of its size. */
+const GLYPH = 0.6
+
+/**
+ * Sorted (value desc, label 'de'), laid out around (0,0) for outer radius `r`. Zero-value slices
+ * are dropped. A label runs along the radius, in the largest size that fits, else none:
+ *
+ *      ╲ ring ╱
+ *       ╲████╱     thick: arc length at mid radius must hold the font height
+ *        ╲██╱      long: the name must fit between inner and outer edge
+ */
+export function layoutDonut(
+  slices: DonutSlice[],
+  r: number,
+): { inner: number; arcs: DonutGeometry[] } {
+  const inner = r * INNER
+  const sorted = slices
+    .filter((s) => s.value > 0)
+    .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label, 'de'))
+
+  const shape = arc().innerRadius(inner).outerRadius(r).cornerRadius(CORNER_RADIUS)
+  const midRadius = (inner + r) / 2
+  const mid = arc().innerRadius(midRadius).outerRadius(midRadius)
+  const pieces = pie<DonutSlice>()
+    .value((s) => s.value)
+    .sort(null)
+    .padAngle(PAD_ANGLE)(sorted)
+
+  const arcs = pieces.map((p): DonutGeometry => {
+    const { key, label, value } = p.data
+    const [x, y] = mid.centroid({
+      innerRadius: midRadius,
+      outerRadius: midRadius,
+      startAngle: p.startAngle,
+      endAngle: p.endAngle,
+    })
+
+    // 0° = 12 o'clock; labels on the left half are flipped to stay upright
+    const a = (((p.startAngle + p.endAngle) / 2) * 180) / Math.PI
+    const thick = (p.endAngle - p.startAngle - PAD_ANGLE) * midRadius
+    const fontSize = FONT_SIZES.find(
+      (f) => thick >= f + 2 && label.length * f * GLYPH <= r - inner - 8,
+    )
+
+    return {
+      key,
+      label,
+      value,
+      path: shape(p as never) ?? '',
+      labelAt: fontSize ? { x, y, rotate: a < 180 ? a - 90 : a + 90, fontSize } : null,
+    }
+  })
+
+  return { inner, arcs }
+}

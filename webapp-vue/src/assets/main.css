@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '../ui/chart/chart.css';
 
 /* The palette, as Material 3 colour roles. Components name a role, never a Tailwind shade, so the
    look changes here and nowhere else. Only roles the app actually wears exist; M3's others
@@ -22,7 +23,9 @@
    Hover and pressed states are no extra shade but the role at an opacity
    (`hover:bg-inverse-surface/80`), as M3's state layers. Disabled text is `text-on-surface/40`. */
 @theme {
-  --color-primary: light-dark(#0e3b9d, #92b7fe); /* Race Blue; its light twin on dark ground */
+  --color-race-blue: #0e3b9d;
+  --color-race-blue-light: #92b7fe; /* Race Blue's twin on dark ground */
+  --color-primary: light-dark(var(--color-race-blue), var(--color-race-blue-light));
   --color-on-primary: light-dark(#ffffff, #0d0d0d);
 
   --color-error: light-dark(var(--color-red-600), var(--color-red-400));
@@ -72,7 +75,7 @@
      two. Whoever changes one changes the other. */
   --color-board: #0d0d0d;
   --color-on-board: var(--color-neutral-50);
-  --color-board-phase-one: #92b7fe;
+  --color-board-phase-one: var(--color-race-blue-light);
   --color-board-phase-two: var(--color-fuchsia-300);
 }
 

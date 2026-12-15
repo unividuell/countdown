@@ -28,7 +28,7 @@ of the frontend conventions live beside it:
     `const body: Partial<{ name: string; targetAt: string }> = { name: name.value.trim() }`,
     then `if (targetAt.value) body.targetAt = targetAt.value`.
 - **Tailwind CSS v4** via `@tailwindcss/vite` (CSS-first: `@import 'tailwindcss';`).
-  - **Colours are Material 3 roles, defined once in `main.css`'s `@theme`** (`bg-surface`,
+  - **Colours are Material 3 roles, defined centrally in theme files (`main.css`, `ui/chart/chart.css`); each colour value is written exactly once, a shared value is referenced by `var()`** (`bg-surface`,
     `text-on-surface-variant`, `border-outline`, `bg-inverse-surface`, `text-primary`, `text-error`,
     …). App UI names a role, never a Tailwind shade, so a palette change touches one file. Only
     roles the app wears exist; add an M3 role when something needs it, not ahead. No extra shades

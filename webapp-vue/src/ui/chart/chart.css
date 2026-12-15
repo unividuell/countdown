@@ -1,0 +1,8 @@
+/* Chart colour roles. Shared values come from `main.css`'s base tokens; none is written twice.
+   The `on-` roles are the card's own ground used as ink: a label cut out of the mark. */
+@theme {
+  --color-chart-mark: light-dark(var(--color-race-blue-light), var(--color-race-blue));
+  --color-on-chart-mark: var(--color-inverse-surface);
+  --color-chart-mark-selected: light-dark(var(--color-fuchsia-300), var(--color-fuchsia-800));
+  --color-on-chart-mark-selected: var(--color-inverse-surface);
+}
