@@ -1,0 +1,17 @@
+package org.unividuell.countdown.core.statistics.internal
+
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RestController
+import org.unividuell.countdown.core.iam.AuthenticatedUser
+import org.unividuell.countdown.core.iam.isSuperAdmin
+
+@RestController
+@RequestMapping("/api/communities")
+class StatisticsController(private val service: StatisticsService) {
+    @GetMapping("/{slug}/statistics/games")
+    fun games(@AuthenticationPrincipal me: AuthenticatedUser, @PathVariable slug: String): List<GameShareResponse> =
+        service.gameShares(slug, me.id, me.isSuperAdmin)
+}
