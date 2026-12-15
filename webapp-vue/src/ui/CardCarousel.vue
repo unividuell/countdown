@@ -52,13 +52,18 @@ function goTo(i: number) {
       </div>
     </div>
 
-    <div class="absolute inset-x-0 bottom-0 flex h-11 items-center justify-center">
+    <!-- pointer-events-none: the bar spans the card, so without it a swipe starting in the bottom
+         44px would land on the bar instead of the scroller. Only the buttons take the pointer. -->
+    <div
+      data-test="carousel-dots"
+      class="pointer-events-none absolute inset-x-0 bottom-0 flex h-11 items-center justify-center"
+    >
       <button
         v-for="(card, i) in cards"
         :key="card.id"
         type="button"
         data-test="carousel-dot"
-        class="flex h-11 w-11 cursor-pointer items-center justify-center"
+        class="pointer-events-auto flex h-11 w-11 cursor-pointer items-center justify-center"
         :aria-label="card.label"
         :aria-current="i === active ? 'true' : undefined"
         @click="goTo(i)"

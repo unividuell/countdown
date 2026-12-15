@@ -62,6 +62,14 @@ describe('CardCarousel', () => {
     expect(w.emitted('update:active')?.at(-1)).toEqual([1])
   })
 
+  it('lets swipes through the dot bar, and only the dots take the pointer', () => {
+    const { w } = mountCarousel()
+    expect(w.find('[data-test="carousel-dots"]').classes()).toContain('pointer-events-none')
+    for (const dot of w.findAll('[data-test="carousel-dot"]')) {
+      expect(dot.classes()).toContain('pointer-events-auto')
+    }
+  })
+
   it('shows no dots and no scroller for a single card', () => {
     const w = mount(CardCarousel, { props: { cards: [cards[0]!] }, slots })
     expect(w.find('[data-test="carousel-dot"]').exists()).toBe(false)
