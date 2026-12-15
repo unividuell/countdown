@@ -67,6 +67,19 @@ interface RoundGameRepository : CrudRepository<RoundGame, UUID> {
     fun previousRoundNumber(editionId: UUID, before: Int, notOlderThan: Int, notNewerThan: Int): Int?
 
     /**
+     * Rounds per game type within the window [[notOlderThan], [notNewerThan]] — the same bounds
+     * as [previousRoundNumber], so the count matches what the standings sum.
+     */
+    @Query(
+        """
+        SELECT game_type, COUNT(*) AS rounds FROM game.round_games
+        WHERE edition_id = :editionId AND round_number >= :notOlderThan AND round_number <= :notNewerThan
+        GROUP BY game_type
+        """,
+    )
+    fun countByGameType(editionId: UUID, notOlderThan: Int, notNewerThan: Int): List<GameTypeCount>
+
+    /**
      * First writer wins, and the loser gets no exception.
      *
      * `ON CONFLICT DO NOTHING` rather than catching `DuplicateKeyException`: a constraint violation

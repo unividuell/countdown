@@ -36,3 +36,6 @@ data class RoundGame(
 
 /** A round that already happened, as much of it as the selection rule is allowed to see. */
 data class PastRound(val roundNumber: Int, val gameType: String)
+
+/** How many rounds of one game type were announced. */
+data class GameTypeCount(val gameType: String, val rounds: Int)
