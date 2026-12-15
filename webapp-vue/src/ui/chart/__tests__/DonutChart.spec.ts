@@ -34,4 +34,11 @@ describe('DonutChart', () => {
   it('renders the centre slot', () => {
     expect(make().find('.mid').text()).toBe('Mitte')
   })
+
+  it('selects a focused slice on Enter and Space', async () => {
+    const w = make()
+    await w.findAll('path')[0]!.trigger('keydown', { key: 'Enter' })
+    await w.findAll('path')[1]!.trigger('keydown', { key: ' ' })
+    expect(w.emitted('select')).toEqual([['a'], ['b']])
+  })
 })

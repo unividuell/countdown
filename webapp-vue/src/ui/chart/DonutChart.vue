@@ -31,8 +31,8 @@ const layout = computed(() => layoutDonut(props.slices, radius.value))
 </script>
 
 <template>
-  <div ref="root" class="relative size-full" role="img" :aria-label="label">
-    <svg class="absolute inset-0 size-full">
+  <div ref="root" class="relative size-full">
+    <svg class="absolute inset-0 size-full" role="group" :aria-label="label">
       <g :transform="`translate(${width / 2},${height / 2})`">
         <path
           v-for="a in layout.arcs"
@@ -40,7 +40,7 @@ const layout = computed(() => layoutDonut(props.slices, radius.value))
           :d="a.path"
           :data-selected="a.key === selected"
           :class="a.key === selected ? 'fill-chart-mark-selected' : 'fill-chart-mark'"
-          class="cursor-pointer outline-none"
+          class="cursor-pointer stroke-on-chart-mark outline-none focus-visible:stroke-2"
           tabindex="0"
           role="button"
           :aria-label="`${a.label}: ${a.value}`"
