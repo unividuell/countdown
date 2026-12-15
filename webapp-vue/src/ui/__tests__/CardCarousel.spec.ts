@@ -70,6 +70,69 @@ describe('CardCarousel', () => {
     }
   })
 
+  it('sets the dots close together', () => {
+    const { w } = mountCarousel()
+    expect(w.find('[data-test="carousel-dot"]').classes()).toContain('w-6')
+  })
+
+  describe('mouse drag', () => {
+    const press = (x: number, pointerType = 'mouse') =>
+      ({ pointerType, button: 0, clientX: x, pointerId: 1 }) as const
+
+    async function drag(from: number, to: number, pointerType = 'mouse') {
+      const m = mountCarousel()
+      const scroller = m.w.find('[data-test="carousel-scroller"]')
+      await scroller.trigger('pointerdown', press(from, pointerType))
+      await scroller.trigger('pointermove', press(to, pointerType))
+      return { ...m, scroller }
+    }
+
+    it('moves the cards with the mouse', async () => {
+      const { el } = await drag(200, 100)
+      expect(el.scrollLeft).toBe(100)
+    })
+
+    it('turns snapping off entirely while dragging', async () => {
+      // `snap-x` beside `snap-none` wins and leaves proximity snapping on: the card sticks.
+      const { scroller } = await drag(200, 100)
+      expect(scroller.classes()).not.toContain('snap-x')
+      expect(scroller.classes()).toContain('snap-none')
+    })
+
+    it('settles on the next card past a short distance', async () => {
+      const { el, scroller } = await drag(200, 100)
+      await scroller.trigger('pointerup', press(100))
+      expect(el.scrollTo).toHaveBeenCalledWith({ left: 300, behavior: 'smooth' })
+    })
+
+    it('settles back on a nudge', async () => {
+      const { el, scroller } = await drag(200, 180)
+      await scroller.trigger('pointerup', press(180))
+      expect(el.scrollTo).toHaveBeenCalledWith({ left: 0, behavior: 'smooth' })
+    })
+
+    it('swallows the click that ends a drag', async () => {
+      const { w, scroller } = await drag(200, 100)
+      await scroller.trigger('pointerup', press(100))
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+      w.find('i').element.dispatchEvent(click)
+      expect(click.defaultPrevented).toBe(true)
+    })
+
+    it('settles back when the browser cancels the drag', async () => {
+      const { el, scroller } = await drag(200, 100)
+      await scroller.trigger('pointercancel', press(0))
+      expect(el.scrollTo).toHaveBeenCalledWith({ left: 0, behavior: 'smooth' })
+    })
+
+    it('leaves touch to the browser', async () => {
+      const { el, scroller } = await drag(200, 100, 'touch')
+      await scroller.trigger('pointerup', press(100, 'touch'))
+      expect(el.scrollLeft).toBe(0)
+      expect(el.scrollTo).not.toHaveBeenCalled()
+    })
+  })
+
   it('shows no dots and no scroller for a single card', () => {
     const w = mount(CardCarousel, { props: { cards: [cards[0]!] }, slots })
     expect(w.find('[data-test="carousel-dot"]').exists()).toBe(false)

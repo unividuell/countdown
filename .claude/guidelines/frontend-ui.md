@@ -23,7 +23,9 @@ breakpoints upward (`sm:`/`md:` add, never `md:`-down to fix a desktop layout wr
   hotbar never scrolls, so its slots shrink on a narrow phone (`CopyBlocksBoard`); `paint-ratio`'s tools
   are 32px wide (44 tall) and the row never wraps, the colour picker gives way (`PaintRatioBoard`);
   the drawer's pool links are packed likewise (`NavDrawer`); `song-snippet`'s give-up × is 36px, small
-  on purpose next to the transport it must not be mistaken for (`SongSnippetBoard`).
+  on purpose next to the transport it must not be mistaken for (`SongSnippetBoard`); the
+  carousel dots are 24px wide (44 tall) so they read as one group, and a mis-tap only lands on the
+  neighbouring card (`CardCarousel`).
   A control drawn smaller may meet the floor in a hit test computed in code — `match-scale`'s 32px
   handle catches on 44px (`ScaleField`) — never through invisible elements stretched over it.
 - **What changes round to round goes in a box's headline.** `InfoBox` and `AwardBox` fold, and
@@ -119,7 +121,9 @@ breakpoints upward (`sm:`/`md:` add, never `md:`-down to fix a desktop layout wr
   finger held still at about 500 ms (simulator, iOS 18), so no long press arrives. A field with a
   long press keeps `touch-none` and does not scroll; a drag past a small slop is no click
   (`echolocate/SonarField.vue`). Never scroll by hand (`window.scrollBy` on a drag): scrolling is
-  the browser's, and a fake one never feels native.
+  the browser's, and a fake one never feels native. The one exception is a mouse, which has no
+  swipe: a carousel lets it drag (`pointerType === 'mouse'` only, snapping off while dragging) and
+  leaves touch to the browser (`CardCarousel`).
 - **`mask` does not affect hit-testing; `clip-path` does.** Where the shape decides who gets the
   event, the shape is a clip.
 - **Sibling shapes in one `<clipPath>` are unioned;** `clip-rule="evenodd"` works within a single

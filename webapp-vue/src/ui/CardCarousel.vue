@@ -10,6 +10,10 @@
  *
  * The cards keep 44px free at the bottom for the dots. A single card needs neither scroller nor
  * dots and renders as is.
+ *
+ * A finger swipes natively. A mouse has no swipe, so it drags: the cards follow the pointer with
+ * snapping off, and on release settle on the next card once dragged past `FLIP` of a card's width,
+ * else back. The click that ends a drag is swallowed — it would land on a donut slice.
  */
 import { prefersReducedMotion } from '@/ui/motion'
 import { ref } from 'vue'
@@ -32,6 +36,69 @@ function goTo(i: number) {
   if (!el) return
   el.scrollTo({ left: i * el.clientWidth, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
 }
+
+/** Past this, a press is a drag, not a click. */
+const SLOP_PX = 4
+/** Share of a card's width a drag must cover to flip to the neighbour. */
+const FLIP = 0.15
+
+// The running mouse drag; `null` between drags. `moved` is set once the slop is passed.
+let press: { x: number; left: number; moved: boolean } | null = null
+const dragging = ref(false)
+
+function onPointerDown(e: PointerEvent) {
+  const el = scroller.value
+  if (!el || e.pointerType !== 'mouse' || e.button !== 0) return
+  press = { x: e.clientX, left: el.scrollLeft, moved: false }
+}
+
+function onPointerMove(e: PointerEvent) {
+  const el = scroller.value
+  if (!el || !press) return
+
+  const dx = e.clientX - press.x
+  if (!press.moved) {
+    if (Math.abs(dx) <= SLOP_PX) return
+    press.moved = true
+    dragging.value = true
+    try {
+      el.setPointerCapture(e.pointerId)
+    } catch {
+      // Not tracked by the browser: the drag still works, only not past the scroller's edge.
+    }
+  }
+
+  el.scrollLeft = press.left - dx
+}
+
+function onPointerUp(e: PointerEvent) {
+  const el = scroller.value
+  const done = press
+  press = null
+  if (!el || !done?.moved) return
+
+  // e.g. width 300, start on card 0, dragged 100px left → past 45px → card 1.
+  const from = Math.round(done.left / el.clientWidth)
+  const dx = e.clientX - done.x
+  // A cancelled drag carries no position worth trusting: back to where it began.
+  const flips = e.type !== 'pointercancel' && Math.abs(dx) > el.clientWidth * FLIP
+  const step = flips ? -Math.sign(dx) : 0
+  const last = el.children.length - 1
+  goTo(Math.min(last, Math.max(0, from + step)))
+
+  // Snapping returns once the glide has had its time; turning it on mid-glide would jump.
+  window.setTimeout(() => (dragging.value = false), 400)
+  swallowClick = true
+}
+
+// The click that ends a drag is no click.
+let swallowClick = false
+function onClickCapture(e: MouseEvent) {
+  if (!swallowClick) return
+  swallowClick = false
+  e.preventDefault()
+  e.stopPropagation()
+}
 </script>
 
 <template>
@@ -44,8 +111,17 @@ function goTo(i: number) {
     <div
       ref="scroller"
       data-test="carousel-scroller"
-      class="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] sm:rounded-xl [&::-webkit-scrollbar]:hidden"
+      class="flex overflow-x-auto [scrollbar-width:none] sm:rounded-xl [&::-webkit-scrollbar]:hidden"
+      :class="
+        dragging ? 'cursor-grabbing snap-none select-none' : 'cursor-grab snap-x snap-mandatory'
+      "
       @scroll.passive="onScroll"
+      @pointerdown="onPointerDown"
+      @pointermove="onPointerMove"
+      @pointerup="onPointerUp"
+      @pointercancel="onPointerUp"
+      @click.capture="onClickCapture"
+      @dragstart.prevent
     >
       <div v-for="card in cards" :key="card.id" class="w-full shrink-0 snap-start *:mx-0!">
         <slot :name="card.id" />
@@ -63,7 +139,7 @@ function goTo(i: number) {
         :key="card.id"
         type="button"
         data-test="carousel-dot"
-        class="pointer-events-auto flex h-11 w-11 cursor-pointer items-center justify-center"
+        class="pointer-events-auto flex h-11 w-6 cursor-pointer items-center justify-center"
         :aria-label="card.label"
         :aria-current="i === active ? 'true' : undefined"
         @click="goTo(i)"
