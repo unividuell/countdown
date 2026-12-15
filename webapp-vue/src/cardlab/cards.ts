@@ -3,6 +3,7 @@ import CountdownLab from './CountdownLab.vue'
 import NoDateLab from './NoDateLab.vue'
 import PosterLab from './PosterLab.vue'
 import RunningLab from './RunningLab.vue'
+import StatisticsLab from './StatisticsLab.vue'
 
 export interface CardLabEntry {
   /** The `:card` URL segment. */
@@ -18,4 +19,5 @@ export const cardLabList: readonly CardLabEntry[] = [
   { id: 'no-date', title: 'Noch kein Termin', component: NoDateLab },
   { id: 'poster', title: 'Abschlussposter', component: PosterLab },
   { id: 'running', title: 'Viel Spaß', component: RunningLab },
+  { id: 'statistics', title: 'Statistiken', component: StatisticsLab },
 ]

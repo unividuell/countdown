@@ -3,6 +3,7 @@ import { RouterLinkStub, flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { reactive, ref } from 'vue'
 import { cardLabList } from '@/cardlab/cards'
+import GameSharesCard from '@/statistics/GameSharesCard.vue'
 import CountdownCard from '@/communities/fallbacks/CountdownCard.vue'
 import { posterList } from '@/communities/fallbacks/poster/posters'
 import { checkLabGate } from '@/gamelab/api'
@@ -157,6 +158,33 @@ describe('card lab card page', () => {
     expect(variant.find('option[value=""]').text()).toBe(`Aus Seed: ${posterList[0]!.title}`)
     await variant.setValue(posterList[0]!.id)
     expect(w.find('[data-test="poster-podium"]').exists()).toBe(true)
+  })
+
+  it('lists the statistics card', () => {
+    expect(cardLabList.at(-1)).toMatchObject({ id: 'statistics', title: 'Statistiken' })
+  })
+
+  it('renders the carousel with the game shares card', async () => {
+    const w = await mountCard('statistics')
+    expect(w.find('[data-test="carousel-scroller"]').exists()).toBe(true)
+    expect(w.find('[data-test="countdown-card"]').exists()).toBe(true)
+    expect(w.getComponent(GameSharesCard).props('shares')).toHaveLength(14)
+  })
+
+  it('switches the sample set by round count', async () => {
+    const w = await mountCard('statistics')
+    const total = () =>
+      w
+        .getComponent(GameSharesCard)
+        .props('shares')
+        .reduce((sum: number, s: { rounds: number }) => sum + s.rounds, 0)
+    expect(total()).toBe(42)
+
+    await w.get('[data-test="card-lab-rounds-5"]').trigger('click')
+    expect(total()).toBe(5)
+
+    await w.get('[data-test="card-lab-rounds-140"]').trigger('click')
+    expect(total()).toBe(140)
   })
 
   it('shows the message cards without controls', async () => {
