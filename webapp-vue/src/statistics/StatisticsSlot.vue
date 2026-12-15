@@ -42,7 +42,12 @@ const showAlone = computed(
     <template #countdown><slot name="countdown" /></template>
     <template #games>
       <GameSharesCard v-if="hasShares" :shares="shares!" />
-      <div v-else data-test="statistics-placeholder" class="round-bleed aspect-square" />
+      <!-- Card ground: the dots sit on it, and are unreadable on the page's surface. -->
+      <div
+        v-else
+        data-test="statistics-placeholder"
+        class="round-bleed aspect-square bg-inverse-surface sm:rounded-xl"
+      />
     </template>
   </CardCarousel>
 

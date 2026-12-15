@@ -5,6 +5,7 @@ import type { VNode } from 'vue'
 import * as api from '@/api/communities'
 import type { RoundAssets } from '@/api/assets'
 import * as client from '@/api/client'
+import * as countdownApi from '@/api/countdown'
 import * as rounds from '@/api/rounds'
 import * as statistics from '@/api/statistics'
 import { communityKey } from '@/communities/context'
@@ -391,6 +392,50 @@ describe('community home', () => {
 
     expect(w.findComponent(CardCarousel).exists()).toBe(false)
     expect(w.findComponent(GameSharesCard).exists()).toBe(true)
+  })
+
+  // `useRound` reloads only after a 409, so the page itself must refetch at the target; otherwise
+  // the countdown card empties out and the statistics never take over.
+  it('reloads the round once the clock passes the target, and not before', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(Date.parse('2026-06-25T08:59:55Z'))
+    // The fallback's countdown load sets the shared skew; a server in step with the client.
+    vi.spyOn(countdownApi, 'getCountdown').mockResolvedValue({
+      serverNow: '2026-06-25T08:59:55Z',
+    } as never)
+    const hook = mockUseRound({ stage: 'playing', round: aRoundResponse() })
+    vi.mocked(useRound).mockReturnValue(hook)
+    vi.spyOn(api, 'getRoster').mockResolvedValue([])
+    vi.spyOn(statistics, 'getGameShares').mockResolvedValue([])
+    mountPage(withEdition)
+    await flushPromises()
+
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(hook.reload).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(hook.reload).toHaveBeenCalledTimes(1)
+
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(hook.reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not reload when the target is already past on arrival', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(Date.parse('2026-06-25T09:00:30Z'))
+    // The fallback's countdown load sets the shared skew; a server in step with the client.
+    vi.spyOn(countdownApi, 'getCountdown').mockResolvedValue({
+      serverNow: '2026-06-25T09:00:30Z',
+    } as never)
+    const hook = mockUseRound({ stage: 'playing', round: aRoundResponse() })
+    vi.mocked(useRound).mockReturnValue(hook)
+    vi.spyOn(api, 'getRoster').mockResolvedValue([])
+    vi.spyOn(statistics, 'getGameShares').mockResolvedValue([])
+    mountPage(withEdition)
+    await flushPromises()
+
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(hook.reload).not.toHaveBeenCalled()
   })
 
   // A game this build has no renderer for, so the card mounts without a real game under it: only

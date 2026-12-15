@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useAuth } from '@/auth/useAuth'
 import { castVote, roundAssets, setAdminOverride } from '@/api/rounds'
 import type { RoundResponse } from '@/api/types'
@@ -12,6 +12,7 @@ import RoundCard from '@/rounds/RoundCard.vue'
 import RoundFallback from '@/communities/fallbacks/RoundFallback.vue'
 import RoundHistory from '@/rounds/RoundHistory.vue'
 import StatisticsSlot from '@/statistics/StatisticsSlot.vue'
+import { skewMs, useSharedNow } from '@/ui/sharedClock'
 
 const { community } = useCommunityContext()
 const { members, state, refresh, refreshAfterGuess } = useRoster(community.value.slug)
@@ -33,7 +34,24 @@ const {
   submit,
   skip,
   giveUp,
+  reload,
 } = useRound(community.value.slug)
+
+// `useRound` reloads only after a 409, so a page left open across the target would keep the
+// pre-target round: the countdown card empties and the statistics never take over. One reload at
+// the crossing (server-corrected clock) hands over. Already past on arrival: the round is fresh.
+const serverNow = useSharedNow()
+const targetMs = computed(() => {
+  const at = community.value.edition?.targetAt
+  return at ? Date.parse(at) : null
+})
+// `Date.now()`, not `serverNow`: the shared tick is stale until the first subscriber starts it.
+let targetReloaded = targetMs.value !== null && Date.now() + skewMs.value >= targetMs.value
+watch(serverNow, (now) => {
+  if (targetReloaded || targetMs.value === null || !(now >= targetMs.value)) return
+  targetReloaded = true
+  void reload()
+})
 
 /** This round's assets by name; `undefined` until a round with a game row is here. */
 const assets = computed(() =>
