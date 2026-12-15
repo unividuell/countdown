@@ -77,6 +77,18 @@ class PlayedGamesQueryTest(
     }
 
     @Test
+    fun `caps the count at the window's upper edge`() {
+        val edition = anEdition("pg-upper")
+        announce(edition, -1, "guess-hue")
+        announce(edition, 1, "mix-color")
+
+        // Round 1 lies after gamesUntilRound = 0, so asking up to round 5 must not reach it.
+        query.playedGames(edition = edition, upToRound = 5) shouldContainExactlyInAnyOrder listOf(
+            PlayedGame(id = "guess-hue", displayName = "Farbgespür", rounds = 1),
+        )
+    }
+
+    @Test
     fun `names a game no longer in the catalogue by its id`() {
         val edition = anEdition("pg-retired")
         announce(edition, -5, "retired-game")
