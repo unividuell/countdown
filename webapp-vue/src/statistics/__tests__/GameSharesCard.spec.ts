@@ -30,7 +30,7 @@ describe('GameSharesCard', () => {
     const w = make()
     const centre = w.find('[data-test="game-shares-centre"]')
     expect(centre.text()).toContain('Alpha')
-    expect(centre.text()).toContain('„19 von 42“')
+    expect(centre.text()).toContain('19 von 42')
   })
 
   it('selects a tapped slice', async () => {
@@ -40,7 +40,7 @@ describe('GameSharesCard', () => {
     await beta.trigger('click')
     const centre = w.find('[data-test="game-shares-centre"]')
     expect(centre.text()).toContain('Beta')
-    expect(centre.text()).toContain('„15 von 42“')
+    expect(centre.text()).toContain('15 von 42')
   })
 
   it('falls back to the largest when the selected game disappears', async () => {

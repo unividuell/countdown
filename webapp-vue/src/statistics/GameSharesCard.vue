@@ -57,7 +57,7 @@ const nameSize = (inner: number, name: string) =>
             <span class="font-bold" :style="{ fontSize: `${nameSize(inner, current.label)}px` }">
               {{ current.label }}
             </span>
-            <span class="text-[13px]">„{{ current.value }} von {{ total }}“</span>
+            <span class="text-[13px]">{{ current.value }} von {{ total }}</span>
           </div>
         </template>
       </DonutChart>
