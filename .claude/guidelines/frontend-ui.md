@@ -74,6 +74,11 @@ breakpoints upward (`sm:`/`md:` add, never `md:`-down to fix a desktop layout wr
   Dropping the scroll container zeroes `scrollLeft`: read it first, carry it as a `translateX` on
   the content, write it back after. Overlapping animations share one hold — the first reads, the
   last restores. `MemberRow`.
+- **A card carousel is navigated by dots alone: no arrows.** The square cards have no edge room for
+  them. Each card keeps its bottom 44 px free, the dot bar sits over it with
+  `pointer-events-none` and only the buttons take the pointer — else a swipe starting there hits
+  the bar, not the scroller. The carousel owns the `round-bleed`; each item cancels its card's own
+  (`*:mx-0!`), so a slot renders exactly one root. `CardCarousel`.
 
 ### Animation on a phone's main thread
 
