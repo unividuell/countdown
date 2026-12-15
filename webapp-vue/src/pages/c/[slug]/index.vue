@@ -11,6 +11,7 @@ import MemberRow from '@/members/MemberRow.vue'
 import RoundCard from '@/rounds/RoundCard.vue'
 import RoundFallback from '@/communities/fallbacks/RoundFallback.vue'
 import RoundHistory from '@/rounds/RoundHistory.vue'
+import StatisticsSlot from '@/statistics/StatisticsSlot.vue'
 
 const { community } = useCommunityContext()
 const { members, state, refresh, refreshAfterGuess } = useRoster(community.value.slug)
@@ -147,13 +148,25 @@ const settledMembers = computed(() => {
   <RoundFallback v-else :community="community" :members="settledMembers" class="mt-6" />
 
   <!-- The countdown keeps running under a game round, so it stays on the page between the game
-       and the history. -->
-  <RoundFallback
+       and the history, as the first card of a carousel with the statistics. -->
+  <StatisticsSlot
     v-if="roundState === 'ready' && stage !== 'no-game'"
-    countdown-only
-    :community="community"
-    :members="settledMembers"
-    class="mt-6"
+    with-countdown
+    :slug="community.slug"
+  >
+    <template #countdown>
+      <RoundFallback countdown-only :community="community" :members="settledMembers" />
+    </template>
+  </StatisticsSlot>
+
+  <!-- After the target there is no game and the poster stands alone; the statistics take the slot
+       below it. Before the game window (round <= 0) there is nothing to count yet. -->
+  <StatisticsSlot
+    v-else-if="
+      roundState === 'ready' && community.edition !== null && (round?.round?.number ?? 0) >= 1
+    "
+    :slug="community.slug"
+    :with-countdown="false"
   />
 
   <!-- Under the card AND under the fallback: after the event the fallback is what stands here, and

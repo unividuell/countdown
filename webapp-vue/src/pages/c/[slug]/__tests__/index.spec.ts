@@ -6,6 +6,7 @@ import * as api from '@/api/communities'
 import type { RoundAssets } from '@/api/assets'
 import * as client from '@/api/client'
 import * as rounds from '@/api/rounds'
+import * as statistics from '@/api/statistics'
 import { communityKey } from '@/communities/context'
 import type {
   CommunityResponse,
@@ -16,6 +17,9 @@ import type {
 import { _resetAuthState, useAuth } from '@/auth/useAuth'
 import MemberRow from '@/members/MemberRow.vue'
 import Page from '@/pages/c/[slug]/index.vue'
+import CardCarousel from '@/ui/CardCarousel.vue'
+import StatisticsSlot from '@/statistics/StatisticsSlot.vue'
+import GameSharesCard from '@/statistics/GameSharesCard.vue'
 import RoundCard from '@/rounds/RoundCard.vue'
 import RoundFallback from '@/communities/fallbacks/RoundFallback.vue'
 import RoundHistory from '@/rounds/RoundHistory.vue'
@@ -114,11 +118,27 @@ const community: CommunityResponse = {
   viewerIdentity: null,
 }
 
-function mountPage() {
+const withEdition: Partial<CommunityResponse> = {
+  edition: {
+    id: 'e1',
+    label: null,
+    targetAt: '2026-06-25T09:00:00Z',
+    targetTimezone: 'Europe/Berlin',
+    phaseTwoStartRound: null,
+    gamesFromRound: -24,
+    gamesUntilRound: 0,
+    frozen: false,
+  },
+}
+
+function mountPage(over: Partial<CommunityResponse> = {}) {
   return mount(Page, {
     global: {
       provide: {
-        [communityKey as symbol]: { community: ref(community), refresh: async () => {} },
+        [communityKey as symbol]: {
+          community: ref({ ...community, ...over }),
+          refresh: async () => {},
+        },
       },
     },
   })
@@ -244,15 +264,17 @@ describe('community home', () => {
     expect(w.findComponent(RoundCard).exists()).toBe(true)
   })
 
-  // Round card, then the countdown, then the history.
-  it('hangs the countdown alone under the round card', () => {
+  // Round card, then the countdown and the statistics as one carousel, then the history.
+  it('hangs the countdown and the statistics as a carousel under the round card', () => {
     vi.mocked(useRound).mockReturnValue(
       mockUseRound({ stage: 'playing', round: aRoundResponse({ previousRoundNumber: 13 }) }),
     )
     vi.spyOn(api, 'getRoster').mockResolvedValue([])
-    const w = mountPage()
+    const w = mountPage(withEdition)
 
-    expect(w.getComponent(RoundFallback).props('countdownOnly')).toBe(true)
+    const carousel = w.getComponent(CardCarousel)
+    expect(carousel.props('cards').map((c: { id: string }) => c.id)).toEqual(['countdown', 'games'])
+    expect(carousel.getComponent(RoundFallback).props('countdownOnly')).toBe(true)
 
     // Sibling order on the page; the fallback renders nothing until the countdown lands.
     const order = (w.vm.$.subTree.children as VNode[])
@@ -261,7 +283,114 @@ describe('community home', () => {
         return t.name ?? t.__name
       })
       .filter((name) => name !== undefined)
-    expect(order).toEqual(['RoundCard', 'RoundFallback', 'RoundHistory'])
+    expect(order).toEqual(['RoundCard', 'StatisticsSlot', 'RoundHistory'])
+  })
+
+  it('loads the statistics only once swiped to', async () => {
+    vi.mocked(useRound).mockReturnValue(mockUseRound({ stage: 'playing', round: aRoundResponse() }))
+    vi.spyOn(api, 'getRoster').mockResolvedValue([])
+    const get = vi
+      .spyOn(statistics, 'getGameShares')
+      .mockResolvedValue([{ id: 'guess-hue', displayName: 'Farbgespür', rounds: 3 }])
+    const w = mountPage(withEdition)
+    await flushPromises()
+    expect(get).not.toHaveBeenCalled()
+
+    w.getComponent(CardCarousel).vm.$emit('update:active', 1)
+    await flushPromises()
+
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(w.findComponent(GameSharesCard).exists()).toBe(true)
+  })
+
+  it('shows the statistics alone under the poster after the target', async () => {
+    vi.mocked(useRound).mockReturnValue(
+      mockUseRound({
+        stage: 'no-game',
+        round: aRoundResponse({
+          round: { number: 1, start: '2026-08-14T10:00:00Z', end: '2026-08-15T10:00:00Z' },
+          game: null,
+        }),
+      }),
+    )
+    vi.spyOn(api, 'getRoster').mockResolvedValue([])
+    vi.spyOn(statistics, 'getGameShares').mockResolvedValue([
+      { id: 'guess-hue', displayName: 'Farbgespür', rounds: 3 },
+    ])
+    const w = mountPage(withEdition)
+    await flushPromises()
+
+    expect(w.findComponent(CardCarousel).exists()).toBe(false)
+    expect(w.findComponent(GameSharesCard).exists()).toBe(true)
+
+    // Under the poster, above the history.
+    const slot = w.getComponent(StatisticsSlot).element
+    const history = w.getComponent(RoundHistory).element
+    expect(slot.compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('keeps the countdown alone before the game window', async () => {
+    vi.mocked(useRound).mockReturnValue(
+      mockUseRound({
+        stage: 'no-game',
+        round: aRoundResponse({
+          round: { number: -40, start: '2026-08-14T10:00:00Z', end: '2026-08-15T10:00:00Z' },
+          game: null,
+        }),
+      }),
+    )
+    vi.spyOn(api, 'getRoster').mockResolvedValue([])
+    const get = vi.spyOn(statistics, 'getGameShares').mockResolvedValue([])
+    const w = mountPage(withEdition)
+    await flushPromises()
+
+    expect(w.findComponent(CardCarousel).exists()).toBe(false)
+    expect(w.find('[data-test="statistics-placeholder"]').exists()).toBe(false)
+    expect(get).not.toHaveBeenCalled()
+  })
+
+  it('drops the slot when there is nothing to count', async () => {
+    vi.mocked(useRound).mockReturnValue(
+      mockUseRound({
+        stage: 'no-game',
+        round: aRoundResponse({
+          round: { number: 1, start: '2026-08-14T10:00:00Z', end: '2026-08-15T10:00:00Z' },
+          game: null,
+        }),
+      }),
+    )
+    vi.spyOn(api, 'getRoster').mockResolvedValue([])
+    vi.spyOn(statistics, 'getGameShares').mockResolvedValue([])
+    const w = mountPage(withEdition)
+    await flushPromises()
+
+    expect(w.find('[data-test="statistics-placeholder"]').exists()).toBe(false)
+    expect(w.findComponent(GameSharesCard).exists()).toBe(false)
+    expect(w.findComponent(RoundHistory).exists()).toBe(true)
+  })
+
+  it('swaps the carousel for the poster slot when the target passes', async () => {
+    const hook = mockUseRound({ stage: 'playing', round: aRoundResponse() })
+    const stage = ref<RoundStage>('playing')
+    hook.stage = computed(() => stage.value)
+    vi.mocked(useRound).mockReturnValue(hook)
+    vi.spyOn(api, 'getRoster').mockResolvedValue([])
+    vi.spyOn(statistics, 'getGameShares').mockResolvedValue([
+      { id: 'guess-hue', displayName: 'Farbgespür', rounds: 3 },
+    ])
+    const w = mountPage(withEdition)
+    await flushPromises()
+    expect(w.findComponent(CardCarousel).exists()).toBe(true)
+
+    hook.round.value = aRoundResponse({
+      round: { number: 1, start: '2026-08-14T10:00:00Z', end: '2026-08-15T10:00:00Z' },
+      game: null,
+    })
+    stage.value = 'no-game'
+    await flushPromises()
+
+    expect(w.findComponent(CardCarousel).exists()).toBe(false)
+    expect(w.findComponent(GameSharesCard).exists()).toBe(true)
   })
 
   // A game this build has no renderer for, so the card mounts without a real game under it: only
