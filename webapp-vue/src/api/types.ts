@@ -319,3 +319,10 @@ export interface GameEntry {
   displayName: string
   weight: GameWeight
 }
+
+/** How many rounds of the running edition used a game. */
+export interface GameShare {
+  id: string
+  displayName: string
+  rounds: number
+}
