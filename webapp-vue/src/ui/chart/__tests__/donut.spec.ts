@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { layoutDonut } from '../donut'
+import { fanLabelOpacity, fanRotation, layoutDonut } from '../donut'
 
 const s = (key: string, value: number, label = key) => ({ key, label, value })
 
@@ -45,5 +45,29 @@ describe('layoutDonut', () => {
 
   it('inner is 0.42 r', () => {
     expect(layoutDonut([s('a', 1)], 100).inner).toBeCloseTo(42)
+  })
+})
+
+describe('fan', () => {
+  it("starts every slice turned back to 12 o'clock and ends in place", () => {
+    expect(fanRotation(Math.PI, 0)).toBeCloseTo(-180)
+    expect(fanRotation(Math.PI, 1)).toBe(0)
+  })
+
+  it('eases out: most of the way is covered early', () => {
+    // ease-out cubic at half time: 7/8 of the way
+    expect(fanRotation(Math.PI, 0.5)).toBeCloseTo(-22.5)
+  })
+
+  it('shows the labels only once the slices have nearly settled', () => {
+    expect(fanLabelOpacity(0.5)).toBe(0)
+    expect(fanLabelOpacity(0.8)).toBeCloseTo(0.5)
+    expect(fanLabelOpacity(1)).toBe(1)
+  })
+
+  it("carries each slice's start angle", () => {
+    const { arcs } = layoutDonut([s('a', 1), s('b', 1)], 100)
+    expect(arcs[0]!.startAngle).toBe(0)
+    expect(arcs[1]!.startAngle).toBeCloseTo(Math.PI)
   })
 })

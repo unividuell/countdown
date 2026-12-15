@@ -11,6 +11,8 @@ export interface DonutGeometry {
   key: string
   label: string
   value: number
+  /** Where the slice begins, in radians clockwise from 12 o'clock. */
+  startAngle: number
   path: string
   labelAt: { x: number; y: number; rotate: number; fontSize: number } | null
 }
@@ -71,10 +73,30 @@ export function layoutDonut(
       key,
       label,
       value,
+      startAngle: p.startAngle,
       path: shape(p) ?? '',
       labelAt: fontSize ? { x, y, rotate: a < 180 ? a - 90 : a + 90, fontSize } : null,
     }
   })
 
   return { inner, arcs }
+}
+
+/**
+ * The fan: at `t` = 0 every slice is turned back onto 12 o'clock, stacked; by `t` = 1 each has
+ * swung clockwise into place, the last slice travelling furthest. Ease-out cubic, so the slices
+ * shoot out and settle.
+ *
+ *     t=0  │        t=.5  ╲│╱        t=1   ◔ in place
+ *
+ * Returns the slice's rotation in degrees.
+ */
+export function fanRotation(startAngle: number, t: number): number {
+  const eased = 1 - (1 - t) ** 3
+  return t >= 1 ? 0 : -((startAngle * 180) / Math.PI) * (1 - eased)
+}
+
+/** Labels would pile up on the stacked slices: they fade in over the last 40 % of the fan. */
+export function fanLabelOpacity(t: number): number {
+  return Math.min(1, Math.max(0, (t - 0.6) / 0.4))
 }
