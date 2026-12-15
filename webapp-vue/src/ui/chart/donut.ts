@@ -1,4 +1,5 @@
 import { arc, pie } from 'd3-shape'
+import type { PieArcDatum } from 'd3-shape'
 
 export interface DonutSlice {
   key: string
@@ -39,7 +40,10 @@ export function layoutDonut(
     .filter((s) => s.value > 0)
     .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label, 'de'))
 
-  const shape = arc().innerRadius(inner).outerRadius(r).cornerRadius(CORNER_RADIUS)
+  const shape = arc<PieArcDatum<DonutSlice>>()
+    .innerRadius(inner)
+    .outerRadius(r)
+    .cornerRadius(CORNER_RADIUS)
   const midRadius = (inner + r) / 2
   const mid = arc().innerRadius(midRadius).outerRadius(midRadius)
   const pieces = pie<DonutSlice>()
@@ -67,7 +71,7 @@ export function layoutDonut(
       key,
       label,
       value,
-      path: shape(p as never) ?? '',
+      path: shape(p) ?? '',
       labelAt: fontSize ? { x, y, rotate: a < 180 ? a - 90 : a + 90, fontSize } : null,
     }
   })

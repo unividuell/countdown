@@ -32,7 +32,11 @@ class StatisticsService(
         val edition = communityQuery.activeEditionOf(communityId) ?: return emptyList()
 
         // The running round counts, the next one (materialised ahead of time) does not.
-        val running = engine.roundAt(now = clock.instant(), targetAt = edition.targetAt, zone = ZoneId.of(edition.targetTimezone))
+        val running = engine.roundAt(
+            now = clock.instant(),
+            targetAt = edition.targetAt,
+            zone = ZoneId.of(edition.targetTimezone),
+        )
         return playedGamesQuery.playedGames(edition = edition, upToRound = running.number).map { it.toDto() }
     }
 }

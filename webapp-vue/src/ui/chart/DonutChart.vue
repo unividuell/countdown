@@ -40,7 +40,7 @@ const layout = computed(() => layoutDonut(props.slices, radius.value))
           :d="a.path"
           :data-selected="a.key === selected"
           :class="a.key === selected ? 'fill-chart-mark-selected' : 'fill-chart-mark'"
-          class="cursor-pointer stroke-on-chart-mark outline-none focus-visible:stroke-2"
+          class="cursor-pointer stroke-on-chart-mark outline-none focus-visible:stroke-inverse-on-surface focus-visible:stroke-2"
           tabindex="0"
           role="button"
           :aria-label="`${a.label}: ${a.value}`"
