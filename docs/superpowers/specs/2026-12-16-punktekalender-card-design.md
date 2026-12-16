@@ -26,8 +26,8 @@ Nutzers).
 - Ab 22 px steht der Tag in der Zelle. Monatsnamen über der Woche mit dem Ersten.
 - **Ziel:** eigene helle Zelle mit Fahne, dazu unten „noch 22 Runden“ und „Ziel Do., 24. Juni 2027“.
 - Künftige Runden sind hohl, abgeschlossene gefüllt, die laufende hat einen hellen Rahmen.
-- Zum Start ist nichts gewählt, Kopfzeile „Punktekalender“ und „38 von 60 Runden“. Ein Tipp nennt Spiel,
-  Datum und Punkte, ein zweiter hebt die Auswahl auf.
+- Zum Start ist nichts gewählt, Kopfzeile „Punktekalender“ und „38 von 60 Runden“. Ein Tipp nennt
+  „Runde −25: Songblitz“ (Wunsch des Nutzers), Datum und Punkte, ein zweiter hebt die Auswahl auf.
 - Anders als die übrigen Statistiken lohnt sich die Card schon vor der ersten abgeschlossenen Runde:
   Laufzeit und Ziel stehen fest.
 

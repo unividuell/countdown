@@ -211,6 +211,8 @@ async function onKeydown(e: KeyboardEvent) {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 const day = (cell: Cell) => cell.start.toFormat('EEE, d. MMM')
+/** Without the weekday: its row names it, and the round and its game need the width. */
+const date = (cell: Cell) => cell.start.toFormat('d. MMM')
 
 /** "5 Punkte", in phase two who took them: "Leel +6". */
 function outcome(cell: Cell): string {
@@ -228,9 +230,11 @@ const head = computed<[title: string, detail: string]>(() => {
   if (!c)
     return ['Punktekalender', `${finished.value} von ${plural(total.value, 'Runde', 'Runden')}`]
   if (c.kind === 'target') return ['Ziel', c.start.toFormat('EEEE, d. MMMM, HH:mm')]
+
+  const round = `Runde ${roundLabel(c.round)}`
   if (c.kind === 'finished')
-    return [c.game ?? `Runde ${roundLabel(c.round)}`, `${day(c)} · ${outcome(c)}`]
-  return [`Runde ${roundLabel(c.round)}`, c.kind === 'running' ? 'läuft gerade' : day(c)]
+    return [c.game ? `${round}: ${c.game}` : round, `${date(c)} · ${outcome(c)}`]
+  return [round, c.kind === 'running' ? 'läuft gerade' : date(c)]
 })
 
 function spoken(cell: Cell): string {
