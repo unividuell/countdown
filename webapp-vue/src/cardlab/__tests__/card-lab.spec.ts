@@ -5,6 +5,7 @@ import { reactive, ref } from 'vue'
 import { cardLabList } from '@/cardlab/cards'
 import GameSharesCard from '@/statistics/GameSharesCard.vue'
 import GameWinsCard from '@/statistics/GameWinsCard.vue'
+import PointsHistoryCard from '@/statistics/PointsHistoryCard.vue'
 import { countdownCard, statisticsCards } from '@/statistics/cards'
 import CardCarousel from '@/ui/CardCarousel.vue'
 import CountdownCard from '@/communities/fallbacks/CountdownCard.vue'
@@ -209,6 +210,16 @@ describe('card lab card page', () => {
     expect(wins().props('games')).toHaveLength(5)
     for (const g of wins().props('games'))
       expect(Math.max(0, ...Object.values(g.wins))).toBeLessThanOrEqual(g.rounds)
+  })
+
+  it('plays the same number of rounds in the points history', async () => {
+    const w = await mountCard('statistics')
+    const history = () => w.getComponent(PointsHistoryCard).props('history')
+    expect(history().rounds).toHaveLength(42)
+    expect(history().rounds.at(-1)).toEqual({ number: -1, awardRule: 'CLOSEST_ONLY' })
+
+    await w.get('[data-test="card-lab-rounds-140"]').trigger('click')
+    expect(history().rounds).toHaveLength(140)
   })
 
   it('shows the message cards without controls', async () => {

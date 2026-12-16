@@ -172,6 +172,7 @@ const settledMembers = computed(() => {
     with-countdown
     :slug="community.slug"
     :members="members"
+    :me-id="user?.id"
   >
     <template #countdown>
       <RoundFallback countdown-only :community="community" :members="settledMembers" />
@@ -187,6 +188,7 @@ const settledMembers = computed(() => {
     :slug="community.slug"
     :with-countdown="false"
     :members="members"
+    :me-id="user?.id"
   />
 
   <!-- Under the card AND under the fallback: after the event the fallback is what stands here, and

@@ -47,9 +47,10 @@ vi.mock('@/rounds/RoundHistory.vue', () => ({
 enableAutoUnmount(afterEach)
 beforeEach(_resetCountdownState)
 beforeEach(_resetAuthState)
-// No wins unless a case says so; unmocked, the slot would fetch for real.
+// No wins and points unless a case says so; unmocked, the slot would fetch for real.
 beforeEach(() => {
   vi.spyOn(statistics, 'getGameWins').mockResolvedValue([])
+  vi.spyOn(statistics, 'getPointsHistory').mockResolvedValue({ rounds: [], points: {} })
 })
 // Unconditional, so a case that fails between `useFakeTimers` and its last assertion cannot leave
 // the rest of the file on a frozen clock. A no-op when the timers are already real.
@@ -280,6 +281,7 @@ describe('community home', () => {
     const carousel = w.getComponent(CardCarousel)
     expect(carousel.props('cards').map((c: { id: string }) => c.id)).toEqual([
       'countdown',
+      'points',
       'games',
       'wins',
     ])

@@ -5,8 +5,10 @@ import CountdownCard from '@/communities/fallbacks/CountdownCard.vue'
 import { countdownCard, statisticsCards } from '@/statistics/cards'
 import GameSharesCard from '@/statistics/GameSharesCard.vue'
 import GameWinsCard from '@/statistics/GameWinsCard.vue'
+import PointsHistoryCard from '@/statistics/PointsHistoryCard.vue'
 import { gameShareSamples } from './gameShareSamples'
 import { sampleMembers, sampleWins } from './gameWinSamples'
+import { samplePointsHistory } from './pointsHistorySample'
 
 const cards = [countdownCard, ...statisticsCards]
 const active = ref(0)
@@ -26,12 +28,16 @@ const switches = [
 const shares = computed(() => gameShareSamples[rounds.value]!)
 const members = computed(() => sampleMembers(players.value))
 const wins = computed(() => sampleWins(shares.value, members.value))
+const history = computed(() => samplePointsHistory(rounds.value, members.value))
 </script>
 
 <template>
   <CardCarousel v-model:active="active" :cards="cards">
     <template #countdown>
       <CountdownCard days="58" hours="14" minutes="33" seconds="19" />
+    </template>
+    <template #points>
+      <PointsHistoryCard :history="history" :members="members" :me-id="members[1]?.userId" />
     </template>
     <template #games>
       <GameSharesCard :shares="shares" />

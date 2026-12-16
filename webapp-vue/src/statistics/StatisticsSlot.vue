@@ -3,31 +3,35 @@
  * The statistics under the round card or the poster, one card each.
  *
  *     withCountdown (before the target)      alone (after the target)
- *     ┌ countdown │ games │ wins ┐           ┌ games │ wins ┐
+ *     ┌ countdown │ points │ games │ wins ┐  ┌ points │ games │ wins ┐
  *
  * With the countdown: everything loads on the first swipe. Alone: on mount.
  */
 import { computed, watch } from 'vue'
-import { getGameShares, getGameWins } from '@/api/statistics'
+import { getGameShares, getGameWins, getPointsHistory } from '@/api/statistics'
 import type { RosterMemberResponse } from '@/api/types'
 import CardCarousel from '@/ui/CardCarousel.vue'
 import { countdownCard, statisticsCards } from './cards'
 import GameSharesCard from './GameSharesCard.vue'
 import GameWinsCard from './GameWinsCard.vue'
+import PointsHistoryCard from './PointsHistoryCard.vue'
 import { useStatistic } from './useStatistic'
 
 const props = defineProps<{
   slug: string
   withCountdown: boolean
-  /** The roster as shown on the page; its order is the wins' column order. */
+  /** The roster as shown on the page; the cards list the players in its order. */
   members: RosterMemberResponse[]
+  /** The viewer, whom the points history starts on. */
+  meId?: string | undefined
 }>()
 
 const active = defineModel<number>('active', { default: 0 })
 
+const points = useStatistic(() => getPointsHistory(props.slug))
 const shares = useStatistic(() => getGameShares(props.slug))
 const wins = useStatistic(() => getGameWins(props.slug))
-const statistics = [shares, wins]
+const statistics = [points, shares, wins]
 const loadAll = () => statistics.forEach((s) => void s.load())
 
 if (!props.withCountdown) loadAll()
@@ -36,6 +40,7 @@ watch(active, (i) => {
 })
 
 const filled = computed<Record<string, boolean>>(() => ({
+  points: (points.data.value?.rounds.length ?? 0) > 0 && props.members.length > 0,
   games: (shares.data.value?.length ?? 0) > 0,
   wins: (wins.data.value?.length ?? 0) > 0 && props.members.length > 0,
 }))
@@ -58,6 +63,21 @@ const cards = computed(() => {
 
       <!-- Placeholders in the card ground: the dots sit on it, and are unreadable on the page's
            surface. -->
+      <template #points>
+        <!-- An empty answer still has something to say, here and for the wins: no round is finished
+             yet. -->
+        <PointsHistoryCard
+          v-if="points.state.value === 'ready' && members.length > 0"
+          :history="points.data.value!"
+          :members="members"
+          :me-id="meId"
+        />
+        <div
+          v-else
+          data-test="statistics-placeholder"
+          class="round-bleed aspect-square bg-inverse-surface sm:rounded-xl"
+        />
+      </template>
       <template #games>
         <GameSharesCard v-if="filled.games" :shares="shares.data.value!" />
         <div
@@ -67,7 +87,6 @@ const cards = computed(() => {
         />
       </template>
       <template #wins>
-        <!-- An empty answer still has something to say: no round is finished yet. -->
         <GameWinsCard
           v-if="wins.state.value === 'ready' && members.length > 0"
           :games="wins.data.value!"

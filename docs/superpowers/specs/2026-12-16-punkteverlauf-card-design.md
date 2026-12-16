@@ -20,19 +20,19 @@ Test, ob der gemeinsame Chart-Stil Achsen trägt.
 
 - Linien in der Profilfarbe der Spieler (Entscheidung des Nutzers). Zu dunkle oder zu helle werden in
   der Helligkeit an den Card-Grund angepasst, der Farbton bleibt.
-- **Legende** mit allen Spielern in Roster-Reihenfolge (Entscheidung des Nutzers), davor „Alle“.
+- **Legende** mit allen Spielern in Roster-Reihenfolge (Entscheidung des Nutzers).
   - Ein Tipp wählt einen Spieler dazu oder ab; gewählte leuchten, der Rest tritt zurück. So sind auch
     zwei oder drei vergleichbar.
-  - „Alle“ hebt jede Auswahl auf: alle Linien gleich stark.
+  - Ist niemand gewählt, sind alle Linien gleich stark. Kein eigener Knopf dafür: Abwählen genügt
+    (Entscheidung des Nutzers).
   - Zu Beginn ist der eigene Spieler gewählt (Entscheidung des Nutzers), ohne eigenen niemand.
 - Name am Linienende, bei gewählten mit Punkten. Überlappende Namen rücken auseinander.
 - Achsen: drei bis fünf runde Punktwerte; unten erste und letzte Runde. Beginnt Phase 2 im Bild,
   markiert sie eine gestrichelte Senkrechte.
 - **Abspielen:** Die Linien laufen einmal von selbst ein, sobald die Card zu sehen ist, in 8 Sekunden
-  unabhängig von der Rundenzahl. Danach Knopf zum Wiederholen (Entscheidung des Nutzers); während es
-  läuft, springt er ans Ende. Bei reduzierter Bewegung und im Hintergrund steht gleich der Endstand,
-  ohne Knopf.
-
+  unabhängig von der Rundenzahl. Danach Knopf zum Wiederholen; während es läuft, pausiert er und setzt
+  fort (beides Entscheidung des Nutzers). Bei reduzierter Bewegung und im Hintergrund steht gleich der
+  Endstand, bei reduzierter Bewegung ohne Knopf.
 - Erste Statistik im Karussell (Entscheidung des Nutzers): direkt nach dem Countdown, nach dem Ziel
   ganz vorn.
 

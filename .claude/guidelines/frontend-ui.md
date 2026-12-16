@@ -82,6 +82,12 @@ breakpoints upward (`sm:`/`md:` add, never `md:`-down to fix a desktop layout wr
   `pointer-events-none` and only the buttons take the pointer — else a swipe starting there hits
   the bar, not the scroller. The carousel owns the `round-bleed`; each item cancels its card's own
   (`*:mx-0!`), so a slot renders exactly one root. `CardCarousel`.
+- **A chart draws from one `progress` (0 to 1) and rests at 1.** `useEntrance` runs it once when the
+  chart comes into view, replays it, skips it under reduced motion and in the background. Lines are
+  laid out once and uncovered by a clip: a frame moves the clip and the line ends, not every path.
+  `LineChart`, `DonutChart`.
+- **Player colours on a chart go through `chart-own`.** The profile colour keeps its hue, only the
+  lightness is fitted to the card. Never carry identity by it alone: two players may share a colour.
 
 ### Animation on a phone's main thread
 

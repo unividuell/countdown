@@ -1,5 +1,6 @@
 /** The statistics in the order the carousel shows them; `id` names the slot, `label` the dot. */
 export const statisticsCards = [
+  { id: 'points', label: 'Punkteverlauf' },
   { id: 'games', label: 'Spielverteilung' },
   { id: 'wins', label: 'Spielstärken' },
 ]

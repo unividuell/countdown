@@ -12,3 +12,12 @@
     var(--color-inverse-surface)
   );
 }
+
+/* A player's own colour (`--own`, their profile's) as a mark: the hue stays, the lightness moves
+   just far enough to show on the card's ground, dark in light mode and light in dark mode. */
+@utility chart-own {
+  --chart-own: light-dark(
+    oklch(from var(--own) max(l, 0.62) c h),
+    oklch(from var(--own) min(l, 0.66) c h)
+  );
+}
