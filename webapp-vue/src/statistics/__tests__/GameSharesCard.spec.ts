@@ -15,9 +15,9 @@ const shares = [
 const make = (s = shares) => mount(GameSharesCard, { props: { shares: s } })
 
 describe('GameSharesCard', () => {
-  it('heads with the total', () => {
+  it('heads with its title and the total', () => {
     const w = make()
-    expect(w.text()).toContain('Bisher gespielt')
+    expect(w.text()).toContain('Spielverteilung')
     expect(w.text()).toContain('42 Runden')
   })
 

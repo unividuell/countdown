@@ -2,7 +2,7 @@
 /**
  * "How often did each game come up": head row, donut, selected game in the hole.
  *
- *     Bisher gespielt        42 Runden
+ *     Spielverteilung        42 Runden
  *           ╭──────╮
  *          │ Alpha │      tap a slice to see its count
  *          │19 von 42│
@@ -38,11 +38,11 @@ const nameSize = (inner: number, name: string) =>
 <template>
   <div
     data-test="game-shares-card"
-    class="round-bleed flex aspect-square flex-col bg-inverse-surface px-4 pt-4 pb-[44px] text-inverse-on-surface sm:rounded-xl"
+    class="round-bleed flex aspect-square flex-col gap-1.5 bg-inverse-surface px-4 pt-4 pb-[44px] text-inverse-on-surface sm:rounded-xl"
   >
-    <div class="flex justify-between text-[13px] opacity-75">
-      <span>Bisher gespielt</span>
-      <span>{{ total }} {{ total === 1 ? 'Runde' : 'Runden' }}</span>
+    <div class="flex items-baseline justify-between gap-2 whitespace-nowrap">
+      <span class="truncate font-bold">Spielverteilung</span>
+      <span class="text-[13px]">{{ total }} {{ total === 1 ? 'Runde' : 'Runden' }}</span>
     </div>
 
     <div class="min-h-0 flex-1">

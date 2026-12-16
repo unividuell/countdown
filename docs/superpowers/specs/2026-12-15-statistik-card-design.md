@@ -101,7 +101,7 @@ In S5/S6 hat der Slot nur die Statistik: keine Karussell-Steuerung, keine Punkte
   ausgewählt `#f0abfc` auf dunklem Grund, im Dark Mode `#0e3b9d` / `#86198f` auf hellem.
 - Eine Donut-Komponente: Stücke mit Wert und Name, ausgewählter Schlüssel, Ereignis bei Antippen, Inhalt
   der Mitte als Slot.
-- Die Kopfzeile „Bisher gespielt · 140 Runden“ und die Card selbst gehören nicht zur Chart-Basis.
+- Die Kopfzeile „Spielverteilung · 140 Runden“ und die Card selbst gehören nicht zur Chart-Basis.
 
 ### Donut (aus dem Spike, Variante C)
 
@@ -111,7 +111,7 @@ In S5/S6 hat der Slot nur die Statistik: keine Karussell-Steuerung, keine Punkte
   Name. Ring: innen 0,42 R.
 - Antippen hebt ein Stück hervor; in der Mitte Name (so groß, wie das Loch erlaubt, höchstens 26 px)
   und „19 von 140“. Anfangs ist das größte Stück ausgewählt.
-- Kopfzeile der Card: „Bisher gespielt“ links, „140 Runden“ rechts.
+- Kopfzeile der Card: „Spielverteilung“ fett links, „140 Runden“ rechts, wie bei allen Statistiken.
 - Card-Grund wie der Countdown (`bg-inverse-surface`, `round-bleed`, `aspect-square`).
 
 ### Karussell
