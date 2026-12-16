@@ -47,6 +47,7 @@ export interface EditionResponse {
   label: string | null
   targetAt: string
   targetTimezone: string
+  /** Admins only, so phase two is no spoiler. null = no phase two, or the viewer is no admin. */
   phaseTwoStartRound: number | null
   gamesFromRound: number
   gamesUntilRound: number

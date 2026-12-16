@@ -117,7 +117,7 @@ class CommunityController(
         pendingCount: Int,
         userId: UUID,
     ) = community.toResponse(
-        edition = edition?.toResponse(frozen = editions.isFrozen(edition)),
+        edition = edition?.toResponse(frozen = editions.isFrozen(edition), viewerIsAdmin = viewerIsAdmin),
         viewerIsAdmin = viewerIsAdmin, pendingCount = pendingCount,
         viewerIdentity = identities.of(communityId = requireNotNull(community.id), userId = userId),
     )

@@ -12,6 +12,7 @@ data class EditionResponse(
     val label: String?,
     val targetAt: Instant,
     val targetTimezone: String,
+    /** Admins only, so phase two is no spoiler. `null` = no phase two, or the viewer is no admin. */
     val phaseTwoStartRound: Int?,
     val gamesFromRound: Int,
     val gamesUntilRound: Int,
@@ -66,12 +67,12 @@ data class RosterMemberResponse(
     val streak: Int,
 )
 
-fun CommunityEdition.toResponse(frozen: Boolean) = EditionResponse(
+fun CommunityEdition.toResponse(frozen: Boolean, viewerIsAdmin: Boolean) = EditionResponse(
     id = requireNotNull(id),
     label = label,
     targetAt = targetAt,
     targetTimezone = targetTimezone,
-    phaseTwoStartRound = phaseTwoStartRound,
+    phaseTwoStartRound = phaseTwoStartRound.takeIf { viewerIsAdmin },
     gamesFromRound = gamesFromRound,
     gamesUntilRound = gamesUntilRound,
     frozen = frozen,
