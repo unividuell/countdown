@@ -2,18 +2,19 @@
 /**
  * The statistics under the round card or the poster, one card each.
  *
- *     withCountdown (before the target)      alone (after the target)
- *     ┌ countdown │ points │ games │ wins ┐  ┌ points │ games │ wins ┐
+ *     withCountdown (before the target)                 alone (after the target)
+ *     ┌ countdown │ points │ games │ wins │ calendar ┐  ┌ points │ games │ wins │ calendar ┐
  *
  * With the countdown: everything loads on the first swipe. Alone: on mount.
  */
 import { computed, watch } from 'vue'
 import { getGameShares, getGameWins, getPointsHistory } from '@/api/statistics'
-import type { RosterMemberResponse } from '@/api/types'
+import type { EditionResponse, RosterMemberResponse } from '@/api/types'
 import CardCarousel from '@/ui/CardCarousel.vue'
 import { countdownCard, statisticsCards } from './cards'
 import GameSharesCard from './GameSharesCard.vue'
 import GameWinsCard from './GameWinsCard.vue'
+import PointsCalendarCard from './PointsCalendarCard.vue'
 import PointsHistoryCard from './PointsHistoryCard.vue'
 import { useStatistic } from './useStatistic'
 
@@ -24,6 +25,9 @@ const props = defineProps<{
   members: RosterMemberResponse[]
   /** The viewer, whom the points history starts on. */
   meId?: string | undefined
+  /** The run and where it stands, for the calendar. */
+  edition: EditionResponse
+  currentRound: number
 }>()
 
 const active = defineModel<number>('active', { default: 0 })
@@ -39,8 +43,12 @@ watch(active, (i) => {
   if (i > 0) loadAll()
 })
 
+const hasPoints = computed(
+  () => (points.data.value?.rounds.length ?? 0) > 0 && props.members.length > 0,
+)
 const filled = computed<Record<string, boolean>>(() => ({
-  points: (points.data.value?.rounds.length ?? 0) > 0 && props.members.length > 0,
+  points: hasPoints.value,
+  calendar: hasPoints.value,
   games: (shares.data.value?.length ?? 0) > 0,
   wins: (wins.data.value?.length ?? 0) > 0 && props.members.length > 0,
 }))
@@ -91,6 +99,21 @@ const cards = computed(() => {
           v-if="wins.state.value === 'ready' && members.length > 0"
           :games="wins.data.value!"
           :members="members"
+        />
+        <div
+          v-else
+          data-test="statistics-placeholder"
+          class="round-bleed aspect-square bg-inverse-surface sm:rounded-xl"
+        />
+      </template>
+      <template #calendar>
+        <!-- Worth a look before the first round is finished: the run and its target are known. -->
+        <PointsCalendarCard
+          v-if="points.state.value === 'ready' && members.length > 0"
+          :history="points.data.value!"
+          :members="members"
+          :edition="edition"
+          :current-round="currentRound"
         />
         <div
           v-else

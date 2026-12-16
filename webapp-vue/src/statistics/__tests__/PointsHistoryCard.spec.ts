@@ -36,9 +36,9 @@ const members = [member('u-leela', 'Leel'), member('u-fry', 'Fry'), member('u-ki
 
 const history: PointsHistory = {
   rounds: [
-    { number: -6, awardRule: 'ALL_QUALIFYING' },
-    { number: -5, awardRule: 'ALL_QUALIFYING' },
-    { number: -3, awardRule: 'CLOSEST_ONLY' },
+    { number: -6, awardRule: 'ALL_QUALIFYING', game: 'Muster' },
+    { number: -5, awardRule: 'ALL_QUALIFYING', game: 'Muster' },
+    { number: -3, awardRule: 'CLOSEST_ONLY', game: 'Muster' },
   ],
   // Kif never scored.
   points: { 'u-fry': [1, 0, 5], 'u-leela': [1, 1, 0] },

@@ -5,6 +5,7 @@ import { reactive, ref } from 'vue'
 import { cardLabList } from '@/cardlab/cards'
 import GameSharesCard from '@/statistics/GameSharesCard.vue'
 import GameWinsCard from '@/statistics/GameWinsCard.vue'
+import PointsCalendarCard from '@/statistics/PointsCalendarCard.vue'
 import PointsHistoryCard from '@/statistics/PointsHistoryCard.vue'
 import { countdownCard, statisticsCards } from '@/statistics/cards'
 import CardCarousel from '@/ui/CardCarousel.vue'
@@ -216,10 +217,24 @@ describe('card lab card page', () => {
     const w = await mountCard('statistics')
     const history = () => w.getComponent(PointsHistoryCard).props('history')
     expect(history().rounds).toHaveLength(42)
-    expect(history().rounds.at(-1)).toEqual({ number: -1, awardRule: 'CLOSEST_ONLY' })
+    expect(history().rounds.at(-1)).toMatchObject({ number: -1, awardRule: 'CLOSEST_ONLY' })
 
     await w.get('[data-test="card-lab-rounds-140"]').trigger('click')
     expect(history().rounds).toHaveLength(140)
+  })
+
+  it('plays the calendar on the same rounds, up to the target', async () => {
+    const w = await mountCard('statistics')
+    const kinds = () =>
+      w
+        .getComponent(PointsCalendarCard)
+        .findAll('[role="gridcell"]')
+        .map((c) => c.attributes('data-kind'))
+    expect(kinds()).toHaveLength(42 + 1 + 1)
+
+    await w.get('[data-test="card-lab-left-160"]').trigger('click')
+    expect(kinds()).toHaveLength(42 + 160 + 1)
+    expect(kinds().filter((k) => k === 'finished')).toHaveLength(42)
   })
 
   it('shows the message cards without controls', async () => {

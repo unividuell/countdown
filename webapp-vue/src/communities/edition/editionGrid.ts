@@ -1,6 +1,6 @@
 /**
- * Round arithmetic for the edition form's calendar. Kotlin counterpart: `CountdownEngine`
- * (`intervalOf`, `roundAt`); pinned by `shared/edition-grid/vectors.json`.
+ * Round arithmetic for the calendars: the edition form's and the statistics'. Kotlin counterpart:
+ * `CountdownEngine` (`intervalOf`, `roundAt`); pinned by `shared/edition-grid/vectors.json`.
  *
  *   round m = [targetAt + (m-1) days, targetAt + m days)   in the edition's zone
  *

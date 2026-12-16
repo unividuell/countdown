@@ -284,6 +284,7 @@ describe('community home', () => {
       'points',
       'games',
       'wins',
+      'calendar',
     ])
     expect(carousel.getComponent(RoundFallback).props('countdownOnly')).toBe(true)
 

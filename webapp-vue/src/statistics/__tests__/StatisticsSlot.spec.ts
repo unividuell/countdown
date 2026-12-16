@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import * as statistics from '@/api/statistics'
-import type { PointsHistory, RosterMemberResponse } from '@/api/types'
+import type { EditionResponse, PointsHistory, RosterMemberResponse } from '@/api/types'
 import CardCarousel from '@/ui/CardCarousel.vue'
 import GameSharesCard from '../GameSharesCard.vue'
 import GameWinsCard from '../GameWinsCard.vue'
+import PointsCalendarCard from '../PointsCalendarCard.vue'
 import PointsHistoryCard from '../PointsHistoryCard.vue'
 import StatisticsSlot from '../StatisticsSlot.vue'
 
@@ -21,8 +22,19 @@ const fry: RosterMemberResponse = {
 const share = { id: 'guess-hue', displayName: 'Farbgespür', rounds: 1 }
 const win = { ...share, wins: { 'u-fry': 1 } }
 const history: PointsHistory = {
-  rounds: [{ number: -3, awardRule: 'ALL_QUALIFYING' }],
+  rounds: [{ number: -3, awardRule: 'ALL_QUALIFYING', game: 'Farbgespür' }],
   points: { 'u-fry': [1] },
+}
+
+const edition: EditionResponse = {
+  id: 'e-1',
+  label: null,
+  targetAt: '2027-06-24T09:00:00Z',
+  targetTimezone: 'Europe/Berlin',
+  phaseTwoStartRound: null,
+  gamesFromRound: -9,
+  gamesUntilRound: 0,
+  frozen: true,
 }
 
 const getShares = vi.spyOn(statistics, 'getGameShares')
@@ -36,7 +48,9 @@ beforeEach(() => {
 })
 
 const make = (withCountdown: boolean, members = [fry]) =>
-  mount(StatisticsSlot, { props: { slug: 'team', withCountdown, members, meId: 'u-fry' } })
+  mount(StatisticsSlot, {
+    props: { slug: 'team', withCountdown, members, meId: 'u-fry', edition, currentRound: -2 },
+  })
 const cardIds = (w: ReturnType<typeof make>) =>
   w
     .getComponent(CardCarousel)
@@ -47,7 +61,7 @@ describe('StatisticsSlot before the target', () => {
   it('loads every statistic on the first swipe', async () => {
     const w = make(true)
     await flushPromises()
-    expect(cardIds(w)).toEqual(['countdown', 'points', 'games', 'wins'])
+    expect(cardIds(w)).toEqual(['countdown', 'points', 'games', 'wins', 'calendar'])
     expect(getShares).not.toHaveBeenCalled()
     expect(getWins).not.toHaveBeenCalled()
     expect(getPoints).not.toHaveBeenCalled()
@@ -57,6 +71,19 @@ describe('StatisticsSlot before the target', () => {
     expect(w.findComponent(GameSharesCard).exists()).toBe(true)
     expect(w.getComponent(GameWinsCard).props('members')).toEqual([fry])
     expect(w.getComponent(PointsHistoryCard).props()).toMatchObject({ history, meId: 'u-fry' })
+    expect(w.getComponent(PointsCalendarCard).props()).toMatchObject({
+      history,
+      edition,
+      currentRound: -2,
+    })
+  })
+
+  it('shows the calendar before the first round is finished', async () => {
+    getPoints.mockResolvedValue({ rounds: [], points: {} })
+    const w = make(true)
+    w.getComponent(CardCarousel).vm.$emit('update:active', 1)
+    await flushPromises()
+    expect(w.findComponent(PointsCalendarCard).exists()).toBe(true)
   })
 
   // The carousel's first card may be empty; the dots sit on this ground, so it must be the card's.
@@ -79,14 +106,14 @@ describe('StatisticsSlot after the target', () => {
   it('shows the statistics without a swipe', async () => {
     const w = make(false)
     await flushPromises()
-    expect(cardIds(w)).toEqual(['points', 'games', 'wins'])
+    expect(cardIds(w)).toEqual(['points', 'games', 'wins', 'calendar'])
   })
 
   it('drops a card that has nothing to show', async () => {
     getWins.mockRejectedValue(new Error('boom'))
     const w = make(false)
     await flushPromises()
-    expect(cardIds(w)).toEqual(['points', 'games'])
+    expect(cardIds(w)).toEqual(['points', 'games', 'calendar'])
     expect(w.findComponent(GameWinsCard).exists()).toBe(false)
   })
 

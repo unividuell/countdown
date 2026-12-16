@@ -5,16 +5,19 @@ import CountdownCard from '@/communities/fallbacks/CountdownCard.vue'
 import { countdownCard, statisticsCards } from '@/statistics/cards'
 import GameSharesCard from '@/statistics/GameSharesCard.vue'
 import GameWinsCard from '@/statistics/GameWinsCard.vue'
+import PointsCalendarCard from '@/statistics/PointsCalendarCard.vue'
 import PointsHistoryCard from '@/statistics/PointsHistoryCard.vue'
 import { gameShareSamples } from './gameShareSamples'
 import { sampleMembers, sampleWins } from './gameWinSamples'
-import { samplePointsHistory } from './pointsHistorySample'
+import { sampleEdition, samplePointsHistory } from './pointsHistorySample'
 
 const cards = [countdownCard, ...statisticsCards]
 const active = ref(0)
 
 const rounds = ref(42)
 const players = ref(10)
+/** Rounds to go, the running one included. */
+const left = ref(1)
 const switches = [
   {
     id: 'rounds',
@@ -23,12 +26,14 @@ const switches = [
     options: Object.keys(gameShareSamples).map(Number),
   },
   { id: 'players', unit: 'Spieler', value: players, options: [6, 10, 15] },
+  { id: 'left', unit: 'offen', value: left, options: [1, 20, 160] },
 ]
 
 const shares = computed(() => gameShareSamples[rounds.value]!)
 const members = computed(() => sampleMembers(players.value))
 const wins = computed(() => sampleWins(shares.value, members.value))
-const history = computed(() => samplePointsHistory(rounds.value, members.value))
+const history = computed(() => samplePointsHistory(rounds.value, members.value, left.value))
+const edition = computed(() => sampleEdition(rounds.value, left.value))
 </script>
 
 <template>
@@ -44,6 +49,14 @@ const history = computed(() => samplePointsHistory(rounds.value, members.value))
     </template>
     <template #wins>
       <GameWinsCard :games="wins" :members="members" />
+    </template>
+    <template #calendar>
+      <PointsCalendarCard
+        :history="history"
+        :members="members"
+        :edition="edition"
+        :current-round="1 - left"
+      />
     </template>
   </CardCarousel>
 

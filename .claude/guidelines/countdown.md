@@ -104,6 +104,9 @@ round twice, or numbers skipped.
 - **The state is derived, never stored** (`frozenSince(edition)` against the clock). The check
   compares the persisted edition with the one the update would produce and rejects any update after
   which the run would no longer be frozen — a rule on the effect, not on a field.
+- **Players learn of phase two when it is there, not before.** What they see draws on the frozen
+  `award_rule` of rounds that ran, never on `phaseTwoStartRound`; rounds to come all look alike.
+  `PointsCalendarCard`, `PointsHistoryCard`.
 - **`phaseTwoStartRound` and the game window do not freeze.** Rule and stake are frozen per round
   at announcement (`award_rule`, `award_points`), so moving them touches only rounds not yet
   announced.

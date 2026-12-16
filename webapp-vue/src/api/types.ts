@@ -336,9 +336,12 @@ export interface GameWins {
   wins: Record<string, number>
 }
 
-/** Finished rounds, oldest first, and each member's points at the same index (`userId` → points). */
+/**
+ * Finished rounds, oldest first, and each member's points at the same index (`userId` → points).
+ * `game` is the display name.
+ */
 export interface PointsHistory {
-  rounds: { number: number; awardRule: AwardRule }[]
+  rounds: { number: number; awardRule: AwardRule; game: string }[]
   /** Whoever never scored is absent. */
   points: Record<string, number[]>
 }

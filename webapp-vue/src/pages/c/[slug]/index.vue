@@ -168,11 +168,13 @@ const settledMembers = computed(() => {
   <!-- The countdown keeps running under a game round, so it stays on the page between the game
        and the history, as the first card of a carousel with the statistics. -->
   <StatisticsSlot
-    v-if="roundState === 'ready' && stage !== 'no-game'"
+    v-if="roundState === 'ready' && stage !== 'no-game' && community.edition && round?.round"
     with-countdown
     :slug="community.slug"
     :members="members"
     :me-id="user?.id"
+    :edition="community.edition"
+    :current-round="round.round.number"
   >
     <template #countdown>
       <RoundFallback countdown-only :community="community" :members="settledMembers" />
@@ -183,12 +185,14 @@ const settledMembers = computed(() => {
        below it. Before the game window (round <= 0) there is nothing to count yet. -->
   <StatisticsSlot
     v-else-if="
-      roundState === 'ready' && community.edition !== null && (round?.round?.number ?? 0) >= 1
+      roundState === 'ready' && community.edition && round?.round && round.round.number >= 1
     "
     :slug="community.slug"
     :with-countdown="false"
     :members="members"
     :me-id="user?.id"
+    :edition="community.edition"
+    :current-round="round.round.number"
   />
 
   <!-- Under the card AND under the fallback: after the event the fallback is what stands here, and
