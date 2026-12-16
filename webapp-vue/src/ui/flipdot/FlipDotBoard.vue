@@ -13,6 +13,7 @@ import {
   STAGGER_MS,
   SURFACE_LIGHT,
   TONES,
+  flipFrames,
   type Ground,
   type Tone,
 } from './board'
@@ -175,22 +176,14 @@ function createDueColumns(): void {
         // already being held at has nothing left to flip.
         const to = (shown.value.on[dot.index] ?? false) ? colours.value.on : colours.value.off
         if (to === dot.from) continue
-        dot.circle.animate(
-          [
-            { transform: 'scaleY(1)', fill: dot.from },
-            { transform: 'scaleY(0.12)', fill: dot.from, offset: 0.49 },
-            { transform: 'scaleY(0.12)', fill: to, offset: 0.5 },
-            { transform: 'scaleY(1)', fill: to },
-          ],
-          {
-            duration: FLIP_MS,
-            // What creating late costs is paid out of the delay, so the column still starts on the
-            // millisecond it always did — the deferral is invisible.
-            delay: Math.max(0, column.start - elapsed),
-            easing: 'ease-in-out',
-            fill: 'backwards',
-          },
-        )
+        dot.circle.animate(flipFrames({ fill: dot.from }, { fill: to }), {
+          duration: FLIP_MS,
+          // What creating late costs is paid out of the delay, so the column still starts on the
+          // millisecond it always did — the deferral is invisible.
+          delay: Math.max(0, column.start - elapsed),
+          easing: 'ease-in-out',
+          fill: 'backwards',
+        })
         dot.circle.setAttribute('fill', to)
       }
     }

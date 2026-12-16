@@ -14,9 +14,12 @@
  * A finger swipes natively. A mouse has no swipe, so it drags: the cards follow the pointer with
  * snapping off, and on release settle on the next card once dragged past `FLIP` of a card's width,
  * else back. The click that ends a drag is swallowed — it would land on a donut slice.
+ *
+ * The dots turn over like those of the flip-dot boards: the old one off, the new one on.
  */
-import { prefersReducedMotion } from '@/ui/motion'
-import { ref } from 'vue'
+import { ref, useTemplateRef, watch } from 'vue'
+import { FLIP_MS, flipFrames } from '@/ui/flipdot/board'
+import { inBackground, prefersReducedMotion } from '@/ui/motion'
 
 defineProps<{ cards: { id: string; label: string }[] }>()
 
@@ -36,6 +39,27 @@ function goTo(i: number) {
   if (!el) return
   el.scrollTo({ left: i * el.clientWidth, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
 }
+
+const LIT = 1
+const UNLIT = 0.4
+const dots = useTemplateRef<HTMLElement>('dots')
+
+// Runs before the render, so a dot's computed style is still its old look, or wherever its last
+// flip has got to: a jump over several cards passes a dot on before it has finished turning.
+watch(active, (now, before) => {
+  if (prefersReducedMotion() || inBackground()) return
+
+  const marks = dots.value?.querySelectorAll<HTMLElement>('[data-test="carousel-dot-mark"]')
+  for (const i of [before, now]) {
+    const mark = marks?.[i]
+    if (typeof mark?.animate !== 'function') continue
+    const { opacity, transform } = getComputedStyle(mark)
+    mark.animate(flipFrames({ opacity, transform }, { opacity: i === now ? LIT : UNLIT }), {
+      duration: FLIP_MS,
+      easing: 'ease-in-out',
+    })
+  }
+})
 
 /** Past this, a press is a drag, not a click. */
 const SLOP_PX = 4
@@ -131,6 +155,7 @@ function onClickCapture(e: MouseEvent) {
     <!-- pointer-events-none: the bar spans the card, so without it a swipe starting in the bottom
          44px would land on the bar instead of the scroller. Only the buttons take the pointer. -->
     <div
+      ref="dots"
       data-test="carousel-dots"
       class="pointer-events-none absolute inset-x-0 bottom-0 flex h-11 items-center justify-center"
     >
@@ -145,8 +170,9 @@ function onClickCapture(e: MouseEvent) {
         @click="goTo(i)"
       >
         <span
-          class="size-3 rounded-full bg-inverse-on-surface transition-opacity"
-          :class="i === active ? 'opacity-100' : 'opacity-40'"
+          data-test="carousel-dot-mark"
+          class="size-3 rounded-full bg-inverse-on-surface"
+          :style="{ opacity: i === active ? LIT : UNLIT }"
         />
       </button>
     </div>

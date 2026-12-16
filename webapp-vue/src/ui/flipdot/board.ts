@@ -56,6 +56,24 @@ export const BAND_PAD: Pad = { top: 2, right: 5, bottom: 2, left: 5 }
 export const HEADER_PAD: Pad = { top: 1, right: 1, bottom: 1, left: 1 }
 
 export const FLIP_MS = 170
+
+/**
+ * One dot turning over: it closes to its edge, changes its look there, and opens again.
+ *
+ *     ●  →  ⬬  →  —  ⇢  —  →  ⬭  →  ○
+ *                  look swaps
+ *
+ * `from` and `to` are whatever tells the two sides apart: a fill on the board, an opacity on the
+ * carousel's dots. A `from` with its own `transform` takes over a dot that is already turning.
+ */
+export function flipFrames(from: Keyframe, to: Keyframe): Keyframe[] {
+  return [
+    { transform: 'scaleY(1)', ...from },
+    { ...from, transform: 'scaleY(0.12)', offset: 0.49 },
+    { ...to, transform: 'scaleY(0.12)', offset: 0.5 },
+    { ...to, transform: 'scaleY(1)' },
+  ]
+}
 export const STAGGER_MS = 9
 // Chosen: long enough to register as "off" before the board slams on, short enough to read as the
 // first beat of switching on rather than as a loading state.

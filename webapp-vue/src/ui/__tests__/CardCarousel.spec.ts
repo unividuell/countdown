@@ -1,6 +1,8 @@
-import { describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
 import CardCarousel from '../CardCarousel.vue'
+
+enableAutoUnmount(afterEach)
 
 const cards = [
   { id: 'a', label: 'Countdown' },
@@ -12,7 +14,12 @@ const slots = { a: '<i>A</i>', b: '<i>B</i>', c: '<i>C</i>' }
 
 // happy-dom has no layout: give the scroller a width and a scroll offset by hand.
 function mountCarousel(list = cards, active = 0) {
-  const w = mount(CardCarousel, { props: { cards: list, active }, slots })
+  // In the document: the dots read their computed style.
+  const w = mount(CardCarousel, {
+    props: { cards: list, active },
+    slots,
+    attachTo: document.body,
+  })
   const el = w.find('[data-test="carousel-scroller"]').element as HTMLElement
   Object.defineProperty(el, 'clientWidth', { value: 300, configurable: true })
   el.scrollTo = vi.fn() as unknown as typeof el.scrollTo
@@ -73,6 +80,55 @@ describe('CardCarousel', () => {
   it('sets the dots close together', () => {
     const { w } = mountCarousel()
     expect(w.find('[data-test="carousel-dot"]').classes()).toContain('w-6')
+  })
+
+  describe('dots turning over', () => {
+    afterEach(() => {
+      Reflect.deleteProperty(Element.prototype, 'animate')
+      vi.restoreAllMocks()
+    })
+
+    function stubAnimate() {
+      const animate = vi.fn()
+      Object.defineProperty(Element.prototype, 'animate', { value: animate, configurable: true })
+      return animate
+    }
+    /** Which dot turned, from which opacity to which. */
+    const turns = (w: ReturnType<typeof mountCarousel>['w'], animate: ReturnType<typeof vi.fn>) => {
+      const marks = w.findAll('[data-test="carousel-dot-mark"]').map((m) => m.element)
+      return animate.mock.calls.map(([frames], n) => {
+        const { 0: first, [frames.length - 1]: last } = frames as Keyframe[]
+        return [
+          marks.indexOf(animate.mock.contexts[n] as HTMLElement),
+          Number(first!.opacity),
+          Number(last!.opacity),
+        ]
+      })
+    }
+
+    it('turns the old dot off and the new one on, and leaves the rest', async () => {
+      const animate = stubAnimate()
+      const { w } = mountCarousel()
+      expect(animate).not.toHaveBeenCalled()
+
+      await w.setProps({ active: 2 })
+      expect(turns(w, animate)).toEqual([
+        [0, 1, 0.4],
+        [2, 0.4, 1],
+      ])
+    })
+
+    it('only swaps the look in a background tab', async () => {
+      const animate = stubAnimate()
+      vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+      const { w } = mountCarousel()
+      await w.setProps({ active: 1 })
+      expect(animate).not.toHaveBeenCalled()
+      const opacity = w
+        .findAll<HTMLElement>('[data-test="carousel-dot-mark"]')
+        .map((m) => m.element.style.opacity)
+      expect(opacity).toEqual(['0.4', '1', '0.4'])
+    })
   })
 
   describe('mouse drag', () => {

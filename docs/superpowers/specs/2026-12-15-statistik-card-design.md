@@ -121,6 +121,8 @@ In S5/S6 hat der Slot nur die Statistik: keine Karussell-Steuerung, keine Punkte
 - Steuerung nur über Punkte, **keine Pfeile** (Entscheidung des Nutzers). Die Punkte sitzen unten in der
   Card, relativ groß, jeder ein Knopf mit 44 px-Trefferfläche; ein Klick springt zur Card. Damit
   kommen auch Maus und Tastatur ohne Scrollbalken weiter.
+- Beim Wechsel klappen die Punkte um wie auf der Flip-Dot-Anzeige (Wunsch des Nutzers): der alte aus,
+  der neue an. Ein Sprung über mehrere Cards läuft durch die Punkte dazwischen.
 - Der Countdown-Inhalt rückt dafür nach oben: Er hängt heute schon schief an der Unterkante der Card
   (Entscheidung des Nutzers). Die Statistik-Card hält dieselbe Punkte-Zeile an derselben Stelle frei.
 - S5/S6 (nur eine Card): keine Punkte.
