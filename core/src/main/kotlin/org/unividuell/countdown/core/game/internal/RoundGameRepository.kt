@@ -3,7 +3,6 @@ package org.unividuell.countdown.core.game.internal
 import org.springframework.data.jdbc.repository.query.Modifying
 import org.springframework.data.jdbc.repository.query.Query
 import org.springframework.data.repository.CrudRepository
-import org.unividuell.countdown.core.game.ScoredRound
 import tools.jackson.databind.JsonNode
 import java.time.Instant
 import java.util.UUID
@@ -80,14 +79,14 @@ interface RoundGameRepository : CrudRepository<RoundGame, UUID> {
     )
     fun countByGameType(editionId: UUID, notOlderThan: Int, notNewerThan: Int): List<GameTypeCount>
 
-    /** The rounds of the window [[notOlderThan], [notNewerThan]] with their frozen rule, unordered. */
+    /** The rounds of the window [[notOlderThan], [notNewerThan]] with game and frozen rule, unordered. */
     @Query(
         """
-        SELECT round_number AS number, award_rule FROM game.round_games
+        SELECT round_number, game_type, award_rule FROM game.round_games
         WHERE edition_id = :editionId AND round_number >= :notOlderThan AND round_number <= :notNewerThan
         """,
     )
-    fun scoredRounds(editionId: UUID, notOlderThan: Int, notNewerThan: Int): List<ScoredRound>
+    fun scoredRounds(editionId: UUID, notOlderThan: Int, notNewerThan: Int): List<RoundRule>
 
     /**
      * First writer wins, and the loser gets no exception.

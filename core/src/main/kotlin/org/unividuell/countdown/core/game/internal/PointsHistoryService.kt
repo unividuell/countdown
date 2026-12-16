@@ -3,14 +3,17 @@ package org.unividuell.countdown.core.game.internal
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.unividuell.countdown.core.community.CommunityEdition
+import org.unividuell.countdown.core.game.GameCatalog
 import org.unividuell.countdown.core.game.PointsHistory
 import org.unividuell.countdown.core.game.PointsHistoryQuery
+import org.unividuell.countdown.core.game.ScoredRound
 
 @Service
 @Transactional(readOnly = true)
 class PointsHistoryService(
     private val rounds: RoundGameRepository,
     private val plays: RoundPlayRepository,
+    private val catalog: GameCatalog,
 ) : PointsHistoryQuery {
 
     override fun pointsHistory(edition: CommunityEdition, upToRound: Int): PointsHistory {
@@ -23,7 +26,9 @@ class PointsHistoryService(
             editionId = editionId,
             notOlderThan = edition.gamesFromRound,
             notNewerThan = notNewerThan,
-        ).sortedBy { it.number }
+        ).sortedBy { it.roundNumber }.map {
+            ScoredRound(number = it.roundNumber, awardRule = it.awardRule, game = catalog.displayNameOf(it.gameType))
+        }
 
         val points = plays.scoredPlays(
             editionId = editionId,

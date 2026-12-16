@@ -52,11 +52,12 @@ class PointsHistoryQueryTest(
         roundNumber: Int,
         vararg points: Pair<UUID, Int?>,
         rule: AwardRule = AwardRule.ALL_QUALIFYING,
+        game: String = "guess-hue",
     ) {
         store.announce(
             edition = edition,
             roundNumber = roundNumber,
-            gameType = "guess-hue",
+            gameType = game,
             params = mapper.readTree("{}"),
             award = Award(rule = rule, points = 1),
             announcedAt = at,
@@ -80,16 +81,17 @@ class PointsHistoryQueryTest(
         val fry = aPlayer()
         val leela = aPlayer()
         // Announced out of order, and -4 has no game: the number carries the gap.
-        played(edition, -3, fry to 5, rule = AwardRule.CLOSEST_ONLY)
+        played(edition, -3, fry to 5, rule = AwardRule.CLOSEST_ONLY, game = "retired-game")
         played(edition, -6, fry to 1, leela to 1)
         played(edition, -5, leela to 1, fry to 0)
 
         val history = query.pointsHistory(edition = edition, upToRound = -3)
 
         history.rounds shouldContainExactly listOf(
-            ScoredRound(number = -6, awardRule = AwardRule.ALL_QUALIFYING),
-            ScoredRound(number = -5, awardRule = AwardRule.ALL_QUALIFYING),
-            ScoredRound(number = -3, awardRule = AwardRule.CLOSEST_ONLY),
+            ScoredRound(number = -6, awardRule = AwardRule.ALL_QUALIFYING, game = "Farbgespür"),
+            ScoredRound(number = -5, awardRule = AwardRule.ALL_QUALIFYING, game = "Farbgespür"),
+            // Dropped from the catalogue: its id is the only name left.
+            ScoredRound(number = -3, awardRule = AwardRule.CLOSEST_ONLY, game = "retired-game"),
         )
         history.points shouldBe mapOf(fry to listOf(1, 0, 5), leela to listOf(1, 1, 0))
     }

@@ -21,5 +21,8 @@ interface PointsHistoryQuery {
  */
 data class PointsHistory(val rounds: List<ScoredRound>, val points: Map<UUID, List<Int>>)
 
-/** [awardRule] is the round's own, frozen: an admin may have moved the phase threshold since. */
-data class ScoredRound(val number: Int, val awardRule: AwardRule)
+/**
+ * [awardRule] is the round's own, frozen: an admin may have moved the phase threshold since. [game]
+ * is the display name, or the id for a retired game.
+ */
+data class ScoredRound(val number: Int, val awardRule: AwardRule, val game: String)

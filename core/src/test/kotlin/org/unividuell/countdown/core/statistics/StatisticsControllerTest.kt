@@ -66,7 +66,7 @@ class StatisticsControllerTest(@Autowired val mockMvc: MockMvc) {
     @Test
     fun `GET statistics points returns the rounds and a list per member`() {
         every { service.pointsHistory("team", uid, false) } returns PointsHistoryResponse(
-            rounds = listOf(ScoredRoundResponse(number = -3, awardRule = AwardRule.CLOSEST_ONLY)),
+            rounds = listOf(ScoredRoundResponse(number = -3, awardRule = AwardRule.CLOSEST_ONLY, game = "Farbgespür")),
             points = mapOf(uid to listOf(5)),
         )
 
@@ -74,6 +74,7 @@ class StatisticsControllerTest(@Autowired val mockMvc: MockMvc) {
             status { isOk() }
             jsonPath("$.rounds[0].number") { value(-3) }
             jsonPath("$.rounds[0].awardRule") { value("CLOSEST_ONLY") }
+            jsonPath("$.rounds[0].game") { value("Farbgespür") }
             jsonPath("$.points['$uid'][0]") { value(5) }
         }
     }

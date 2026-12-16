@@ -19,9 +19,9 @@ fun GameWins.toDto() = GameWinsResponse(id = id, displayName = displayName, roun
 /** Finished rounds, oldest first, and each member's points at the same index. */
 data class PointsHistoryResponse(val rounds: List<ScoredRoundResponse>, val points: Map<UUID, List<Int>>)
 
-data class ScoredRoundResponse(val number: Int, val awardRule: AwardRule)
+data class ScoredRoundResponse(val number: Int, val awardRule: AwardRule, val game: String)
 
 fun PointsHistory.toDto() = PointsHistoryResponse(
-    rounds = rounds.map { ScoredRoundResponse(number = it.number, awardRule = it.awardRule) },
+    rounds = rounds.map { ScoredRoundResponse(number = it.number, awardRule = it.awardRule, game = it.game) },
     points = points,
 )

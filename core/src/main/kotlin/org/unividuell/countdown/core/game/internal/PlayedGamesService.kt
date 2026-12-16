@@ -23,10 +23,9 @@ class PlayedGamesService(
             // Never past the window's upper edge, even if the caller's round lies beyond it.
             notNewerThan = minOf(upToRound, edition.gamesUntilRound),
         ).map {
-            // A game dropped from the catalogue keeps its rows; its id is the only name left.
             PlayedGame(
                 id = it.gameType,
-                displayName = catalog.handle(it.gameType)?.displayName ?: it.gameType,
+                displayName = catalog.displayNameOf(it.gameType),
                 rounds = it.rounds,
             )
         }

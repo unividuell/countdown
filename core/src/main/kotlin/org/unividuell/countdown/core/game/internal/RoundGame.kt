@@ -39,3 +39,6 @@ data class PastRound(val roundNumber: Int, val gameType: String)
 
 /** How many rounds of one game type were announced. */
 data class GameTypeCount(val gameType: String, val rounds: Int)
+
+/** One round with its game and its frozen rule. */
+data class RoundRule(val roundNumber: Int, val gameType: String, val awardRule: AwardRule)
