@@ -58,6 +58,20 @@ describe('layoutLines', () => {
     expect(layout.y(4)).toBe(top)
   })
 
+  it('leaves room for the longest name with its value', () => {
+    const right = (label: string, value: number) =>
+      layoutLines({
+        xs: [-1, 0],
+        series: [{ key: 'b', label, color: '#fff', values: [0, value] }],
+        width: 300,
+        height: 200,
+      }).plot.right
+    // Measured, bold 11px: "HRMS 134" is 58px wide, "MMMM 134" 64px, each 11px off the line's end.
+    expect(right('HRMS', 134)).toBeLessThanOrEqual(300 - 11 - 64)
+    expect(right('HRMS', 134)).toBeLessThan(right('HRMS', 24))
+    expect(right('FRY', 24)).toBeGreaterThan(right('HRMS', 24))
+  })
+
   it('draws a line per series', () => {
     expect(layout.paths.map((p) => p.key)).toEqual(['a', 'b'])
     expect(layout.paths[1]!.path).toMatch(/^M.*L.*L/)

@@ -9,8 +9,19 @@ export interface LineSeries {
   values: number[]
 }
 
-/** Room around the plot: tick labels, the marker's name, x labels; the line ends carry names. */
-const MARGIN = { left: 28, right: 58, top: 14, bottom: 18 }
+/** Room around the plot: tick labels, the marker's name, x labels. Right: see `endRoom`. */
+const MARGIN = { left: 28, top: 14, bottom: 18 }
+
+/** From a line's end to its name. */
+export const END_GAP = 11
+/** Bold 11px: the widest capital, a digit, the space between. Short names come in capitals. */
+const [CAPITAL, DIGIT, SPACE] = [10.3, 6.7, 3]
+
+/** Room for the widest name with a value beside it, e.g. "BNDR 134": the same whoever is selected. */
+function endRoom(series: LineSeries[], top: number): number {
+  const letters = Math.max(0, ...series.map((s) => s.label.length))
+  return END_GAP + letters * CAPITAL + SPACE + String(top).length * DIGIT
+}
 
 const STEPS = [1, 2, 5]
 
@@ -65,16 +76,16 @@ export function layoutLines(input: {
   height: number
 }) {
   const { xs, series, width, height } = input
+  const top = Math.max(1, ...series.flatMap((s) => s.values))
   const plot = {
     left: MARGIN.left,
-    right: Math.max(MARGIN.left, width - MARGIN.right),
+    right: Math.max(MARGIN.left, width - endRoom(series, top)),
     top: MARGIN.top,
     bottom: Math.max(MARGIN.top, height - MARGIN.bottom),
   }
 
   const first = xs[0] ?? 0
   const span = Math.max(1, (xs.at(-1) ?? 0) - first)
-  const top = Math.max(1, ...series.flatMap((s) => s.values))
   const x = (v: number) => plot.left + ((v - first) / span) * (plot.right - plot.left)
   const y = (v: number) => plot.bottom - (v / top) * (plot.bottom - plot.top)
 

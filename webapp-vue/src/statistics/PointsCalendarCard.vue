@@ -217,7 +217,7 @@ const date = (cell: Cell) => cell.start.toFormat('d. MMM')
 /** "5 Punkte", in phase two who took them: "Leel +6". */
 function outcome(cell: Cell): string {
   if (cell.game === undefined) return 'kein Spiel'
-  if (cell.scored === 0) return 'keine Punkte'
+  if (cell.scored === 0) return '0 Punkte'
   if (cell.stake === 0) return plural(cell.scored, 'Punkt', 'Punkte')
 
   const named = cell.winners.length === cell.scored && cell.scored <= 2
@@ -232,8 +232,11 @@ const head = computed<[title: string, detail: string]>(() => {
   if (c.kind === 'target') return ['Ziel', c.start.toFormat('EEEE, d. MMMM, HH:mm')]
 
   const round = `Runde ${roundLabel(c.round)}`
-  if (c.kind === 'finished')
-    return [c.game ? `${round}: ${c.game}` : round, `${date(c)} · ${outcome(c)}`]
+  if (c.kind === 'finished') {
+    // Two names leave no room for the date beside the longest game, and the cell's place tells it.
+    const detail = c.winners.length > 1 ? outcome(c) : `${date(c)} · ${outcome(c)}`
+    return [c.game ? `${round}: ${c.game}` : round, detail]
+  }
   return [round, c.kind === 'running' ? 'läuft gerade' : date(c)]
 })
 

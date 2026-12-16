@@ -12,7 +12,7 @@
  */
 import { computed, useId, useTemplateRef } from 'vue'
 import { useElementSize } from '@vueuse/core'
-import { layoutLines, spread, valueAt, type LineSeries } from './lines'
+import { END_GAP, layoutLines, spread, valueAt, type LineSeries } from './lines'
 
 const props = defineProps<{
   label: string
@@ -158,7 +158,7 @@ const markerLeft = computed(
         v-for="l in lines"
         :key="l.key"
         data-test="line-end"
-        :x="endX + 11"
+        :x="endX + END_GAP"
         :y="l.labelY"
         dominant-baseline="central"
         :class="{ 'opacity-75': l.faded, 'font-bold': l.selected }"

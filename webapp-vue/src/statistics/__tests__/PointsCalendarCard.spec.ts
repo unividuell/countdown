@@ -124,10 +124,10 @@ describe('PointsCalendarCard', () => {
   it.each([
     ['a point each', -9, 'Runde −9: Muster', '14. Juni · 3 Punkte'],
     ['one point', -8, 'Runde −8: Peilung', '15. Juni · 1 Punkt'],
-    ['no point', -6, 'Runde −6: Mische', '17. Juni · keine Punkte'],
+    ['no point', -6, 'Runde −6: Mische', '17. Juni · 0 Punkte'],
     ['no game', -7, 'Runde −7', '16. Juni · kein Spiel'],
     ['a winner', -5, 'Runde −5: Songblitz', '18. Juni · Leel +2'],
-    ['a tie', -4, 'Runde −4: Augenmaß', '19. Juni · Leel, Fry +3'],
+    ['a tie', -4, 'Runde −4: Augenmaß', 'Leel, Fry +3'],
     ['the running round', -3, 'Runde −3', 'läuft gerade'],
     ['a round to come', -1, 'Runde −1', '22. Juni'],
     ['the target', 1, 'Ziel', 'Donnerstag, 24. Juni, 11:00'],

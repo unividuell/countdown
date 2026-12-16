@@ -1,22 +1,23 @@
 import type { GameShare, GameWins, RosterMemberResponse } from '@/api/types'
 import { hash32 } from '@/lib/hash32'
 
+/** Capitals as in production: they are wider, and a label has to fit them. */
 const PLAYERS: [shortName: string, bgColorHex: string][] = [
-  ['Leel', '#7b4fa3'],
-  ['Fry', '#e4572e'],
-  ['Bend', '#8a9aa8'],
-  ['Amy', '#f48fb1'],
-  ['Herm', '#2e7d4f'],
-  ['Zoid', '#d94f4f'],
-  ['Prof', '#9ad1d4'],
-  ['Zapp', '#b3261e'],
-  ['Kif', '#7fb069'],
-  ['Nibb', '#3d3d3d'],
-  ['Mom', '#5c4b99'],
-  ['Scru', '#c9a227'],
-  ['Luci', '#f2c14e'],
-  ['Calc', '#1f7a8c'],
-  ['Hypn', '#b8de6f'],
+  ['LEEL', '#7b4fa3'],
+  ['FRY', '#e4572e'],
+  ['BNDR', '#8a9aa8'],
+  ['AMY', '#f48fb1'],
+  ['HRMS', '#2e7d4f'],
+  ['DRZD', '#d94f4f'],
+  ['PRFR', '#9ad1d4'],
+  ['ZPBR', '#b3261e'],
+  ['KFKR', '#7fb069'],
+  ['NBLR', '#3d3d3d'],
+  ['MOM', '#5c4b99'],
+  ['SCRF', '#c9a227'],
+  ['LUCI', '#f2c14e'],
+  ['CALC', '#1f7a8c'],
+  ['HYPN', '#b8de6f'],
 ]
 
 /** The first `count` players, in an invented standings order. */
