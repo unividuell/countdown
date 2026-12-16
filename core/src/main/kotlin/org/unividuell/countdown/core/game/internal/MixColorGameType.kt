@@ -1,6 +1,7 @@
 package org.unividuell.countdown.core.game.internal
 
 import org.springframework.stereotype.Component
+import org.unividuell.countdown.core.game.FinishedPlay
 import org.unividuell.countdown.core.game.GamePayload
 import org.unividuell.countdown.core.game.GameRandom
 import org.unividuell.countdown.core.game.GameSolution
@@ -158,6 +159,9 @@ class MixColorGameType : GameType<MixColorParams> {
     override fun requiresReveal(params: MixColorParams) = false
 
     override fun scoresOnDuration(params: MixColorParams) = false
+
+    /** Also outside the tolerance: how close they came is theirs either way. */
+    override fun recordOf(params: MixColorParams, play: FinishedPlay): Double? = play.deviation
 
     /** The pigment of a drop `{"base":"c"}`; null for anything else. */
     private fun pigmentOf(drop: JsonNode): Pigment? =

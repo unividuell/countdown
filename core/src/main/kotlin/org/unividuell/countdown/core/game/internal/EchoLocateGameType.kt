@@ -13,6 +13,7 @@ import org.unividuell.countdown.core.echolocate.distanceToCentre
 import org.unividuell.countdown.core.echolocate.echoOf
 import org.unividuell.countdown.core.echolocate.pinOf
 import org.unividuell.countdown.core.game.AssetVisibility
+import org.unividuell.countdown.core.game.FinishedPlay
 import org.unividuell.countdown.core.game.GameOutcome
 import org.unividuell.countdown.core.game.GamePayload
 import org.unividuell.countdown.core.game.GameScene
@@ -166,6 +167,10 @@ class EchoLocateGameType(
     override fun requiresReveal(params: EchoLocateParams) = params.timed
 
     override fun scoresOnDuration(params: EchoLocateParams) = params.timed
+
+    /** The distance in both phases: a timed round keeps it in the outcome only. */
+    override fun recordOf(params: EchoLocateParams, play: FinishedPlay): Double? =
+        play.outcome?.get("distance")?.takeIf { it.isNumber }?.doubleValue()
 
     /** One stage per ping, plus the one before the first. They count pings and score nothing. */
     override fun stages(params: EchoLocateParams) = params.pings + 1

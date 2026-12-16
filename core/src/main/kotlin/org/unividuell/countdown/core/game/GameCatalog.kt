@@ -86,6 +86,11 @@ class GameTypeHandle<P : Any>(
             }
         }
 
+    /** What a stored play is worth as a personal best, or `null`. */
+    fun recordOf(params: JsonNode, play: FinishedPlay): Double? = type.recordOf(params = paramsOf(params), play = play)
+
+    val higherRecordIsBetter: Boolean get() = type.higherRecordIsBetter
+
     /** The one place the `params` column and this game's `P` meet. */
     private fun paramsOf(params: JsonNode): P = mapper.treeToValue(params, type.paramsType)
 }

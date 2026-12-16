@@ -22,4 +22,8 @@ class StatisticsController(private val service: StatisticsService) {
     @GetMapping("/{slug}/statistics/points")
     fun points(@AuthenticationPrincipal me: AuthenticatedUser, @PathVariable slug: String): PointsHistoryResponse =
         service.pointsHistory(slug = slug, userId = me.id, isSuperAdmin = me.isSuperAdmin)
+
+    @GetMapping("/{slug}/statistics/records")
+    fun records(@AuthenticationPrincipal me: AuthenticatedUser, @PathVariable slug: String): List<GameRecordsResponse> =
+        service.records(slug = slug, userId = me.id, isSuperAdmin = me.isSuperAdmin)
 }

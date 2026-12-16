@@ -1,6 +1,7 @@
 package org.unividuell.countdown.core.game.internal
 
 import org.springframework.stereotype.Component
+import org.unividuell.countdown.core.game.FinishedPlay
 import org.unividuell.countdown.core.game.GameOutcome
 import org.unividuell.countdown.core.game.GamePayload
 import org.unividuell.countdown.core.game.GameRandom
@@ -173,6 +174,9 @@ class MatchScaleGameType(
     override fun requiresReveal(params: MatchScaleParams) = false
 
     override fun scoresOnDuration(params: MatchScaleParams) = false
+
+    /** Also outside the tolerance: how close they came is theirs either way. */
+    override fun recordOf(params: MatchScaleParams, play: FinishedPlay): Double? = play.deviation
 
     override fun solution(params: MatchScaleParams) = MatchScaleSolution(
         factor = params.factor,

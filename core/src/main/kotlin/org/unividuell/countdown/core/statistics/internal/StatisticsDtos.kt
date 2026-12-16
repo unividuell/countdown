@@ -1,6 +1,7 @@
 package org.unividuell.countdown.core.statistics.internal
 
 import org.unividuell.countdown.core.game.AwardRule
+import org.unividuell.countdown.core.game.GameRecords
 import org.unividuell.countdown.core.game.GameWins
 import org.unividuell.countdown.core.game.PlayedGame
 import org.unividuell.countdown.core.game.PointsHistory
@@ -24,4 +25,16 @@ data class ScoredRoundResponse(val number: Int, val awardRule: AwardRule, val ga
 fun PointsHistory.toDto() = PointsHistoryResponse(
     rounds = rounds.map { ScoredRoundResponse(number = it.number, awardRule = it.awardRule, game = it.game) },
     points = points,
+)
+
+/** One game and each member's personal best, in the game's own unit. */
+data class GameRecordsResponse(
+    val id: String,
+    val displayName: String,
+    val higherIsBetter: Boolean,
+    val records: Map<UUID, Double>,
+)
+
+fun GameRecords.toDto() = GameRecordsResponse(
+    id = id, displayName = displayName, higherIsBetter = higherIsBetter, records = records,
 )

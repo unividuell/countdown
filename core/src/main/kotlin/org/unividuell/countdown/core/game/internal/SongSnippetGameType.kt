@@ -2,6 +2,7 @@ package org.unividuell.countdown.core.game.internal
 
 import org.springframework.stereotype.Component
 import org.unividuell.countdown.core.game.AssetVisibility
+import org.unividuell.countdown.core.game.FinishedPlay
 import org.unividuell.countdown.core.game.GameOutcome
 import org.unividuell.countdown.core.game.GamePayload
 import org.unividuell.countdown.core.game.GameRandom
@@ -87,6 +88,10 @@ class SongSnippetGameType(
     override fun requiresReveal(params: SongSnippetParams) = false
 
     override fun scoresOnDuration(params: SongSnippetParams) = false
+
+    /** The seconds heard. */
+    override fun recordOf(params: SongSnippetParams, play: FinishedPlay): Double? =
+        SongSnippetStages.DURATIONS_SECONDS.getOrNull(play.stage)?.takeIf { play.qualifies }
 
     override fun stages(params: SongSnippetParams) = SongSnippetStages.DURATIONS_SECONDS.size
 

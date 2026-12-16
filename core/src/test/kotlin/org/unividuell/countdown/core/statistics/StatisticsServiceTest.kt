@@ -17,6 +17,8 @@ import org.unividuell.countdown.core.community.internal.CommunityService
 import org.unividuell.countdown.core.game.Award
 import org.unividuell.countdown.core.game.AwardRule
 import org.unividuell.countdown.core.game.internal.RoundGameStore
+import org.unividuell.countdown.core.game.internal.RoundPlay
+import org.unividuell.countdown.core.game.internal.RoundPlayRepository
 import org.unividuell.countdown.core.iam.User
 import org.unividuell.countdown.core.iam.internal.UserRepository
 import org.unividuell.countdown.core.statistics.internal.StatisticsAccessDeniedException
@@ -25,6 +27,7 @@ import tools.jackson.databind.ObjectMapper
 import java.time.Clock
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import java.util.UUID
 
 @Import(TestcontainersConfiguration::class)
 @SpringBootTest
@@ -34,18 +37,19 @@ class StatisticsServiceTest(
     @Autowired val communities: CommunityService,
     @Autowired val editionRepository: CommunityEditionRepository,
     @Autowired val store: RoundGameStore,
+    @Autowired val plays: RoundPlayRepository,
     @Autowired val users: UserRepository,
     @Autowired val mapper: ObjectMapper,
     @Autowired val clock: Clock,
 ) {
     private fun aUser() = users.save(User(subject = System.nanoTime().toString(), githubLogin = "creator"))
 
-    private fun announce(edition: CommunityEdition, roundNumber: Int, gameType: String) {
+    private fun announce(edition: CommunityEdition, roundNumber: Int, gameType: String, params: String = "{}") {
         store.announce(
             edition = edition,
             roundNumber = roundNumber,
             gameType = gameType,
-            params = mapper.readTree("{}"),
+            params = mapper.readTree(params),
             award = Award(rule = AwardRule.ALL_QUALIFYING, points = 1),
             announcedAt = Instant.parse("2026-08-12T10:00:00Z"),
         )
@@ -163,5 +167,46 @@ class StatisticsServiceTest(
 
         statistics.pointsHistory(slug = c.slug, userId = ownerId, isSuperAdmin = false)
             .rounds.single().number shouldBe -10
+    }
+
+    @Test
+    fun `records 404s a non-member`() {
+        val c = communities.create(creatorUserId = aUser().id!!, rawName = "Records Members Only")
+
+        shouldThrow<StatisticsAccessDeniedException> {
+            statistics.records(slug = c.slug, userId = aUser().id!!, isSuperAdmin = false)
+        }
+    }
+
+    @Test
+    fun `records leaves the running round out`() {
+        val ownerId = aUser().id!!
+        val c = communities.create(creatorUserId = ownerId, rawName = "Records Running")
+
+        // 10 days ahead of the target: the running round is -9.
+        val edition = editionRepository.save(
+            anEdition(
+                communityId = requireNotNull(c.id),
+                targetAt = clock.instant().plus(10, ChronoUnit.DAYS),
+            ),
+        )
+        tipped(edition = edition, roundNumber = -10, userId = ownerId, durationMs = 40_000.0)
+        tipped(edition = edition, roundNumber = -9, userId = ownerId, durationMs = 10_000.0)
+
+        statistics.records(slug = c.slug, userId = ownerId, isSuperAdmin = false)
+            .single().records shouldBe mapOf(ownerId to 40_000.0)
+    }
+
+    private fun tipped(edition: CommunityEdition, roundNumber: Int, userId: UUID, durationMs: Double) {
+        announce(edition, roundNumber, "spot-object", params = """{"term":"Windrad","timed":true}""")
+        val round = requireNotNull(store.find(edition = edition, roundNumber = roundNumber))
+        val at = Instant.parse("2026-08-12T10:00:00Z")
+
+        plays.save(
+            RoundPlay(
+                roundGameId = requireNotNull(round.id), userId = userId, revealedAt = at, guessedAt = at,
+                guess = mapper.readTree("{}"), qualifies = true, deviation = durationMs,
+            ),
+        )
     }
 }

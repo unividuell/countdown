@@ -13,6 +13,7 @@ import org.unividuell.countdown.core.TEST_USER_ID
 import org.unividuell.countdown.core.TestcontainersConfiguration
 import org.unividuell.countdown.core.game.AwardRule
 import org.unividuell.countdown.core.principalFor
+import org.unividuell.countdown.core.statistics.internal.GameRecordsResponse
 import org.unividuell.countdown.core.statistics.internal.GameShareResponse
 import org.unividuell.countdown.core.statistics.internal.GameWinsResponse
 import org.unividuell.countdown.core.statistics.internal.PointsHistoryResponse
@@ -76,6 +77,23 @@ class StatisticsControllerTest(@Autowired val mockMvc: MockMvc) {
             jsonPath("$.rounds[0].awardRule") { value("CLOSEST_ONLY") }
             jsonPath("$.rounds[0].game") { value("Farbgespür") }
             jsonPath("$.points['$uid'][0]") { value(5) }
+        }
+    }
+
+    @Test
+    fun `GET statistics records returns the personal bests`() {
+        every { service.records("team", uid, false) } returns listOf(
+            GameRecordsResponse(
+                id = "stack-floor", displayName = "Hochstapler", higherIsBetter = true, records = mapOf(uid to 49.0),
+            ),
+        )
+
+        mockMvc.get("/api/communities/team/statistics/records") { with(principalFor()) }.andExpect {
+            status { isOk() }
+            jsonPath("$[0].id") { value("stack-floor") }
+            jsonPath("$[0].displayName") { value("Hochstapler") }
+            jsonPath("$[0].higherIsBetter") { value(true) }
+            jsonPath("$[0].records['$uid']") { value(49.0) }
         }
     }
 }

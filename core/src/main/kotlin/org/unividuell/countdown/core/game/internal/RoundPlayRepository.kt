@@ -199,6 +199,24 @@ interface RoundPlayRepository : CrudRepository<RoundPlay, UUID> {
     fun scoredPlays(editionId: UUID, notOlderThan: Int, notNewerThan: Int): List<PlayPoints>
 
     /**
+     * Every guess in the window [[notOlderThan], [notNewerThan]] with its stored verdict, without the
+     * guess itself. Whoever gave up has none and is absent.
+     */
+    @Query(
+        """
+        SELECT p.id AS id, p.round_game_id AS round_game_id, p.user_id AS user_id, p.stage AS stage,
+               p.qualifies AS qualifies, p.deviation AS deviation, p.outcome AS outcome,
+               p.admin_override AS admin_override
+        FROM game.round_plays p
+        JOIN game.round_games g ON g.id = p.round_game_id
+        WHERE g.edition_id = :editionId AND p.guess IS NOT NULL
+            AND p.qualifies IS NOT NULL AND p.deviation IS NOT NULL
+            AND g.round_number >= :notOlderThan AND g.round_number <= :notNewerThan
+        """,
+    )
+    fun guessedPlays(editionId: UUID, notOlderThan: Int, notNewerThan: Int): List<GuessedPlay>
+
+    /**
      * Every round of one run that has a game, played or not — the streak's yardstick: a round
      * nobody opened is a gap the member did not cause, so only these can break a streak.
      */

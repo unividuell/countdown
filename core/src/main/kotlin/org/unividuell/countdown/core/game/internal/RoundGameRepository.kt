@@ -11,6 +11,8 @@ interface RoundGameRepository : CrudRepository<RoundGame, UUID> {
 
     fun findByEditionIdAndRoundNumber(editionId: UUID, roundNumber: Int): RoundGame?
 
+    fun findByEditionId(editionId: UUID): List<RoundGame>
+
     /** Earlier rounds of one game type — the draw's repetition-avoidance input. Derived query. */
     fun findByEditionIdAndGameType(editionId: UUID, gameType: String): List<RoundGame>
 

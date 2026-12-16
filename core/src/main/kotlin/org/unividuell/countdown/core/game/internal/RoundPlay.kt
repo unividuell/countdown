@@ -61,3 +61,15 @@ data class PlayPoints(
 
 /** How many rounds of one game type a player scored in. */
 data class GameTypeWins(val gameType: String, val userId: UUID, val wins: Int)
+
+/** One guess's stored verdict, see [RoundPlayRepository.guessedPlays]. */
+data class GuessedPlay(
+    val id: UUID,
+    val roundGameId: UUID,
+    val userId: UUID,
+    val stage: Int,
+    val qualifies: Boolean,
+    val deviation: Double,
+    val outcome: JsonNode?,
+    val adminOverride: Boolean?,
+)
