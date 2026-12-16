@@ -110,7 +110,8 @@ In S5/S6 hat der Slot nur die Statistik: keine Karussell-Steuerung, keine Punkte
 - Name im Stück entlang des Radius, links gedreht, damit lesbar. 12 px, sonst 11, sonst 10, sonst kein
   Name. Ring: innen 0,42 R.
 - Antippen hebt ein Stück hervor; in der Mitte Name (so groß, wie das Loch erlaubt, höchstens 26 px)
-  und „19 von 140“. Anfangs ist das größte Stück ausgewählt.
+  und „19 von 140“. Anfangs ist nichts ausgewählt und die Mitte leer; ein zweiter
+  Tipp hebt die Auswahl auf.
 - Kopfzeile der Card: „Spielverteilung“ fett links, „140 Runden“ rechts, wie bei allen Statistiken.
 - Card-Grund wie der Countdown (`bg-inverse-surface`, `round-bleed`, `aspect-square`).
 

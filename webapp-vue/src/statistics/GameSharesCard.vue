@@ -5,13 +5,13 @@
  *     Spielverteilung        42 Runden
  *           ╭──────╮
  *          │ Alpha │      tap a slice to see its count
- *          │19 von 42│
+ *          │19 von 42│    tap it again and the hole is empty, as at the start
  *           ╰──────╯
  */
 import { computed, ref } from 'vue'
 import type { GameShare } from '@/api/types'
 import DonutChart from '@/ui/chart/DonutChart.vue'
-import { layoutDonut, type DonutSlice } from '@/ui/chart/donut'
+import type { DonutSlice } from '@/ui/chart/donut'
 
 const props = defineProps<{ shares: GameShare[] }>()
 
@@ -20,15 +20,13 @@ const slices = computed<DonutSlice[]>(() =>
 )
 const total = computed(() => props.shares.reduce((sum, s) => sum + s.rounds, 0))
 
-// The donut's own order (rounds desc, ties by name) decides "largest".
-const largest = computed(() => layoutDonut(slices.value, 1).arcs[0]?.key ?? null)
-
-const picked = ref<string | null>(null)
-// A pick that vanished from `shares` falls back to the largest.
-const selected = computed(() =>
-  slices.value.some((s) => s.key === picked.value) ? picked.value : largest.value,
-)
+const selected = ref<string | null>(null)
 const current = computed(() => slices.value.find((s) => s.key === selected.value) ?? null)
+
+// A second tap on the same slice takes the selection back.
+function toggle(key: string) {
+  selected.value = selected.value === key ? null : key
+}
 
 // Name shrinks to fit the hole: ~0.55 em per character.
 const nameSize = (inner: number, name: string) =>
@@ -46,12 +44,7 @@ const nameSize = (inner: number, name: string) =>
     </div>
 
     <div class="min-h-0 flex-1">
-      <DonutChart
-        :slices="slices"
-        :selected="selected"
-        label="Spielverteilung"
-        @select="picked = $event"
-      >
+      <DonutChart :slices="slices" :selected="selected" label="Spielverteilung" @select="toggle">
         <template #default="{ inner }">
           <div v-if="current" data-test="game-shares-centre" class="flex flex-col items-center">
             <span class="font-bold" :style="{ fontSize: `${nameSize(inner, current.label)}px` }">
