@@ -7,9 +7,11 @@ import GameSharesCard from '@/statistics/GameSharesCard.vue'
 import GameWinsCard from '@/statistics/GameWinsCard.vue'
 import PointsCalendarCard from '@/statistics/PointsCalendarCard.vue'
 import PointsHistoryCard from '@/statistics/PointsHistoryCard.vue'
+import RecordsCard from '@/statistics/RecordsCard.vue'
 import { gameShareSamples } from './gameShareSamples'
 import { sampleMembers, sampleWins } from './gameWinSamples'
 import { sampleEdition, samplePointsHistory } from './pointsHistorySample'
+import { sampleRecords } from './recordSamples'
 
 const cards = [countdownCard, ...statisticsCards]
 const active = ref(0)
@@ -33,6 +35,7 @@ const shares = computed(() => gameShareSamples[rounds.value]!)
 const members = computed(() => sampleMembers(players.value))
 const wins = computed(() => sampleWins(shares.value, members.value))
 const history = computed(() => samplePointsHistory(rounds.value, members.value, left.value))
+const records = computed(() => sampleRecords(shares.value, members.value))
 const edition = computed(() => sampleEdition(rounds.value, left.value))
 </script>
 
@@ -57,6 +60,9 @@ const edition = computed(() => sampleEdition(rounds.value, left.value))
         :edition="edition"
         :current-round="1 - left"
       />
+    </template>
+    <template #records>
+      <RecordsCard :games="records" :members="members" />
     </template>
   </CardCarousel>
 

@@ -7,6 +7,7 @@ import GameSharesCard from '../GameSharesCard.vue'
 import GameWinsCard from '../GameWinsCard.vue'
 import PointsCalendarCard from '../PointsCalendarCard.vue'
 import PointsHistoryCard from '../PointsHistoryCard.vue'
+import RecordsCard from '../RecordsCard.vue'
 import StatisticsSlot from '../StatisticsSlot.vue'
 
 enableAutoUnmount(afterEach)
@@ -40,11 +41,20 @@ const edition: EditionResponse = {
 const getShares = vi.spyOn(statistics, 'getGameShares')
 const getWins = vi.spyOn(statistics, 'getGameWins')
 const getPoints = vi.spyOn(statistics, 'getPointsHistory')
+const getRecords = vi.spyOn(statistics, 'getRecords')
+
+const record = {
+  id: 'guess-hue',
+  displayName: 'Farbgespür',
+  higherIsBetter: false,
+  records: { 'u-fry': 2 },
+}
 
 beforeEach(() => {
   getShares.mockReset().mockResolvedValue([share])
   getWins.mockReset().mockResolvedValue([win])
   getPoints.mockReset().mockResolvedValue(history)
+  getRecords.mockReset().mockResolvedValue([record])
 })
 
 const make = (withCountdown: boolean, members = [fry]) =>
@@ -61,10 +71,11 @@ describe('StatisticsSlot before the target', () => {
   it('loads every statistic on the first swipe', async () => {
     const w = make(true)
     await flushPromises()
-    expect(cardIds(w)).toEqual(['countdown', 'points', 'games', 'wins', 'calendar'])
+    expect(cardIds(w)).toEqual(['countdown', 'points', 'games', 'wins', 'calendar', 'records'])
     expect(getShares).not.toHaveBeenCalled()
     expect(getWins).not.toHaveBeenCalled()
     expect(getPoints).not.toHaveBeenCalled()
+    expect(getRecords).not.toHaveBeenCalled()
 
     w.getComponent(CardCarousel).vm.$emit('update:active', 1)
     await flushPromises()
@@ -76,6 +87,7 @@ describe('StatisticsSlot before the target', () => {
       edition,
       currentRound: -2,
     })
+    expect(w.getComponent(RecordsCard).props()).toEqual({ games: [record], members: [fry] })
   })
 
   it('shows the calendar before the first round is finished', async () => {
@@ -106,14 +118,14 @@ describe('StatisticsSlot after the target', () => {
   it('shows the statistics without a swipe', async () => {
     const w = make(false)
     await flushPromises()
-    expect(cardIds(w)).toEqual(['points', 'games', 'wins', 'calendar'])
+    expect(cardIds(w)).toEqual(['points', 'games', 'wins', 'calendar', 'records'])
   })
 
   it('drops a card that has nothing to show', async () => {
     getWins.mockRejectedValue(new Error('boom'))
     const w = make(false)
     await flushPromises()
-    expect(cardIds(w)).toEqual(['points', 'games', 'calendar'])
+    expect(cardIds(w)).toEqual(['points', 'games', 'calendar', 'records'])
     expect(w.findComponent(GameWinsCard).exists()).toBe(false)
   })
 
@@ -127,6 +139,7 @@ describe('StatisticsSlot after the target', () => {
     getShares.mockResolvedValue([])
     getWins.mockResolvedValue([])
     getPoints.mockResolvedValue({ rounds: [], points: {} })
+    getRecords.mockResolvedValue([])
     const w = make(false)
     expect(w.find('[data-test="statistics-placeholder"]').exists()).toBe(true)
     await flushPromises()

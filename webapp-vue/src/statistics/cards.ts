@@ -4,6 +4,7 @@ export const statisticsCards = [
   { id: 'games', label: 'Spielverteilung' },
   { id: 'wins', label: 'Spielstärken' },
   { id: 'calendar', label: 'Punktekalender' },
+  { id: 'records', label: 'Rekorde' },
 ]
 
 /** In front of them while the countdown runs. */

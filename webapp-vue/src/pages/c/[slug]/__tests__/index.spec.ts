@@ -51,6 +51,7 @@ beforeEach(_resetAuthState)
 beforeEach(() => {
   vi.spyOn(statistics, 'getGameWins').mockResolvedValue([])
   vi.spyOn(statistics, 'getPointsHistory').mockResolvedValue({ rounds: [], points: {} })
+  vi.spyOn(statistics, 'getRecords').mockResolvedValue([])
 })
 // Unconditional, so a case that fails between `useFakeTimers` and its last assertion cannot leave
 // the rest of the file on a frozen clock. A no-op when the timers are already real.
@@ -285,6 +286,7 @@ describe('community home', () => {
       'games',
       'wins',
       'calendar',
+      'records',
     ])
     expect(carousel.getComponent(RoundFallback).props('countdownOnly')).toBe(true)
 

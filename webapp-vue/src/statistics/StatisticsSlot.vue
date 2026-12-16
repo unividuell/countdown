@@ -2,13 +2,13 @@
 /**
  * The statistics under the round card or the poster, one card each.
  *
- *     withCountdown (before the target)                 alone (after the target)
- *     ┌ countdown │ points │ games │ wins │ calendar ┐  ┌ points │ games │ wins │ calendar ┐
+ *     withCountdown (before the target)      ┌ countdown │ points │ games │ … ┐
+ *     alone (after the target)               ┌ points │ games │ … ┐
  *
  * With the countdown: everything loads on the first swipe. Alone: on mount.
  */
 import { computed, watch } from 'vue'
-import { getGameShares, getGameWins, getPointsHistory } from '@/api/statistics'
+import { getGameShares, getGameWins, getPointsHistory, getRecords } from '@/api/statistics'
 import type { EditionResponse, RosterMemberResponse } from '@/api/types'
 import CardCarousel from '@/ui/CardCarousel.vue'
 import { countdownCard, statisticsCards } from './cards'
@@ -16,6 +16,7 @@ import GameSharesCard from './GameSharesCard.vue'
 import GameWinsCard from './GameWinsCard.vue'
 import PointsCalendarCard from './PointsCalendarCard.vue'
 import PointsHistoryCard from './PointsHistoryCard.vue'
+import RecordsCard from './RecordsCard.vue'
 import { useStatistic } from './useStatistic'
 
 const props = defineProps<{
@@ -35,7 +36,8 @@ const active = defineModel<number>('active', { default: 0 })
 const points = useStatistic(() => getPointsHistory(props.slug))
 const shares = useStatistic(() => getGameShares(props.slug))
 const wins = useStatistic(() => getGameWins(props.slug))
-const statistics = [points, shares, wins]
+const records = useStatistic(() => getRecords(props.slug))
+const statistics = [points, shares, wins, records]
 const loadAll = () => statistics.forEach((s) => void s.load())
 
 if (!props.withCountdown) loadAll()
@@ -51,6 +53,7 @@ const filled = computed<Record<string, boolean>>(() => ({
   calendar: hasPoints.value,
   games: (shares.data.value?.length ?? 0) > 0,
   wins: (wins.data.value?.length ?? 0) > 0 && props.members.length > 0,
+  records: (records.data.value?.length ?? 0) > 0 && props.members.length > 0,
 }))
 const settling = computed(() =>
   statistics.some((s) => s.state.value === 'idle' || s.state.value === 'loading'),
@@ -114,6 +117,18 @@ const cards = computed(() => {
           :members="members"
           :edition="edition"
           :current-round="currentRound"
+        />
+        <div
+          v-else
+          data-test="statistics-placeholder"
+          class="round-bleed aspect-square bg-inverse-surface sm:rounded-xl"
+        />
+      </template>
+      <template #records>
+        <RecordsCard
+          v-if="records.state.value === 'ready' && members.length > 0"
+          :games="records.data.value!"
+          :members="members"
         />
         <div
           v-else

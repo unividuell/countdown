@@ -7,6 +7,7 @@ import GameSharesCard from '@/statistics/GameSharesCard.vue'
 import GameWinsCard from '@/statistics/GameWinsCard.vue'
 import PointsCalendarCard from '@/statistics/PointsCalendarCard.vue'
 import PointsHistoryCard from '@/statistics/PointsHistoryCard.vue'
+import RecordsCard from '@/statistics/RecordsCard.vue'
 import { countdownCard, statisticsCards } from '@/statistics/cards'
 import CardCarousel from '@/ui/CardCarousel.vue'
 import CountdownCard from '@/communities/fallbacks/CountdownCard.vue'
@@ -195,6 +196,14 @@ describe('card lab card page', () => {
   it('shows every statistic the page has', async () => {
     const w = await mountCard('statistics')
     expect(w.getComponent(CardCarousel).props('cards')).toEqual([countdownCard, ...statisticsCards])
+  })
+
+  it('switches the records with the rounds', async () => {
+    const w = await mountCard('statistics')
+    const games = () => w.getComponent(RecordsCard).props('games').length
+    expect(games()).toBe(14)
+    await w.get('[data-test="card-lab-rounds-5"]').trigger('click')
+    expect(games()).toBe(5)
   })
 
   it('switches the wins by round and player count', async () => {

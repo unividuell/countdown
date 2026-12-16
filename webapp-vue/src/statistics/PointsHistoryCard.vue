@@ -21,6 +21,7 @@ import type { LineSeries } from '@/ui/chart/lines'
 import { useEntrance } from '@/ui/chart/useEntrance'
 import { prefersReducedMotion } from '@/ui/motion'
 import { roundLabel } from '@/ui/ramp/posterText'
+import PlayerLegend from './PlayerLegend.vue'
 
 const props = defineProps<{
   history: PointsHistory
@@ -76,12 +77,6 @@ function toggle(userId: string) {
     : [...selected.value, userId]
 }
 
-// One row up to eight chips, then two: any four letters fit in the ~39px that leaves on a phone.
-const columns = computed(() => {
-  const chips = props.members.length
-  return chips <= 8 ? chips : Math.ceil(chips / 2)
-})
-
 const caption = computed(() => {
   const count = numbers.value.length
   if (progress.value === 1) return `${count} ${count === 1 ? 'Runde' : 'Runden'}`
@@ -134,27 +129,12 @@ const caption = computed(() => {
         />
       </div>
 
-      <div
+      <PlayerLegend
         data-test="points-legend"
-        role="group"
-        aria-label="Spieler"
-        class="grid gap-x-1 text-[11px] leading-none"
-        :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }"
-      >
-        <button
-          v-for="m in members"
-          :key="m.userId"
-          type="button"
-          class="chart-own flex h-7 min-w-0 cursor-pointer flex-col items-center justify-center gap-1"
-          :class="{ 'opacity-70': selected.length > 0 && !selected.includes(m.userId) }"
-          :style="{ '--own': m.bgColorHex }"
-          :aria-pressed="selected.includes(m.userId)"
-          @click="toggle(m.userId)"
-        >
-          <span class="h-1 w-full rounded-full bg-(--chart-own)" />
-          <span class="max-w-full truncate">{{ m.shortName }}</span>
-        </button>
-      </div>
+        :members="members"
+        :selected="selected"
+        @toggle="toggle"
+      />
     </template>
   </div>
 </template>

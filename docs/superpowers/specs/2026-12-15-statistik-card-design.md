@@ -62,6 +62,14 @@ zwischen Hauptplatz und Historie.
 
 In S5/S6 hat der Slot nur die Statistik: keine Karussell-Steuerung, keine Punkte.
 
+## Keine Statistik zu nur einem Spiel
+
+Entscheidung des Nutzers, nachdem eine Weltkarte der `spot-object`-Tipps schon gebaut war:
+
+- Sie verriete das Spiel, bevor es zum ersten Mal dran war. Hält man sie bis dahin zurück, kommt ihr
+  Punkt erst nach dem Laden dazu, also sichtbar zu spät.
+- Alle anderen Statistiken handeln von allen Spielen; eine für ein einzelnes braucht es nicht.
+
 ## Zählregel
 
 - Gezählt werden die Runden der aktiven Edition mit `round_games`-Zeile, deren Nummer **≤ der laufenden
