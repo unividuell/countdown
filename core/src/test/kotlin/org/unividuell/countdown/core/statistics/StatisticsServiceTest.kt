@@ -128,4 +128,40 @@ class StatisticsServiceTest(
 
         statistics.gameWins(slug = c.slug, userId = ownerId, isSuperAdmin = false).single().rounds shouldBe 1
     }
+
+    @Test
+    fun `pointsHistory 404s a non-member`() {
+        val c = communities.create(creatorUserId = aUser().id!!, rawName = "Points Members Only")
+
+        shouldThrow<StatisticsAccessDeniedException> {
+            statistics.pointsHistory(slug = c.slug, userId = aUser().id!!, isSuperAdmin = false)
+        }
+    }
+
+    @Test
+    fun `pointsHistory is empty without an active edition`() {
+        val ownerId = aUser().id!!
+        val c = communities.create(creatorUserId = ownerId, rawName = "Points No Edition")
+
+        statistics.pointsHistory(slug = c.slug, userId = ownerId, isSuperAdmin = false).rounds.shouldBeEmpty()
+    }
+
+    @Test
+    fun `pointsHistory leaves the running round out`() {
+        val ownerId = aUser().id!!
+        val c = communities.create(creatorUserId = ownerId, rawName = "Points Running")
+
+        // 10 days ahead of the target: the running round is -9.
+        val edition = editionRepository.save(
+            anEdition(
+                communityId = requireNotNull(c.id),
+                targetAt = clock.instant().plus(10, ChronoUnit.DAYS),
+            ),
+        )
+        announce(edition, -10, "guess-hue")
+        announce(edition, -9, "guess-hue")
+
+        statistics.pointsHistory(slug = c.slug, userId = ownerId, isSuperAdmin = false)
+            .rounds.single().number shouldBe -10
+    }
 }

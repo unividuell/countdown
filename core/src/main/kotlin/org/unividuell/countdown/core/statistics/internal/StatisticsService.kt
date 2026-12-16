@@ -7,6 +7,7 @@ import org.unividuell.countdown.core.community.CommunityQuery
 import org.unividuell.countdown.core.community.MembershipQuery
 import org.unividuell.countdown.core.countdown.CountdownEngine
 import org.unividuell.countdown.core.game.PlayedGamesQuery
+import org.unividuell.countdown.core.game.PointsHistoryQuery
 import java.time.Clock
 import java.time.ZoneId
 import java.util.UUID
@@ -17,6 +18,7 @@ class StatisticsService(
     private val communityQuery: CommunityQuery,
     private val membershipQuery: MembershipQuery,
     private val playedGamesQuery: PlayedGamesQuery,
+    private val pointsHistoryQuery: PointsHistoryQuery,
     private val engine: CountdownEngine,
     private val clock: Clock,
 ) {
@@ -40,6 +42,15 @@ class StatisticsService(
 
         return playedGamesQuery.gameWins(edition = edition, upToRound = runningRoundOf(edition) - 1)
             .map { it.toDto() }
+    }
+
+    /** Points round by round, same gate as [gameShares], finished rounds only as in [gameWins]. */
+    fun pointsHistory(slug: String, userId: UUID, isSuperAdmin: Boolean): PointsHistoryResponse {
+        val edition = editionOf(slug = slug, userId = userId, isSuperAdmin = isSuperAdmin)
+            ?: return PointsHistoryResponse(rounds = emptyList(), points = emptyMap())
+
+        return pointsHistoryQuery.pointsHistory(edition = edition, upToRound = runningRoundOf(edition) - 1)
+            .toDto()
     }
 
     /** The running edition, `null` without one. Unknown community and missing membership look alike. */

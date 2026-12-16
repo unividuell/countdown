@@ -185,6 +185,19 @@ interface RoundPlayRepository : CrudRepository<RoundPlay, UUID> {
     )
     fun countWins(editionId: UUID, notOlderThan: Int, notNewerThan: Int): List<GameTypeWins>
 
+    /** Every play with points in the window [[notOlderThan], [notNewerThan]], whoever made it. */
+    @Query(
+        """
+        SELECT p.user_id AS user_id, g.round_number AS round_number, p.points AS points,
+               g.award_rule AS award_rule
+        FROM game.round_plays p
+        JOIN game.round_games g ON g.id = p.round_game_id
+        WHERE g.edition_id = :editionId AND p.points > 0
+            AND g.round_number >= :notOlderThan AND g.round_number <= :notNewerThan
+        """,
+    )
+    fun scoredPlays(editionId: UUID, notOlderThan: Int, notNewerThan: Int): List<PlayPoints>
+
     /**
      * Every round of one run that has a game, played or not — the streak's yardstick: a round
      * nobody opened is a gap the member did not cause, so only these can break a streak.

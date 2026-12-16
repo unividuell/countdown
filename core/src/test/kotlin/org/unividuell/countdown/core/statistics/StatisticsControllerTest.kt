@@ -11,9 +11,12 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.unividuell.countdown.core.TEST_USER_ID
 import org.unividuell.countdown.core.TestcontainersConfiguration
+import org.unividuell.countdown.core.game.AwardRule
 import org.unividuell.countdown.core.principalFor
 import org.unividuell.countdown.core.statistics.internal.GameShareResponse
 import org.unividuell.countdown.core.statistics.internal.GameWinsResponse
+import org.unividuell.countdown.core.statistics.internal.PointsHistoryResponse
+import org.unividuell.countdown.core.statistics.internal.ScoredRoundResponse
 import org.unividuell.countdown.core.statistics.internal.StatisticsAccessDeniedException
 import org.unividuell.countdown.core.statistics.internal.StatisticsService
 
@@ -57,6 +60,21 @@ class StatisticsControllerTest(@Autowired val mockMvc: MockMvc) {
             jsonPath("$[0].id") { value("guess-hue") }
             jsonPath("$[0].rounds") { value(3) }
             jsonPath("$[0].wins['$uid']") { value(2) }
+        }
+    }
+
+    @Test
+    fun `GET statistics points returns the rounds and a list per member`() {
+        every { service.pointsHistory("team", uid, false) } returns PointsHistoryResponse(
+            rounds = listOf(ScoredRoundResponse(number = -3, awardRule = AwardRule.CLOSEST_ONLY)),
+            points = mapOf(uid to listOf(5)),
+        )
+
+        mockMvc.get("/api/communities/team/statistics/points") { with(principalFor()) }.andExpect {
+            status { isOk() }
+            jsonPath("$.rounds[0].number") { value(-3) }
+            jsonPath("$.rounds[0].awardRule") { value("CLOSEST_ONLY") }
+            jsonPath("$.points['$uid'][0]") { value(5) }
         }
     }
 }
