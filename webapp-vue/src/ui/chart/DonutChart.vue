@@ -10,10 +10,10 @@
  *
  * The first time the chart comes into view its slices fan out from 12 o'clock (`fanRotation`).
  */
-import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useElementSize } from '@vueuse/core'
-import { prefersReducedMotion, inBackground } from '@/ui/motion'
 import { fanLabelOpacity, fanRotation, layoutDonut, type DonutSlice } from './donut'
+import { useEntrance } from './useEntrance'
 
 const props = defineProps<{
   slices: DonutSlice[]
@@ -32,47 +32,8 @@ const { width, height } = useElementSize(root)
 const radius = computed(() => Math.max(Math.min(width.value, height.value) / 2 - 4, 0))
 const layout = computed(() => layoutDonut(props.slices, radius.value))
 
-/** Fan duration in ms. */
-const FAN_MS = 700
-
-// 0 = folded, 1 = in place. Without an observer nothing would ever unfold it: rest in place.
-const fan = ref(typeof IntersectionObserver === 'function' ? 0 : 1)
-let observer: IntersectionObserver | null = null
-let frame = 0
-
-function play() {
-  if (prefersReducedMotion() || inBackground()) {
-    fan.value = 1
-    return
-  }
-
-  let start: number | null = null
-  const step = (ts: number) => {
-    start ??= ts
-    fan.value = Math.min(1, (ts - start) / FAN_MS)
-    if (fan.value < 1) frame = requestAnimationFrame(step)
-  }
-  frame = requestAnimationFrame(step)
-}
-
-// Once, when half the chart is in view: in the carousel that is the swipe onto its card.
-onMounted(() => {
-  if (fan.value === 1 || !root.value) return
-  observer = new IntersectionObserver(
-    ([entry]) => {
-      if (!entry?.isIntersecting) return
-      observer?.disconnect()
-      play()
-    },
-    { threshold: 0.5 },
-  )
-  observer.observe(root.value)
-})
-
-onUnmounted(() => {
-  observer?.disconnect()
-  cancelAnimationFrame(frame)
-})
+// 0 = folded, 1 = in place.
+const { progress: fan } = useEntrance(root, 700)
 </script>
 
 <template>
