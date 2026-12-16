@@ -58,3 +58,6 @@ data class PlayPoints(
     /** The round's own, frozen at announcement — not what `awardFor` would say about it today. */
     val awardRule: AwardRule,
 )
+
+/** How many rounds of one game type a player scored in. */
+data class GameTypeWins(val gameType: String, val userId: UUID, val wins: Int)

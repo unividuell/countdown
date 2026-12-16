@@ -14,4 +14,8 @@ class StatisticsController(private val service: StatisticsService) {
     @GetMapping("/{slug}/statistics/games")
     fun games(@AuthenticationPrincipal me: AuthenticatedUser, @PathVariable slug: String): List<GameShareResponse> =
         service.gameShares(slug, me.id, me.isSuperAdmin)
+
+    @GetMapping("/{slug}/statistics/wins")
+    fun wins(@AuthenticationPrincipal me: AuthenticatedUser, @PathVariable slug: String): List<GameWinsResponse> =
+        service.gameWins(slug = slug, userId = me.id, isSuperAdmin = me.isSuperAdmin)
 }

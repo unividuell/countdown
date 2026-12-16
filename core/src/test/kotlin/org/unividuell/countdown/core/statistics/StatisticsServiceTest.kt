@@ -101,4 +101,31 @@ class StatisticsServiceTest(
         shares.single().id shouldBe "guess-hue"
         shares.single().rounds shouldBe 2
     }
+
+    @Test
+    fun `gameWins 404s a non-member`() {
+        val c = communities.create(creatorUserId = aUser().id!!, rawName = "Wins Members Only")
+
+        shouldThrow<StatisticsAccessDeniedException> {
+            statistics.gameWins(slug = c.slug, userId = aUser().id!!, isSuperAdmin = false)
+        }
+    }
+
+    @Test
+    fun `gameWins leaves the running round out`() {
+        val ownerId = aUser().id!!
+        val c = communities.create(creatorUserId = ownerId, rawName = "Wins Running")
+
+        // 10 days ahead of the target: the running round is -9, its points would be a spoiler.
+        val edition = editionRepository.save(
+            anEdition(
+                communityId = requireNotNull(c.id),
+                targetAt = clock.instant().plus(10, ChronoUnit.DAYS),
+            ),
+        )
+        announce(edition, -10, "guess-hue")
+        announce(edition, -9, "guess-hue")
+
+        statistics.gameWins(slug = c.slug, userId = ownerId, isSuperAdmin = false).single().rounds shouldBe 1
+    }
 }

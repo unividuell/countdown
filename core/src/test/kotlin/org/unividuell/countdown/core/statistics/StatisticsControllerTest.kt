@@ -13,6 +13,7 @@ import org.unividuell.countdown.core.TEST_USER_ID
 import org.unividuell.countdown.core.TestcontainersConfiguration
 import org.unividuell.countdown.core.principalFor
 import org.unividuell.countdown.core.statistics.internal.GameShareResponse
+import org.unividuell.countdown.core.statistics.internal.GameWinsResponse
 import org.unividuell.countdown.core.statistics.internal.StatisticsAccessDeniedException
 import org.unividuell.countdown.core.statistics.internal.StatisticsService
 
@@ -43,5 +44,19 @@ class StatisticsControllerTest(@Autowired val mockMvc: MockMvc) {
 
         mockMvc.get("/api/communities/secret/statistics/games") { with(principalFor()) }
             .andExpect { status { isNotFound() } }
+    }
+
+    @Test
+    fun `GET statistics wins returns the wins per member`() {
+        every { service.gameWins("team", uid, false) } returns listOf(
+            GameWinsResponse(id = "guess-hue", displayName = "Farbgespür", rounds = 3, wins = mapOf(uid to 2)),
+        )
+
+        mockMvc.get("/api/communities/team/statistics/wins") { with(principalFor()) }.andExpect {
+            status { isOk() }
+            jsonPath("$[0].id") { value("guess-hue") }
+            jsonPath("$[0].rounds") { value(3) }
+            jsonPath("$[0].wins['$uid']") { value(2) }
+        }
     }
 }
