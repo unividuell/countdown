@@ -145,7 +145,7 @@ const caption = computed(() => {
           v-for="m in members"
           :key="m.userId"
           type="button"
-          class="chart-own flex h-11 min-w-0 cursor-pointer flex-col items-center justify-center gap-1"
+          class="chart-own flex h-7 min-w-0 cursor-pointer flex-col items-center justify-center gap-1"
           :class="{ 'opacity-70': selected.length > 0 && !selected.includes(m.userId) }"
           :style="{ '--own': m.bgColorHex }"
           :aria-pressed="selected.includes(m.userId)"

@@ -26,6 +26,7 @@ Test, ob der gemeinsame Chart-Stil Achsen trägt.
   - Ist niemand gewählt, sind alle Linien gleich stark. Kein eigener Knopf dafür: Abwählen genügt
     (Entscheidung des Nutzers).
   - Zu Beginn ist der eigene Spieler gewählt (Entscheidung des Nutzers), ohne eigenen niemand.
+  - Eine Reihe ist 28 px hoch (Wunsch des Nutzers): Die Höhe gehört den Linien.
 - Name am Linienende, bei gewählten mit Punkten. Überlappende Namen rücken auseinander.
 - Achsen: drei bis fünf runde Punktwerte; unten erste und letzte Runde. Beginnt Phase 2 im Bild,
   markiert sie eine gestrichelte Senkrechte.

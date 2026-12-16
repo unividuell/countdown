@@ -26,7 +26,9 @@ breakpoints upward (`sm:`/`md:` add, never `md:`-down to fix a desktop layout wr
   on purpose next to the transport it must not be mistaken for (`SongSnippetBoard`); the
   carousel dots are 24px wide (44 tall) so they read as one group, and a mis-tap only lands on the
   neighbouring card (`CardCarousel`); a statistics grid's cells shrink with the players or
-  the rounds, a mis-tap only names the neighbour (`GameWinsCard`, `PointsCalendarCard`).
+  the rounds, a mis-tap only names the neighbour (`GameWinsCard`, `PointsCalendarCard`); the points
+  history's legend is 28px a row so the lines keep the height, a mis-tap is undone by the next tap
+  (`PointsHistoryCard`).
   A control drawn smaller may meet the floor in a hit test computed in code — `match-scale`'s 32px
   handle catches on 44px (`ScaleField`) — never through invisible elements stretched over it.
 - **What changes round to round goes in a box's headline.** `InfoBox` and `AwardBox` fold, and
