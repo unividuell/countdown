@@ -326,3 +326,12 @@ export interface GameShare {
   displayName: string
   rounds: number
 }
+
+/** One game, its finished rounds, and how many of them each member scored in (`userId` → wins). */
+export interface GameWins {
+  id: string
+  displayName: string
+  rounds: number
+  /** Whoever never won is absent. */
+  wins: Record<string, number>
+}

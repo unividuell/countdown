@@ -5,4 +5,10 @@
   --color-on-chart-mark: var(--color-inverse-surface);
   --color-chart-mark-selected: light-dark(var(--color-fuchsia-300), var(--color-fuchsia-800));
   --color-on-chart-mark-selected: var(--color-inverse-surface);
+  /* A cell without a value: barely off the card's ground, so the grid keeps its shape. */
+  --color-chart-empty: color-mix(
+    in oklab,
+    var(--color-inverse-on-surface) 9%,
+    var(--color-inverse-surface)
+  );
 }

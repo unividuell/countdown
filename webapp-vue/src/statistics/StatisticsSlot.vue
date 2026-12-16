@@ -1,58 +1,88 @@
 <script setup lang="ts">
 /**
- * The statistics under the round card or the poster.
+ * The statistics under the round card or the poster, one card each.
  *
  *     withCountdown (before the target)      alone (after the target)
- *     ┌ countdown │ games ┐ carousel          ┌ games ┐
+ *     ┌ countdown │ games │ wins ┐           ┌ games │ wins ┐
  *
- * Carousel: the shares load once the games card is swiped to. Alone: on mount.
+ * With the countdown: everything loads on the first swipe. Alone: on mount.
  */
 import { computed, watch } from 'vue'
+import { getGameShares, getGameWins } from '@/api/statistics'
+import type { RosterMemberResponse } from '@/api/types'
 import CardCarousel from '@/ui/CardCarousel.vue'
+import { countdownCard, statisticsCards } from './cards'
 import GameSharesCard from './GameSharesCard.vue'
-import { useGameShares } from './useGameShares'
+import GameWinsCard from './GameWinsCard.vue'
+import { useStatistic } from './useStatistic'
 
-const props = defineProps<{ slug: string; withCountdown: boolean }>()
+const props = defineProps<{
+  slug: string
+  withCountdown: boolean
+  /** The roster as shown on the page; its order is the wins' column order. */
+  members: RosterMemberResponse[]
+}>()
 
 const active = defineModel<number>('active', { default: 0 })
 
-const { shares, state, load } = useGameShares(props.slug)
+const shares = useStatistic(() => getGameShares(props.slug))
+const wins = useStatistic(() => getGameWins(props.slug))
+const statistics = [shares, wins]
+const loadAll = () => statistics.forEach((s) => void s.load())
 
-const cards = [
-  { id: 'countdown', label: 'Countdown' },
-  { id: 'games', label: 'Spielverteilung' },
-]
-
-// The slot is a swipe away or the only card: fetch when it comes into reach.
-if (!props.withCountdown) void load()
+if (!props.withCountdown) loadAll()
 watch(active, (i) => {
-  if (i === 1) void load()
+  if (i > 0) loadAll()
 })
 
-// Alone, a failed or empty answer leaves nothing to show. In the carousel the square stays, so the
-// carousel does not change shape under the reader's thumb.
-const hasShares = computed(() => state.value === 'ready' && (shares.value?.length ?? 0) > 0)
-const showAlone = computed(
-  () => state.value === 'loading' || state.value === 'idle' || hasShares.value,
+const filled = computed<Record<string, boolean>>(() => ({
+  games: (shares.data.value?.length ?? 0) > 0,
+  wins: (wins.data.value?.length ?? 0) > 0 && props.members.length > 0,
+}))
+const settling = computed(() =>
+  statistics.some((s) => s.state.value === 'idle' || s.state.value === 'loading'),
 )
+
+// With the countdown every card keeps its square, so the carousel does not change shape under the
+// reader's thumb. Alone, a failed or empty answer leaves nothing to show, so its card goes.
+const cards = computed(() => {
+  if (props.withCountdown) return [countdownCard, ...statisticsCards]
+  return settling.value ? [] : statisticsCards.filter((c) => filled.value[c.id])
+})
 </script>
 
 <template>
-  <CardCarousel v-if="withCountdown" v-model:active="active" class="mt-6" :cards="cards">
-    <template #countdown><slot name="countdown" /></template>
-    <template #games>
-      <GameSharesCard v-if="hasShares" :shares="shares!" />
-      <!-- Card ground: the dots sit on it, and are unreadable on the page's surface. -->
-      <div
-        v-else
-        data-test="statistics-placeholder"
-        class="round-bleed aspect-square bg-inverse-surface sm:rounded-xl"
-      />
-    </template>
-  </CardCarousel>
+  <div v-if="cards.length > 0" class="mt-6">
+    <CardCarousel v-model:active="active" :cards="cards">
+      <template #countdown><slot name="countdown" /></template>
 
-  <div v-else-if="showAlone" class="mt-6">
-    <GameSharesCard v-if="hasShares" :shares="shares!" />
-    <div v-else data-test="statistics-placeholder" class="round-bleed aspect-square" />
+      <!-- Placeholders in the card ground: the dots sit on it, and are unreadable on the page's
+           surface. -->
+      <template #games>
+        <GameSharesCard v-if="filled.games" :shares="shares.data.value!" />
+        <div
+          v-else
+          data-test="statistics-placeholder"
+          class="round-bleed aspect-square bg-inverse-surface sm:rounded-xl"
+        />
+      </template>
+      <template #wins>
+        <!-- An empty answer still has something to say: no round is finished yet. -->
+        <GameWinsCard
+          v-if="wins.state.value === 'ready' && members.length > 0"
+          :games="wins.data.value!"
+          :members="members"
+        />
+        <div
+          v-else
+          data-test="statistics-placeholder"
+          class="round-bleed aspect-square bg-inverse-surface sm:rounded-xl"
+        />
+      </template>
+    </CardCarousel>
+  </div>
+
+  <div v-else-if="settling" class="mt-6">
+    <div data-test="statistics-placeholder" class="round-bleed aspect-square" />
   </div>
 </template>

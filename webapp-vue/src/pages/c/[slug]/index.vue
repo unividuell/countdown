@@ -171,6 +171,7 @@ const settledMembers = computed(() => {
     v-if="roundState === 'ready' && stage !== 'no-game'"
     with-countdown
     :slug="community.slug"
+    :members="members"
   >
     <template #countdown>
       <RoundFallback countdown-only :community="community" :members="settledMembers" />
@@ -185,6 +186,7 @@ const settledMembers = computed(() => {
     "
     :slug="community.slug"
     :with-countdown="false"
+    :members="members"
   />
 
   <!-- Under the card AND under the fallback: after the event the fallback is what stands here, and

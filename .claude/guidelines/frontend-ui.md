@@ -25,7 +25,8 @@ breakpoints upward (`sm:`/`md:` add, never `md:`-down to fix a desktop layout wr
   the drawer's pool links are packed likewise (`NavDrawer`); `song-snippet`'s give-up × is 36px, small
   on purpose next to the transport it must not be mistaken for (`SongSnippetBoard`); the
   carousel dots are 24px wide (44 tall) so they read as one group, and a mis-tap only lands on the
-  neighbouring card (`CardCarousel`).
+  neighbouring card (`CardCarousel`); a statistics grid's cells shrink with the player count, a
+  mis-tap only names the neighbour (`GameWinsCard`).
   A control drawn smaller may meet the floor in a hit test computed in code — `match-scale`'s 32px
   handle catches on 44px (`ScaleField`) — never through invisible elements stretched over it.
 - **What changes round to round goes in a box's headline.** `InfoBox` and `AwardBox` fold, and
@@ -242,6 +243,9 @@ the ancestor chain answers all three. `HueWheel`.
   In the flow it adds to the box it measures, and every resize buys one more row: endless.
   `ui/ramp/RasterPoster.vue`.
 
+- **A selected label changes colour, not weight, where it sizes a track.** Bold is wider: in a grid
+  with content-sized tracks one selected label pushes every cell. `GameWinsCard`.
+
 ### Accessible by construction
 
 - **Read the accessibility tree, not the DOM, when a control's name matters.** A `role="button"`
@@ -255,6 +259,10 @@ the ancestor chain answers all three. `HueWheel`.
   either. `push-luck`'s button flaring as it blows.
 - **Every `<button>` states `cursor-pointer`.** Tailwind v4's preflight resets buttons to
   `cursor: default`; add `disabled:cursor-not-allowed` where it can be disabled.
+
+- **A grid of buttons is one tab stop.** `role="grid"`, one cell has `tabindex="0"`: the last
+  selected, kept through a deselect. The arrows move selection and focus together and prevent the
+  default, or a scroller around it moves too. `GameWinsCard`.
 
 ## The reveal cover
 

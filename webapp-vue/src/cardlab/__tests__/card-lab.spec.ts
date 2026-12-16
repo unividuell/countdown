@@ -4,6 +4,9 @@ import type { VueWrapper } from '@vue/test-utils'
 import { reactive, ref } from 'vue'
 import { cardLabList } from '@/cardlab/cards'
 import GameSharesCard from '@/statistics/GameSharesCard.vue'
+import GameWinsCard from '@/statistics/GameWinsCard.vue'
+import { countdownCard, statisticsCards } from '@/statistics/cards'
+import CardCarousel from '@/ui/CardCarousel.vue'
 import CountdownCard from '@/communities/fallbacks/CountdownCard.vue'
 import { posterList } from '@/communities/fallbacks/poster/posters'
 import { checkLabGate } from '@/gamelab/api'
@@ -185,6 +188,27 @@ describe('card lab card page', () => {
 
     await w.get('[data-test="card-lab-rounds-140"]').trigger('click')
     expect(total()).toBe(140)
+  })
+
+  it('shows every statistic the page has', async () => {
+    const w = await mountCard('statistics')
+    expect(w.getComponent(CardCarousel).props('cards')).toEqual([countdownCard, ...statisticsCards])
+  })
+
+  it('switches the wins by round and player count', async () => {
+    const w = await mountCard('statistics')
+    const wins = () => w.getComponent(GameWinsCard)
+    expect(wins().props('members')).toHaveLength(10)
+    expect(wins().props('games')).toHaveLength(14)
+
+    await w.get('[data-test="card-lab-players-15"]').trigger('click')
+    expect(wins().props('members')).toHaveLength(15)
+
+    // Five rounds brought five games, and nobody wins more rounds than there were.
+    await w.get('[data-test="card-lab-rounds-5"]').trigger('click')
+    expect(wins().props('games')).toHaveLength(5)
+    for (const g of wins().props('games'))
+      expect(Math.max(0, ...Object.values(g.wins))).toBeLessThanOrEqual(g.rounds)
   })
 
   it('shows the message cards without controls', async () => {

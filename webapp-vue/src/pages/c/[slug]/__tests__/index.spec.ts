@@ -47,6 +47,10 @@ vi.mock('@/rounds/RoundHistory.vue', () => ({
 enableAutoUnmount(afterEach)
 beforeEach(_resetCountdownState)
 beforeEach(_resetAuthState)
+// No wins unless a case says so; unmocked, the slot would fetch for real.
+beforeEach(() => {
+  vi.spyOn(statistics, 'getGameWins').mockResolvedValue([])
+})
 // Unconditional, so a case that fails between `useFakeTimers` and its last assertion cannot leave
 // the rest of the file on a frozen clock. A no-op when the timers are already real.
 afterEach(() => vi.useRealTimers())
@@ -274,7 +278,11 @@ describe('community home', () => {
     const w = mountPage(withEdition)
 
     const carousel = w.getComponent(CardCarousel)
-    expect(carousel.props('cards').map((c: { id: string }) => c.id)).toEqual(['countdown', 'games'])
+    expect(carousel.props('cards').map((c: { id: string }) => c.id)).toEqual([
+      'countdown',
+      'games',
+      'wins',
+    ])
     expect(carousel.getComponent(RoundFallback).props('countdownOnly')).toBe(true)
 
     // Sibling order on the page; the fallback renders nothing until the countdown lands.
@@ -285,6 +293,22 @@ describe('community home', () => {
       })
       .filter((name) => name !== undefined)
     expect(order).toEqual(['RoundCard', 'StatisticsSlot', 'RoundHistory'])
+  })
+
+  it('hands the statistics the roster in its displayed order', async () => {
+    vi.mocked(useRound).mockReturnValue(mockUseRound({ stage: 'playing', round: aRoundResponse() }))
+    const roster = ['u-2', 'u-1'].map((userId) => ({
+      userId,
+      shortName: userId,
+      fullName: userId,
+      bgColorHex: '#336699',
+      points: { stable: 0 },
+      streak: 0,
+    }))
+    vi.spyOn(api, 'getRoster').mockResolvedValue(roster)
+    const w = mountPage(withEdition)
+    await flushPromises()
+    expect(w.getComponent(StatisticsSlot).props('members')).toEqual(roster)
   })
 
   it('loads the statistics only once swiped to', async () => {
@@ -321,7 +345,9 @@ describe('community home', () => {
     const w = mountPage(withEdition)
     await flushPromises()
 
-    expect(w.findComponent(CardCarousel).exists()).toBe(false)
+    expect(w.getComponent(CardCarousel).props('cards')).toEqual([
+      { id: 'games', label: 'Spielverteilung' },
+    ])
     expect(w.findComponent(GameSharesCard).exists()).toBe(true)
 
     // Under the poster, above the history.
@@ -390,7 +416,9 @@ describe('community home', () => {
     stage.value = 'no-game'
     await flushPromises()
 
-    expect(w.findComponent(CardCarousel).exists()).toBe(false)
+    expect(w.getComponent(CardCarousel).props('cards')).toEqual([
+      { id: 'games', label: 'Spielverteilung' },
+    ])
     expect(w.findComponent(GameSharesCard).exists()).toBe(true)
   })
 

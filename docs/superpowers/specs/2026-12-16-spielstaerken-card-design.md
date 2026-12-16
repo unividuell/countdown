@@ -34,8 +34,9 @@ Spiele brauchen 14 unterscheidbare Farben.
 - Spalten in der Reihenfolge des Rosters auf der Seite (Entscheidung des Nutzers). Die Card nimmt die
   Liste, die oben steht: dieselbe Reihenfolge, derselbe Spoiler-Schutz, keine zweite Sortierung.
 - Ein Ton (`chart-mark`), Deckkraft = Anteil; 0 bleibt leer. Jeder Anteil über 0 ist sichtbar.
-- Ein Feld ist gewählt, Kopfzeile: „Fry · Songblitz“ und „5 von 6“. Zum Start das stärkste Spiel des
-  ersten Spielers. Tippen oder Pfeiltasten wählen um.
+- Zum Start ist nichts gewählt, Kopfzeile: „Gewonnene Runden“ und „42 Runden“. Tippen oder
+  Pfeiltasten wählen ein Feld: „Fry · Songblitz“ und „5 von 6 gewonnen“. Ein zweiter Tipp darauf hebt
+  die Auswahl auf (Entscheidung des Nutzers).
 - Noch keine Runde abgeschlossen: ein Satz statt des Rasters.
 
 ## Karussell
