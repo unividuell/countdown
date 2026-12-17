@@ -11,11 +11,11 @@
  */
 
 /** px, matching the template's grid: the weekday column, the month row, the gaps. */
-export const WEEKDAY_WIDTH = 16
-export const MONTH_HEIGHT = 11
-export const CELL_GAP = 2
+const WEEKDAY_WIDTH = 16
+const MONTH_HEIGHT = 11
+const CELL_GAP = 2
 /** The empty row between two bands; with the gap on either side they stand 8px apart. */
-export const BAND_GAP = 4
+const BAND_GAP = 4
 
 const CELL_MAX = 30
 const BANDS_MAX = 4
@@ -51,6 +51,15 @@ export function cellAt(layout: WeeksLayout, week: number, weekday: number) {
   return {
     row: Math.floor(week / layout.weeksPerBand) * BAND_ROWS + weekday + 2,
     column: (week % layout.weeksPerBand) + 2,
+  }
+}
+
+/** The grid's tracks, for `cellAt`'s rows and columns. */
+export function weekTracks({ bands, weeksPerBand, cell }: WeeksLayout) {
+  const band = `${MONTH_HEIGHT}px repeat(7, ${cell}px)`
+  return {
+    gridTemplateColumns: `${WEEKDAY_WIDTH}px repeat(${weeksPerBand}, ${cell}px)`,
+    gridTemplateRows: Array(bands).fill(band).join(` ${BAND_GAP}px `),
   }
 }
 

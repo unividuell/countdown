@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cellAt, layoutWeeks, monthColumns, type WeeksLayout } from '../weeks'
+import { cellAt, layoutWeeks, monthColumns, weekTracks, type WeeksLayout } from '../weeks'
 
 // The card's grid area on a 375px phone.
 const phone = { width: 343, height: 260 }
@@ -43,6 +43,16 @@ describe('cellAt', () => {
 
   it('goes on in the next band', () => {
     expect(cellAt(twoBands, 3, 0)).toEqual({ row: 11, column: 2 })
+  })
+})
+
+describe('weekTracks', () => {
+  it('sizes the weekdays, the weeks, and per band the months and seven days', () => {
+    const band = '11px repeat(7, 12px)'
+    expect(weekTracks(twoBands)).toEqual({
+      gridTemplateColumns: '16px repeat(3, 12px)',
+      gridTemplateRows: `${band} 4px ${band}`,
+    })
   })
 })
 

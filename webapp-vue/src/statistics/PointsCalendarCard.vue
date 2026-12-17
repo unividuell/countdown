@@ -16,20 +16,18 @@
  */
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useElementSize } from '@vueuse/core'
-import type { DateTime } from 'luxon'
 import IconFlag from '~icons/lucide/flag'
 import type { EditionResponse, PointsHistory, RosterMemberResponse } from '@/api/types'
-import { roundStart } from '@/communities/edition/editionGrid'
 import { useMarksEntrance } from '@/ui/chart/useEntrance'
+import { cellAt, layoutWeeks, monthColumns, weekTracks } from '@/ui/chart/weeks'
 import {
-  BAND_GAP,
-  MONTH_HEIGHT,
-  WEEKDAY_WIDTH,
-  cellAt,
-  layoutWeeks,
-  monthColumns,
-} from '@/ui/chart/weeks'
-import { roundLabel } from '@/ui/ramp/posterText'
+  TARGET,
+  calendarCells,
+  headOf,
+  plural,
+  spoken,
+  type CalendarCell as Cell,
+} from './calendar'
 import StatisticCard from './StatisticCard.vue'
 
 const props = defineProps<{
@@ -43,70 +41,10 @@ const props = defineProps<{
 const root = useTemplateRef('root')
 useMarksEntrance(root, { ms: 1600 })
 
-/** Round 1 begins at the target. */
-const TARGET = 1
 /** From this size on a cell has room for its day. */
 const DAY_FROM = 22
 
-interface Cell {
-  round: number
-  start: DateTime
-  kind: 'finished' | 'running' | 'ahead' | 'target'
-  /** Finished rounds with a game only. */
-  game?: string
-  scored: number
-  /** Of a phase-two round: who took it, and the stake. */
-  winners: RosterMemberResponse[]
-  stake: number
-  /** 0 to 1, a phase-one round's share of players who scored. */
-  share: number
-}
-
-const result = computed(() => {
-  const { rounds, points } = props.history
-  return new Map(
-    rounds.map((r, i) => {
-      const scores = Object.entries(points)
-        .map(([userId, list]) => ({ userId, points: list[i] ?? 0 }))
-        .filter((s) => s.points > 0)
-      const closestOnly = r.awardRule === 'CLOSEST_ONLY'
-      return [
-        r.number,
-        {
-          game: r.game,
-          scored: scores.length,
-          // Whoever left the roster has no colour here; their round falls back to the chart's own.
-          winners: closestOnly
-            ? props.members.filter((m) => scores.some((s) => s.userId === m.userId))
-            : [],
-          stake: closestOnly ? (scores[0]?.points ?? 0) : 0,
-          share: closestOnly
-            ? Number(scores.length > 0)
-            : Math.min(1, scores.length / Math.max(1, props.members.length)),
-        },
-      ] as const
-    }),
-  )
-})
-
-const cells = computed<Cell[]>(() => {
-  const { targetAt, targetTimezone, gamesFromRound } = props.edition
-  return Array.from({ length: TARGET - gamesFromRound + 1 }, (_, i) => {
-    const round = gamesFromRound + i
-    return {
-      round,
-      start: roundStart(targetAt, targetTimezone, round).setLocale('de'),
-      kind: kindOf(round),
-      ...(result.value.get(round) ?? { scored: 0, winners: [], stake: 0, share: 0 }),
-    }
-  })
-})
-
-function kindOf(round: number): Cell['kind'] {
-  if (round === TARGET) return 'target'
-  if (round === props.currentRound) return 'running'
-  return round < props.currentRound ? 'finished' : 'ahead'
-}
+const cells = computed(() => calendarCells(props))
 
 const total = computed(() => props.edition.gamesUntilRound - props.edition.gamesFromRound + 1)
 const finished = computed(() =>
@@ -154,14 +92,7 @@ const weekdays = computed(() =>
     .flat()
     .filter((d) => d.name !== ''),
 )
-const tracks = computed(() => {
-  const { bands, weeksPerBand, cell } = layout.value
-  const band = `${MONTH_HEIGHT}px repeat(7, ${cell}px)`
-  return {
-    gridTemplateColumns: `${WEEKDAY_WIDTH}px repeat(${weeksPerBand}, ${cell}px)`,
-    gridTemplateRows: Array(bands).fill(band).join(` ${BAND_GAP}px `),
-  }
-})
+const tracks = computed(() => weekTracks(layout.value))
 
 // --- look
 
@@ -218,47 +149,11 @@ async function onKeydown(e: KeyboardEvent) {
   box.value?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus()
 }
 
-// --- words
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-const day = (cell: Cell) => cell.start.toFormat('EEE, d. MMM')
-/** Without the weekday: its row names it, and the round and its game need the width. */
-const date = (cell: Cell) => cell.start.toFormat('d. MMM')
-
-/** "5 Punkte", in phase two who took them: "Leel +6". */
-function outcome(cell: Cell): string {
-  if (cell.game === undefined) return 'kein Spiel'
-  if (cell.scored === 0) return '0 Punkte'
-  if (cell.stake === 0) return plural(cell.scored, 'Punkt', 'Punkte')
-
-  const named = cell.winners.length === cell.scored && cell.scored <= 2
-  const who = named ? cell.winners.map((m) => m.shortName).join(', ') : `${cell.scored} Sieger`
-  return `${who} +${cell.stake}`
-}
-
-const head = computed<[title: string, detail: string]>(() => {
-  const c = current.value
-  if (!c)
-    return ['Punktekalender', `${finished.value} von ${plural(total.value, 'Runde', 'Runden')}`]
-  if (c.kind === 'target') return ['Ziel', c.start.toFormat('EEEE, d. MMMM, HH:mm')]
-
-  const round = `Runde ${roundLabel(c.round)}`
-  if (c.kind === 'finished') {
-    // Two names leave no room for the date beside the longest game, and the cell's place tells it.
-    const detail = c.winners.length > 1 ? outcome(c) : `${date(c)} · ${outcome(c)}`
-    return [c.game ? `${round}: ${c.game}` : round, detail]
-  }
-  return [round, c.kind === 'running' ? 'läuft gerade' : date(c)]
-})
-
-function spoken(cell: Cell): string {
-  if (cell.kind === 'target') return `Ziel, ${day(cell)}`
-
-  const parts = [`Runde ${roundLabel(cell.round)}`, day(cell)]
-  if (cell.kind === 'running') parts.push('läuft gerade')
-  if (cell.kind === 'finished') parts.push(...(cell.game ? [cell.game] : []), outcome(cell))
-  return parts.join(', ')
-}
+const head = computed<[title: string, detail: string]>(() =>
+  current.value
+    ? headOf(current.value)
+    : ['Punktekalender', `${finished.value} von ${plural(total.value, 'Runde', 'Runden')}`],
+)
 </script>
 
 <template>
