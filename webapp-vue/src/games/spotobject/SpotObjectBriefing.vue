@@ -19,7 +19,7 @@ const props = defineProps<{
 <template>
   <div class="flex flex-col gap-3">
     <InfoBox storage-key="spot-object">
-      <template #abstract>Finde den gesuchten Gegenstand.</template>
+      <template #abstract>Finde den gesuchten Gegenstand – im Ausland.</template>
       <SpotObjectRules />
     </InfoBox>
     <AwardBox
