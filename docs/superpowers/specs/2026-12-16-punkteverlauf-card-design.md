@@ -20,7 +20,7 @@ Test, ob der gemeinsame Chart-Stil Achsen trägt.
 
 - Linien in der Profilfarbe der Spieler (Entscheidung des Nutzers). Zu dunkle oder zu helle werden in
   der Helligkeit an den Card-Grund angepasst, der Farbton bleibt.
-- **Legende** mit allen Spielern in Roster-Reihenfolge (Entscheidung des Nutzers).
+- **Legende** mit allen Spielern in Roster-Reihenfolge, Gewählte fett (Entscheidungen des Nutzers).
   - Ein Tipp wählt einen Spieler dazu oder ab; gewählte leuchten, der Rest tritt zurück. So sind auch
     zwei oder drei vergleichbar.
   - Ist niemand gewählt, sind alle Linien gleich stark. Kein eigener Knopf dafür: Abwählen genügt
