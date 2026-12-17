@@ -64,7 +64,7 @@ describe('DonutChart fan-out', () => {
     window.IntersectionObserver = class {
       constructor(cb: IntersectionObserverCallback) {
         report = (visible) =>
-          cb([{ isIntersecting: visible } as IntersectionObserverEntry], this as never)
+          cb([{ intersectionRatio: Number(visible) } as IntersectionObserverEntry], this as never)
       }
       observe() {}
       disconnect() {}

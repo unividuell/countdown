@@ -2,13 +2,25 @@ import { onMounted, onUnmounted, onUpdated, ref, watch } from 'vue'
 import type { ComponentPublicInstance, Ref } from 'vue'
 import { inBackground, prefersReducedMotion } from '@/ui/motion'
 
+/** Half of it is in view, or it takes half the window: on a low one the first may never happen. */
+function halfInView({
+  intersectionRatio,
+  intersectionRect,
+  rootBounds,
+}: IntersectionObserverEntry) {
+  if (intersectionRatio >= 0.5) return true
+  if (!rootBounds) return false
+  const area = (r: DOMRectReadOnly) => r.width * r.height
+  return area(intersectionRect) >= area(rootBounds) / 2
+}
+
 /** What enters: an element, or a component by its root element. */
 type Root = Ref<HTMLElement | ComponentPublicInstance | null>
 const elementOf = (root: Root): HTMLElement | null =>
   root.value && '$el' in root.value ? root.value.$el : root.value
 
 /**
- * A chart's entrance: `progress` runs from 0 to 1 over `ms`, once, when half of `root` is in view —
+ * A chart's entrance: `progress` runs from 0 to 1 over `ms`, once, when `root` is half in view —
  * in the carousel that is the swipe onto its card. The chart draws itself from `progress`; at 1 it
  * is at rest.
  *
@@ -54,11 +66,11 @@ export function useEntrance(root: Root, ms: number) {
     if (progress.value === 1 || !el) return
     observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry?.isIntersecting) return
+        if (!entry || !halfInView(entry)) return
         observer?.disconnect()
         play()
       },
-      { threshold: 0.5 },
+      { threshold: [0.1, 0.2, 0.3, 0.4, 0.5] },
     )
     observer.observe(el)
   })

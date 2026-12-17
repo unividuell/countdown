@@ -8,6 +8,7 @@ enableAutoUnmount(afterEach)
 
 /** Reports visibility by hand, and hands out frames by hand. */
 let report: (visible: boolean) => void
+let reportEntry: (entry: Partial<IntersectionObserverEntry>) => void
 let frames: FrameRequestCallback[]
 const frame = (ts: number) => frames.splice(0).forEach((f) => f(ts))
 
@@ -17,8 +18,8 @@ beforeEach(() => {
     'IntersectionObserver',
     class {
       constructor(cb: IntersectionObserverCallback) {
-        report = (visible) =>
-          cb([{ isIntersecting: visible } as IntersectionObserverEntry], this as never)
+        reportEntry = (entry) => cb([entry as IntersectionObserverEntry], this as never)
+        report = (visible) => reportEntry({ intersectionRatio: visible ? 0.5 : 0 })
       }
       observe() {}
       disconnect() {}
@@ -60,6 +61,20 @@ describe('useEntrance', () => {
     expect(e.progress.value).toBe(1)
     expect(e.playing.value).toBe(false)
     expect(frames).toHaveLength(0)
+  })
+
+  // A 568px card in a 568 x 232 window, a small phone on its side: never half in view.
+  it.each([
+    ['the card fills a low window', 568, true],
+    ['half of the window is still another card', 250, false],
+  ])('starts when %s: width %i', (_name, width, starts) => {
+    const e = make()
+    reportEntry({
+      intersectionRatio: (width * 232) / 568 ** 2,
+      intersectionRect: { width, height: 232 } as DOMRectReadOnly,
+      rootBounds: { width: 568, height: 232 } as DOMRectReadOnly,
+    })
+    expect(e.playing.value).toBe(starts)
   })
 
   it('plays again from 0', () => {
