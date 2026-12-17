@@ -7,13 +7,19 @@
  *     ──•───────────•────● │ ──•────●       one dot per player, the best on the far right
  *     ▔▔▔▔ ▔▔▔▔ ▔▔▔▔
  *     LEEL FRY  KFKR                        chosen: their record and rank, the other dots step back
+ *
+ * The dots race in from the left, the values show as they arrive.
  */
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import type { GameRecords, RosterMemberResponse } from '@/api/types'
+import { useMarksEntrance } from '@/ui/chart/useEntrance'
 import PlayerLegend from './PlayerLegend.vue'
 import { recordRows, type RecordRow } from './records'
 
 const props = defineProps<{ games: GameRecords[]; members: RosterMemberResponse[] }>()
+
+const root = useTemplateRef<HTMLElement>('root')
+useMarksEntrance(root, { ms: 1400, span: 0.6 })
 
 const rows = computed(() => recordRows(props.games, props.members))
 const memberOf = computed(() => new Map(props.members.map((m) => [m.userId, m])))
@@ -47,7 +53,17 @@ function shown(row: RecordRow): { lead: string; label: string; best: boolean } |
   }
 }
 
-const fields = computed(() => rows.value.map((row) => ({ row, value: shown(row) })))
+/** At least five, so that a few games do not stretch over the whole card. */
+const rowsPerColumn = computed(() => Math.max(5, Math.ceil(rows.value.length / 2)))
+
+const fields = computed(() =>
+  rows.value.map((row, i) => ({
+    row,
+    value: shown(row),
+    /** Both columns start together, row by row. */
+    place: (i % rowsPerColumn.value) / (rowsPerColumn.value - 1),
+  })),
+)
 
 const head = computed<[title: string, detail: string]>(() => {
   if (game.value) return [game.value.name, game.value.what]
@@ -65,6 +81,7 @@ const head = computed<[title: string, detail: string]>(() => {
 
 <template>
   <div
+    ref="root"
     data-test="records-card"
     class="round-bleed flex aspect-square flex-col gap-1.5 bg-inverse-surface px-4 pt-4 pb-[44px] text-inverse-on-surface sm:rounded-xl"
   >
@@ -79,16 +96,15 @@ const head = computed<[title: string, detail: string]>(() => {
         <span class="text-[13px] tabular-nums">{{ head[1] }}</span>
       </div>
 
-      <!-- Down the first column, then the second: by name. At least five rows, so that a few games
-           do not stretch over the whole card. -->
+      <!-- Down the first column, then the second: by name. -->
       <div
         class="grid min-h-0 flex-1 grid-flow-col grid-cols-2 gap-x-3.5 text-xs leading-none whitespace-nowrap"
         :style="{
-          gridTemplateRows: `repeat(${Math.max(5, Math.ceil(rows.length / 2))}, minmax(0, 1fr))`,
+          gridTemplateRows: `repeat(${rowsPerColumn}, minmax(0, 1fr))`,
         }"
       >
         <button
-          v-for="{ row, value } in fields"
+          v-for="{ row, value, place } in fields"
           :key="row.id"
           type="button"
           :data-test="`record-${row.id}`"
@@ -99,10 +115,16 @@ const head = computed<[title: string, detail: string]>(() => {
         >
           <span class="flex w-full items-center gap-1" :class="{ 'opacity-60': value === null }">
             <span class="truncate leading-tight">{{ row.name }}</span>
-            <span v-if="value" class="ml-auto opacity-70">{{ value.lead }}</span>
+            <span
+              v-if="value"
+              :data-enter="place"
+              class="ml-auto opacity-[calc(0.7*var(--entered))]"
+              >{{ value.lead }}</span
+            >
             <span
               data-test="record-value"
-              class="font-bold tabular-nums"
+              :data-enter="place"
+              class="font-bold tabular-nums opacity-(--entered)"
               :class="
                 value === null
                   ? 'ml-auto'
@@ -118,16 +140,17 @@ const head = computed<[title: string, detail: string]>(() => {
               v-for="e in row.entries"
               :key="e.userId"
               data-test="record-dot"
-              class="chart-own absolute top-0 -ml-1 size-2 rounded-full bg-(--chart-own) ring-1 ring-inverse-surface"
-              :class="{
-                'opacity-25': player && e.userId !== player.userId,
-                'z-1': e.userId === player?.userId,
-              }"
-              :style="{
-                '--own': memberOf.get(e.userId)!.bgColorHex,
-                left: `${e.closeness * 100}%`,
-              }"
-            />
+              :data-enter="place"
+              class="absolute top-0 left-[calc(var(--entered)*var(--closeness))]"
+              :class="{ 'z-1': e.userId === player?.userId }"
+              :style="{ '--closeness': `${e.closeness * 100}%` }"
+            >
+              <span
+                class="chart-own -ml-1 block size-2 rounded-full bg-(--chart-own) ring-1 ring-inverse-surface"
+                :class="{ 'opacity-25': player && e.userId !== player.userId }"
+                :style="{ '--own': memberOf.get(e.userId)!.bgColorHex }"
+              />
+            </span>
           </span>
         </button>
       </div>

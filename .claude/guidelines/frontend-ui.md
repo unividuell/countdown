@@ -90,6 +90,10 @@ breakpoints upward (`sm:`/`md:` add, never `md:`-down to fix a desktop layout wr
   chart comes into view, replays it, skips it under reduced motion and in the background. Lines are
   laid out once and uncovered by a clip: a frame moves the clip and the line ends, not every path.
   `LineChart`, `DonutChart`.
+- **Many small marks come in through `useMarksEntrance`, not through a render.** Each has `data-enter`
+  (its place in the queue) and draws itself from the non-inherited `--entered`; only marks in motion
+  are written. One variable on the card cost 6 ms a frame at 300 cells, this 0.5. What moves and what
+  is costly to style (`chart-own`) are two elements. `PointsCalendarCard`, `RecordsCard`.
 - **Player colours on a chart go through `chart-own`.** The profile colour keeps its hue, only the
   lightness is fitted to the card. Never carry identity by it alone: two players may share a colour.
 

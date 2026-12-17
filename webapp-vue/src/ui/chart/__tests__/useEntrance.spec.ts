@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { defineComponent, h, useTemplateRef } from 'vue'
+import { defineComponent, h, nextTick, ref, useTemplateRef } from 'vue'
 import * as motion from '@/ui/motion'
-import { useEntrance } from '../useEntrance'
+import { useEntrance, useMarksEntrance } from '../useEntrance'
 
 enableAutoUnmount(afterEach)
 
@@ -110,5 +110,64 @@ describe('useEntrance', () => {
   it('rests at 1 where nothing reports visibility', () => {
     vi.stubGlobal('IntersectionObserver', undefined)
     expect(make().progress.value).toBe(1)
+  })
+})
+
+describe('useMarksEntrance', () => {
+  it('lets the marks in one after the other and leaves nothing behind', async () => {
+    const w = mount(
+      defineComponent({
+        setup() {
+          useMarksEntrance(useTemplateRef<HTMLElement>('root'), { ms: 1000, span: 0.5 })
+          return () =>
+            h('div', { ref: 'root' }, [
+              h('i', { 'data-enter': 0 }),
+              h('i', { 'data-enter': 1 }),
+              h('i'),
+            ])
+        },
+      }),
+    )
+    const entered = () =>
+      w.findAll<HTMLElement>('i').map((i) => i.element.style.getPropertyValue('--entered'))
+    await nextTick()
+    expect(entered()).toEqual(['0', '0', ''])
+
+    report(true)
+    frame(0)
+    frame(250)
+    await nextTick()
+    expect(entered()).toEqual(['0.875', '0', ''])
+
+    // Halfway the first has arrived, the last sets out.
+    frame(500)
+    await nextTick()
+    expect(entered()).toEqual(['', '0', ''])
+
+    frame(1000)
+    await nextTick()
+    expect(entered()).toEqual(['', '', ''])
+  })
+  it('queues a mark that comes later', async () => {
+    const count = ref(1)
+    const w = mount(
+      defineComponent({
+        setup() {
+          useMarksEntrance(useTemplateRef<HTMLElement>('root'), { ms: 1000 })
+          return () =>
+            h(
+              'div',
+              { ref: 'root' },
+              Array.from({ length: count.value }, () => h('i', { 'data-enter': 0 })),
+            )
+        },
+      }),
+    )
+    count.value = 2
+    await nextTick()
+    const entered = w
+      .findAll<HTMLElement>('i')
+      .map((i) => i.element.style.getPropertyValue('--entered'))
+    expect(entered).toEqual(['0', '0'])
   })
 })

@@ -51,3 +51,10 @@ Punkteverlauf gilt dasselbe.
   Cards teilen sich eine Antwort.
 - Ziel, Zeitzone und Spielfenster aus der Edition der Community, die laufende Runde aus der Antwort der
   Seite. Tage rechnet `roundStart` (`editionGrid.ts`), nur für die Anzeige.
+
+## Animation
+
+Die gespielten Runden füllen sich nacheinander in ihrer Reihenfolge (1,6 s, egal wie viele). Laufende
+und künftige Runden stehen von Anfang an.
+Einmal, sobald die Card im Bild ist; kein Knopf zum Wiederholen. Bei reduzierter Bewegung und im
+Hintergrund steht gleich das Endbild.

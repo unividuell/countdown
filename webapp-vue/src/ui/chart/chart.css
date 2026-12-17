@@ -21,3 +21,11 @@
     oklch(from var(--own) min(l, 0.66) c h)
   );
 }
+
+/* How far a mark has come in (`useMarksEntrance`): scale, fade or move by it. At rest without it.
+   Not inherited, so that a frame restyles the mark alone; a costly look belongs on its child. */
+@property --entered {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}

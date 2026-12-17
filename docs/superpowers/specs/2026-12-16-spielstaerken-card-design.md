@@ -49,3 +49,10 @@ Spiele brauchen 14 unterscheidbare Farben.
 `GET /api/communities/{slug}/statistics/wins` →
 `[{ id, displayName, rounds, wins: { <userId>: n } }]`, gleicher Zugriff wie `/statistics/games`. Wer
 nie gewonnen hat, fehlt in `wins`.
+
+## Animation
+
+Alle Felder wachsen gleichzeitig an ihren Platz (0,6 s; Entscheidung des Nutzers, zuerst war es eine
+Welle).
+Einmal, sobald die Card im Bild ist; kein Knopf zum Wiederholen. Bei reduzierter Bewegung und im
+Hintergrund steht gleich das Endbild.

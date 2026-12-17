@@ -56,6 +56,12 @@ describe('GameWinsCard', () => {
     expect(opacity('Fry, Augenmaß')).toBe(0)
   })
 
+  it('lets all cells come in at once', () => {
+    const marks = make().findAll('[data-enter]')
+    expect(marks).toHaveLength(games.length * members.length)
+    expect(new Set(marks.map((m) => m.attributes('data-enter')))).toEqual(new Set(['0']))
+  })
+
   it('starts with nothing selected, headed by what it counts', () => {
     const w = make()
     expect(w.find('[aria-selected="true"]').exists()).toBe(false)

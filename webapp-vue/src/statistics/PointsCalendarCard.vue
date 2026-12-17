@@ -11,6 +11,8 @@
  * Phase one is one hue, stronger the more players scored; from phase two on a cell wears the colour
  * of whoever took the round. Rounds to come all look alike: that there is a phase two shows only
  * once one of its rounds is finished.
+ *
+ * The finished rounds come in one after the other, as they were played.
  */
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useElementSize } from '@vueuse/core'
@@ -18,6 +20,7 @@ import type { DateTime } from 'luxon'
 import IconFlag from '~icons/lucide/flag'
 import type { EditionResponse, PointsHistory, RosterMemberResponse } from '@/api/types'
 import { roundStart } from '@/communities/edition/editionGrid'
+import { useMarksEntrance } from '@/ui/chart/useEntrance'
 import {
   BAND_GAP,
   MONTH_HEIGHT,
@@ -35,6 +38,9 @@ const props = defineProps<{
   /** The running round's number, from the server. */
   currentRound: number
 }>()
+
+const root = useTemplateRef<HTMLElement>('root')
+useMarksEntrance(root, { ms: 1600 })
 
 /** Round 1 begins at the target. */
 const TARGET = 1
@@ -163,6 +169,10 @@ const strength = (cell: Cell) => (cell.share > 0 ? 0.2 + 0.8 * cell.share : 0)
 /** Where the fill is strong enough that the day reads better in the card's own ground. */
 const inked = (cell: Cell) => cell.winners.length > 0 || strength(cell) > 0.6
 
+/** A finished round's place among them: the first 0, the latest 1. */
+const order = (cell: Cell) =>
+  Math.min(1, (cell.round - props.edition.gamesFromRound) / Math.max(1, finished.value - 1))
+
 const LOOK: Record<Cell['kind'], string> = {
   finished: 'bg-chart-empty',
   running: 'inset-ring-2 inset-ring-inverse-on-surface font-bold',
@@ -252,6 +262,7 @@ function spoken(cell: Cell): string {
 
 <template>
   <div
+    ref="root"
     data-test="points-calendar-card"
     class="round-bleed flex aspect-square flex-col gap-1.5 bg-inverse-surface px-4 pt-4 pb-[44px] text-inverse-on-surface sm:rounded-xl"
   >
@@ -315,7 +326,8 @@ function spoken(cell: Cell): string {
             <!-- Shared rounds are shared cells: one stripe per winner. -->
             <span
               v-if="cell.winners.length > 0"
-              class="absolute inset-0 flex overflow-hidden rounded-xs"
+              class="absolute inset-0 flex scale-(--entered) overflow-hidden rounded-xs"
+              :data-enter="order(cell)"
             >
               <span
                 v-for="m in cell.winners"
@@ -328,7 +340,8 @@ function spoken(cell: Cell): string {
             <span
               v-else-if="cell.share > 0"
               data-test="points-calendar-share"
-              class="absolute inset-0 rounded-xs bg-chart-mark"
+              class="absolute inset-0 scale-(--entered) rounded-xs bg-chart-mark"
+              :data-enter="order(cell)"
               :style="{ opacity: strength(cell) }"
             />
 

@@ -115,6 +115,16 @@ describe('PointsCalendarCard', () => {
     ])
   })
 
+  it('lets the finished rounds come in as they were played', () => {
+    const w = make()
+    const at = (round: number) =>
+      Number(cell(w, round).get('[data-enter]').attributes('data-enter'))
+    expect(at(-9)).toBe(0)
+    expect(at(-8)).toBeCloseTo(1 / 5)
+    expect(at(-5)).toBeCloseTo(4 / 5)
+    expect(at(-4)).toBe(1)
+  })
+
   it('still fills a round taken by someone who left', () => {
     const w = make({ history: { ...history, points: { gone: [0, 0, 0, 2, 0] } } })
     expect(winners(w, -5)).toEqual([])

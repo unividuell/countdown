@@ -1,4 +1,4 @@
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, onUpdated, ref, watch } from 'vue'
 import type { Ref } from 'vue'
 import { inBackground, prefersReducedMotion } from '@/ui/motion'
 
@@ -63,4 +63,48 @@ export function useEntrance(root: Ref<HTMLElement | null>, ms: number) {
   })
 
   return { progress, playing, play, pause }
+}
+
+/** How far a mark has come, eased out. `at` (0 to 1) is its place, `span` the share it takes. */
+function enteredAt(progress: number, at: number, span: number): number {
+  if (progress >= 1) return 1
+  const t = Math.min(1, Math.max(0, (progress - (1 - span) * at) / span))
+  return 1 - (1 - t) ** 3
+}
+
+/**
+ * The entrance for many small marks, e.g. a calendar's 300 cells, one after the other. A mark has
+ * `data-enter`, its place in the queue, and draws itself from `--entered` (0 to 1; `chart.css`):
+ *
+ *     data-enter="0"   ███████░░░░░░░    starts first
+ *     data-enter=".5"  ░░░███████░░░░
+ *     data-enter="1"   ░░░░░░░███████    arrives last
+ *                      └ span ┘
+ *
+ * A frame renders no component and writes only the marks in motion: one variable on `root` would
+ * restyle everything below it, 6 ms instead of 0.5.
+ */
+export function useMarksEntrance(
+  root: Ref<HTMLElement | null>,
+  { ms, span = 0.3 }: { ms: number; span?: number },
+): void {
+  const { progress } = useEntrance(root, ms)
+  const written = new WeakMap<HTMLElement, number>()
+
+  function draw(): void {
+    for (const mark of root.value?.querySelectorAll<HTMLElement>('[data-enter]') ?? []) {
+      const entered = enteredAt(progress.value, Number(mark.dataset.enter), span)
+      if ((written.get(mark) ?? 1) === entered) continue
+
+      written.set(mark, entered)
+      // Arrived: nothing stays behind, the mark rests without it.
+      if (entered === 1) mark.style.removeProperty('--entered')
+      else mark.style.setProperty('--entered', String(entered))
+    }
+  }
+
+  onMounted(draw)
+  watch(progress, draw)
+  // Marks that new data brings queue up with the others.
+  onUpdated(draw)
 }

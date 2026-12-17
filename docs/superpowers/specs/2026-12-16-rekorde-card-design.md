@@ -55,3 +55,10 @@ Die letzte Zeile ist die Vorgabe des Frameworks: Wo die Dauer zählt, ist sie de
 `GET /api/communities/{slug}/statistics/records` →
 `[{ id, displayName, higherIsBetter, records: { <userId>: 2.91 } }]`. Rohwerte; Einheit und Format
 kennt das Frontend (`statistics/records.ts`), ein Test verlangt für jedes Spiel einen Eintrag.
+
+## Animation
+
+Die Punkte laufen Zeile für Zeile von links an ihren Platz, beide Spalten gleichzeitig (1,4 s). Der
+Bestwert und sein Halter blenden dabei ein.
+Einmal, sobald die Card im Bild ist; kein Knopf zum Wiederholen. Bei reduzierter Bewegung und im
+Hintergrund steht gleich das Endbild.

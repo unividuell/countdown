@@ -85,9 +85,19 @@ describe('RecordsCard', () => {
 
   it('places a dot per player, the best on the far right', () => {
     const dots = field(make(), 'guess-hue').findAll('[data-test="record-dot"]')
-    const lefts = dots.map((d) => parseFloat((d.element as HTMLElement).style.left))
+    const lefts = dots.map((d) =>
+      parseFloat((d.element as HTMLElement).style.getPropertyValue('--closeness')),
+    )
     expect(lefts[0]).toBe(100)
     expect(lefts[1]).toBeCloseTo((2.9 / 38.7) * 100)
+  })
+
+  it('starts both columns’ dots together, row by row', () => {
+    // Six games: five rows at least, so the sixth heads the second column.
+    const six = Array.from({ length: 6 }, (_, i) => ({ ...games[0]!, id: `g${i}` }))
+    const at = (w: Card) =>
+      six.map((g) => field(w, g.id).get('[data-test="record-dot"]').attributes('data-enter'))
+    expect(at(make(six))).toEqual(['0', '0.25', '0.5', '0.75', '1', '0'])
   })
 
   it('says so before the first record', () => {

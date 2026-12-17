@@ -9,11 +9,16 @@
  *
  * Shares, not counts: a game that comes up often would otherwise glow for everybody. Rows go by
  * name, so a game is always where it was; columns follow the roster above (`members`' order).
+ * The cells grow into place, all at once.
  */
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import type { GameWins, RosterMemberResponse } from '@/api/types'
+import { useMarksEntrance } from '@/ui/chart/useEntrance'
 
 const props = defineProps<{ games: GameWins[]; members: RosterMemberResponse[] }>()
+
+const root = useTemplateRef<HTMLElement>('root')
+useMarksEntrance(root, { ms: 600, span: 1 })
 
 const rows = computed(() =>
   [...props.games].sort((a, b) => a.displayName.localeCompare(b.displayName, 'de')),
@@ -85,6 +90,7 @@ async function onKeydown(e: KeyboardEvent) {
 
 <template>
   <div
+    ref="root"
     data-test="game-wins-card"
     class="round-bleed flex aspect-square flex-col gap-1.5 bg-inverse-surface px-4 pt-4 pb-[44px] text-inverse-on-surface sm:rounded-xl"
   >
@@ -161,7 +167,8 @@ async function onKeydown(e: KeyboardEvent) {
             @click="toggle(g, m)"
           >
             <span
-              class="block size-full rounded-xs bg-chart-mark"
+              class="block size-full scale-(--entered) rounded-xs bg-chart-mark"
+              data-enter="0"
               :style="{ opacity: strength(shareOf(g, m)) }"
             />
           </button>
