@@ -12,7 +12,7 @@ import RoundCard from '@/rounds/RoundCard.vue'
 import RoundFallback from '@/communities/fallbacks/RoundFallback.vue'
 import RoundHistory from '@/rounds/RoundHistory.vue'
 import StatisticsSlot from '@/statistics/StatisticsSlot.vue'
-import { skewMs, useSharedNow } from '@/ui/sharedClock'
+import { useSharedNow } from '@/ui/sharedClock'
 
 const { community } = useCommunityContext()
 const { members, state, refresh, refreshAfterGuess } = useRoster(community.value.slug)
@@ -38,19 +38,22 @@ const {
 } = useRound(community.value.slug)
 
 // `useRound` reloads only after a 409, so a page left open across the target would keep the
-// pre-target round: the countdown card empties and the statistics never take over. One reload at
-// the crossing (server-corrected clock) hands over. Already past on arrival: the round is fresh.
+// pre-target round: the countdown card empties and the statistics never take over. So reload past
+// the target until the round is one from behind it; a phone just waking up needs more than one try.
+const HANDOVER_RETRY_MS = 10_000
 const serverNow = useSharedNow()
-const targetMs = computed(() => {
-  const at = community.value.edition?.targetAt
-  return at ? Date.parse(at) : null
-})
-// `Date.now()`, not `serverNow`: the shared tick is stale until the first subscriber starts it.
-let targetReloaded = targetMs.value !== null && Date.now() + skewMs.value >= targetMs.value
+let lastTry = 0
 watch(serverNow, (now) => {
-  if (targetReloaded || targetMs.value === null || !(now >= targetMs.value)) return
-  targetReloaded = true
-  void reload()
+  const targetAt = community.value.edition?.targetAt
+  const current = round.value?.round
+  if (!targetAt || !current || current.number >= 1) return
+  // The round's end as well: a target moved since the page loaded must not reload forever.
+  if (now < Math.max(Date.parse(targetAt), Date.parse(current.end))) return
+  // The client's own clock: the server's may jump as the countdown load corrects it.
+  if (Date.now() - lastTry < HANDOVER_RETRY_MS) return
+
+  lastTry = Date.now()
+  reload().catch((e) => console.error('[round] reload at the target failed', e))
 })
 
 /** This round's assets by name; `undefined` until a round with a game row is here. */

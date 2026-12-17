@@ -422,46 +422,85 @@ describe('community home', () => {
 
   // `useRound` reloads only after a 409, so the page itself must refetch at the target; otherwise
   // the countdown card empties out and the statistics never take over.
-  it('reloads the round once the clock passes the target, and not before', async () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(Date.parse('2026-06-25T08:59:55Z'))
-    // The fallback's countdown load sets the shared skew; a server in step with the client.
-    vi.spyOn(countdownApi, 'getCountdown').mockResolvedValue({
-      serverNow: '2026-06-25T08:59:55Z',
-    } as never)
-    const hook = mockUseRound({ stage: 'playing', round: aRoundResponse() })
-    vi.mocked(useRound).mockReturnValue(hook)
-    vi.spyOn(api, 'getRoster').mockResolvedValue([])
-    vi.spyOn(statistics, 'getGameShares').mockResolvedValue([])
-    mountPage(withEdition)
-    await flushPromises()
+  describe('at the target', () => {
+    const numbered = (number: number, end = '2026-06-25T09:00:00Z') =>
+      aRoundResponse({ round: { number, start: '2026-06-24T09:00:00Z', end } })
 
-    await vi.advanceTimersByTimeAsync(3000)
-    expect(hook.reload).not.toHaveBeenCalled()
+    /** The page at `clock` on the client and `serverNow` on the server; the target is 09:00:00. */
+    async function arrive(clock: string, serverNow: string, number: number) {
+      vi.useFakeTimers()
+      vi.setSystemTime(Date.parse(`2026-06-25T${clock}Z`))
+      // The fallback's countdown load sets the shared skew.
+      vi.spyOn(countdownApi, 'getCountdown').mockResolvedValue({
+        serverNow: `2026-06-25T${serverNow}Z`,
+      } as never)
+      const hook = mockUseRound({ stage: 'playing', round: numbered(number) })
+      vi.mocked(hook.reload).mockImplementation(async () => {
+        const ahead = Date.parse(`2026-06-25T${clock}Z`) - Date.parse(`2026-06-25T${serverNow}Z`)
+        const past = Date.now() - ahead >= Date.parse('2026-06-25T09:00:00Z')
+        hook.round.value = numbered(past ? 1 : 0)
+      })
+      vi.mocked(useRound).mockReturnValue(hook)
+      vi.spyOn(api, 'getRoster').mockResolvedValue([])
+      vi.spyOn(statistics, 'getGameShares').mockResolvedValue([])
+      mountPage(withEdition)
+      await flushPromises()
+      return hook
+    }
 
-    await vi.advanceTimersByTimeAsync(3000)
-    expect(hook.reload).toHaveBeenCalledTimes(1)
+    it('reloads the round once the clock passes it, and not before', async () => {
+      const hook = await arrive('08:59:55', '08:59:55', 0)
 
-    await vi.advanceTimersByTimeAsync(5000)
-    expect(hook.reload).toHaveBeenCalledTimes(1)
-  })
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(hook.reload).not.toHaveBeenCalled()
 
-  it('does not reload when the target is already past on arrival', async () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(Date.parse('2026-06-25T09:00:30Z'))
-    // The fallback's countdown load sets the shared skew; a server in step with the client.
-    vi.spyOn(countdownApi, 'getCountdown').mockResolvedValue({
-      serverNow: '2026-06-25T09:00:30Z',
-    } as never)
-    const hook = mockUseRound({ stage: 'playing', round: aRoundResponse() })
-    vi.mocked(useRound).mockReturnValue(hook)
-    vi.spyOn(api, 'getRoster').mockResolvedValue([])
-    vi.spyOn(statistics, 'getGameShares').mockResolvedValue([])
-    mountPage(withEdition)
-    await flushPromises()
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(hook.reload).toHaveBeenCalledTimes(1)
 
-    await vi.advanceTimersByTimeAsync(5000)
-    expect(hook.reload).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(hook.reload).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not reload when it is already past on arrival', async () => {
+      const hook = await arrive('09:00:30', '09:00:30', 1)
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(hook.reload).not.toHaveBeenCalled()
+    })
+
+    // A phone waking up at the target has no network yet.
+    it('tries again while the reload fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const hook = await arrive('08:59:55', '08:59:55', 0)
+      vi.mocked(hook.reload).mockRejectedValueOnce(new Error('offline'))
+
+      await vi.advanceTimersByTimeAsync(6000)
+      expect(hook.reload).toHaveBeenCalledTimes(1)
+
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(hook.reload).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(hook.reload).toHaveBeenCalledTimes(2)
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(hook.reload).toHaveBeenCalledTimes(2)
+    })
+
+    // Before the countdown load has corrected it, the client's clock reads as past the target.
+    it('hands over with a client clock ahead of the server', async () => {
+      const hook = await arrive('09:00:50', '08:59:50', 0)
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(hook.round.value!.round!.number).toBe(0)
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(hook.round.value!.round!.number).toBe(1)
+    })
+
+    it('stops asking when the target has moved away', async () => {
+      const hook = await arrive('08:59:55', '08:59:55', 0)
+      vi.mocked(hook.reload).mockImplementation(async () => {
+        hook.round.value = numbered(-6, '2026-06-26T09:00:00Z')
+      })
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(hook.reload).toHaveBeenCalledTimes(1)
+    })
   })
 
   // A game this build has no renderer for, so the card mounts without a real game under it: only

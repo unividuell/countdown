@@ -40,10 +40,12 @@ const records = useStatistic(() => getRecords(props.slug))
 const statistics = [points, shares, records]
 const loadAll = () => statistics.forEach((s) => void s.load())
 
-if (!props.withCountdown) loadAll()
-watch(active, (i) => {
-  if (i > 0) loadAll()
-})
+// Every further swipe retries what failed. Not alone: there a load takes the carousel away.
+if (props.withCountdown)
+  watch(active, (i) => {
+    if (i > 0) loadAll()
+  })
+else loadAll()
 
 const hasPoints = computed(
   () => (points.data.value?.rounds.length ?? 0) > 0 && props.members.length > 0,

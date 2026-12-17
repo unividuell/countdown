@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import * as statistics from '@/api/statistics'
 import type { EditionResponse, PointsHistory, RosterMemberResponse } from '@/api/types'
 import CardCarousel from '@/ui/CardCarousel.vue'
@@ -123,6 +124,21 @@ describe('StatisticsSlot after the target', () => {
     await flushPromises()
     expect(cardIds(w)).toEqual(['points', 'games', 'wins', 'calendar'])
     expect(w.findComponent(RecordsCard).exists()).toBe(false)
+  })
+
+  // A retry would turn the slot back into its placeholder, under the reader's thumb.
+  it('keeps the carousel through a swipe after a failed load', async () => {
+    getRecords.mockRejectedValue(new Error('boom'))
+    const w = make(false)
+    await flushPromises()
+    const carousel = w.getComponent(CardCarousel).element
+
+    w.getComponent(CardCarousel).vm.$emit('update:active', 2)
+    await nextTick()
+    expect(w.findComponent(CardCarousel).exists()).toBe(true)
+    await flushPromises()
+    expect(w.getComponent(CardCarousel).element).toBe(carousel)
+    expect(getRecords).toHaveBeenCalledTimes(1)
   })
 
   it('drops the cards about players without a roster', async () => {
