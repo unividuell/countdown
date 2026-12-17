@@ -13,11 +13,7 @@ import org.unividuell.countdown.core.iam.isSuperAdmin
 class StatisticsController(private val service: StatisticsService) {
     @GetMapping("/{slug}/statistics/games")
     fun games(@AuthenticationPrincipal me: AuthenticatedUser, @PathVariable slug: String): List<GameShareResponse> =
-        service.gameShares(slug, me.id, me.isSuperAdmin)
-
-    @GetMapping("/{slug}/statistics/wins")
-    fun wins(@AuthenticationPrincipal me: AuthenticatedUser, @PathVariable slug: String): List<GameWinsResponse> =
-        service.gameWins(slug = slug, userId = me.id, isSuperAdmin = me.isSuperAdmin)
+        service.gameShares(slug = slug, userId = me.id, isSuperAdmin = me.isSuperAdmin)
 
     @GetMapping("/{slug}/statistics/points")
     fun points(@AuthenticationPrincipal me: AuthenticatedUser, @PathVariable slug: String): PointsHistoryResponse =

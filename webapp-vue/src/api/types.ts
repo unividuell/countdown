@@ -327,15 +327,6 @@ export interface GameShare {
   rounds: number
 }
 
-/** One game, its finished rounds, and how many of them each member scored in (`userId` → wins). */
-export interface GameWins {
-  id: string
-  displayName: string
-  rounds: number
-  /** Whoever never won is absent. */
-  wins: Record<string, number>
-}
-
 /**
  * Finished rounds, oldest first, and each member's points at the same index (`userId` → points).
  * `game` is the display name.

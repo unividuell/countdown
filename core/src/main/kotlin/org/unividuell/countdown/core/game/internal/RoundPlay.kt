@@ -59,9 +59,6 @@ data class PlayPoints(
     val awardRule: AwardRule,
 )
 
-/** How many rounds of one game type a player scored in. */
-data class GameTypeWins(val gameType: String, val userId: UUID, val wins: Int)
-
 /** One guess's stored verdict, see [RoundPlayRepository.guessedPlays]. */
 data class GuessedPlay(
     val id: UUID,

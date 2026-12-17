@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional
 import org.unividuell.countdown.core.TestcontainersConfiguration
 import org.unividuell.countdown.core.community.Community
 import org.unividuell.countdown.core.community.CommunityEdition
+import org.unividuell.countdown.core.community.MemberPointsQuery
 import org.unividuell.countdown.core.community.anEdition
 import org.unividuell.countdown.core.community.internal.CommunityEditionRepository
 import org.unividuell.countdown.core.community.internal.CommunityRepository
@@ -28,6 +29,7 @@ import java.util.UUID
 @Transactional
 class PointsHistoryQueryTest(
     @Autowired val query: PointsHistoryQuery,
+    @Autowired val memberPoints: MemberPointsQuery,
     @Autowired val store: RoundGameStore,
     @Autowired val plays: RoundPlayRepository,
     @Autowired val editions: CommunityEditionRepository,
@@ -108,6 +110,28 @@ class PointsHistoryQueryTest(
 
         history.rounds.map { it.number } shouldContainExactly listOf(-5)
         history.points shouldBe mapOf(fry to listOf(1))
+    }
+
+    /** The line's end is the number in the roster. The two filter the window apart: SQL here, Kotlin there. */
+    @Test
+    fun `adds up to the standings`() {
+        val fry = aPlayer()
+        val leela = aPlayer()
+        val edition = editions.save(anEdition("ph-standings").copy(targetAt = Instant.parse("2026-08-12T10:00:00Z")))
+        // Both edges of the window, and a round beyond each.
+        played(edition, -31, fry to 100)
+        played(edition, -30, fry to 1, leela to 1)
+        played(edition, -5, fry to 0, leela to 1)
+        played(edition, 0, fry to 7, rule = AwardRule.CLOSEST_ONLY)
+        played(edition, 1, leela to 100)
+
+        val history = query.pointsHistory(edition = edition, upToRound = 10)
+        val standings = memberPoints.standings(
+            communityId = edition.communityId, viewerId = fry, userIds = listOf(fry, leela),
+        )
+
+        history.points.mapValues { (_, points) -> points.sum() } shouldBe standings.mapValues { it.value.stable }
+        standings.getValue(fry).stable shouldBe 8
     }
 
     @Test

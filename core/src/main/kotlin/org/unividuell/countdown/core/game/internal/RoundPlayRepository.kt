@@ -169,22 +169,6 @@ interface RoundPlayRepository : CrudRepository<RoundPlay, UUID> {
     )
     fun pointsOf(editionId: UUID, userIds: Collection<UUID>): List<PlayPoints>
 
-    /**
-     * Rounds with points per game and player within the window [[notOlderThan], [notNewerThan]] —
-     * the bounds of [RoundGameRepository.countByGameType], which counts the rounds themselves.
-     */
-    @Query(
-        """
-        SELECT g.game_type AS game_type, p.user_id AS user_id, COUNT(*) AS wins
-        FROM game.round_plays p
-        JOIN game.round_games g ON g.id = p.round_game_id
-        WHERE g.edition_id = :editionId AND p.points > 0
-            AND g.round_number >= :notOlderThan AND g.round_number <= :notNewerThan
-        GROUP BY g.game_type, p.user_id
-        """,
-    )
-    fun countWins(editionId: UUID, notOlderThan: Int, notNewerThan: Int): List<GameTypeWins>
-
     /** Every play with points in the window [[notOlderThan], [notNewerThan]], whoever made it. */
     @Query(
         """

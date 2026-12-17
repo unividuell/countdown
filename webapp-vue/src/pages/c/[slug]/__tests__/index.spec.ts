@@ -19,6 +19,7 @@ import { _resetAuthState, useAuth } from '@/auth/useAuth'
 import MemberRow from '@/members/MemberRow.vue'
 import Page from '@/pages/c/[slug]/index.vue'
 import CardCarousel from '@/ui/CardCarousel.vue'
+import { countdownCard, statisticsCards } from '@/statistics/cards'
 import StatisticsSlot from '@/statistics/StatisticsSlot.vue'
 import GameSharesCard from '@/statistics/GameSharesCard.vue'
 import RoundCard from '@/rounds/RoundCard.vue'
@@ -47,9 +48,8 @@ vi.mock('@/rounds/RoundHistory.vue', () => ({
 enableAutoUnmount(afterEach)
 beforeEach(_resetCountdownState)
 beforeEach(_resetAuthState)
-// No wins and points unless a case says so; unmocked, the slot would fetch for real.
+// No points and records unless a case says so; unmocked, the slot would fetch for real.
 beforeEach(() => {
-  vi.spyOn(statistics, 'getGameWins').mockResolvedValue([])
   vi.spyOn(statistics, 'getPointsHistory').mockResolvedValue({ rounds: [], points: {} })
   vi.spyOn(statistics, 'getRecords').mockResolvedValue([])
 })
@@ -280,14 +280,7 @@ describe('community home', () => {
     const w = mountPage(withEdition)
 
     const carousel = w.getComponent(CardCarousel)
-    expect(carousel.props('cards').map((c: { id: string }) => c.id)).toEqual([
-      'countdown',
-      'points',
-      'games',
-      'wins',
-      'calendar',
-      'records',
-    ])
+    expect(carousel.props('cards')).toEqual([countdownCard, ...statisticsCards])
     expect(carousel.getComponent(RoundFallback).props('countdownOnly')).toBe(true)
 
     // Sibling order on the page; the fallback renders nothing until the countdown lands.

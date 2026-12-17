@@ -36,17 +36,9 @@ class StatisticsService(
     }
 
     /**
-     * Rounds won per game and member, same gate as [gameShares]. Finished rounds only: the running
-     * one would tell who already scored before the viewer has played it.
+     * Points round by round, same gate as [gameShares]. Finished rounds only: the running one would
+     * tell who already scored before the viewer has played it.
      */
-    fun gameWins(slug: String, userId: UUID, isSuperAdmin: Boolean): List<GameWinsResponse> {
-        val edition = editionOf(slug = slug, userId = userId, isSuperAdmin = isSuperAdmin) ?: return emptyList()
-
-        return playedGamesQuery.gameWins(edition = edition, upToRound = runningRoundOf(edition) - 1)
-            .map { it.toDto() }
-    }
-
-    /** Points round by round, same gate as [gameShares], finished rounds only as in [gameWins]. */
     fun pointsHistory(slug: String, userId: UUID, isSuperAdmin: Boolean): PointsHistoryResponse {
         val edition = editionOf(slug = slug, userId = userId, isSuperAdmin = isSuperAdmin)
             ?: return PointsHistoryResponse(rounds = emptyList(), points = emptyMap())
@@ -55,7 +47,7 @@ class StatisticsService(
             .toDto()
     }
 
-    /** Personal bests per game, same gate as [gameShares], finished rounds only as in [gameWins]. */
+    /** Personal bests per game, same gate as [gameShares], finished rounds only as in [pointsHistory]. */
     fun records(slug: String, userId: UUID, isSuperAdmin: Boolean): List<GameRecordsResponse> {
         val edition = editionOf(slug = slug, userId = userId, isSuperAdmin = isSuperAdmin) ?: return emptyList()
 

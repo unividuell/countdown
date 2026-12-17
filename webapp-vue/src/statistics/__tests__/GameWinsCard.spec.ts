@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import type { GameWins, RosterMemberResponse } from '@/api/types'
+import type { PointsHistory, RosterMemberResponse } from '@/api/types'
 import GameWinsCard from '../GameWinsCard.vue'
 
 const member = (userId: string, shortName: string): RosterMemberResponse => ({
@@ -15,15 +15,26 @@ const member = (userId: string, shortName: string): RosterMemberResponse => ({
 // Roster order, deliberately not by name.
 const members = [member('u-leela', 'Leel'), member('u-fry', 'Fry')]
 
-// Server order, deliberately not by name.
-const games: GameWins[] = [
-  { id: 'song-snippet', displayName: 'Songblitz', rounds: 6, wins: { 'u-fry': 5, 'u-leela': 3 } },
-  { id: 'match-scale', displayName: 'Augenmaß', rounds: 2, wins: { 'u-leela': 2 } },
-  { id: 'mix-color', displayName: 'Mische', rounds: 4, wins: { 'u-fry': 1 } },
+// Game, its rounds, then how many of them Leela and Fry won; deliberately not by name.
+const PLAYED: [game: string, rounds: number, leela: number, fry: number][] = [
+  ['Songblitz', 6, 3, 5],
+  ['Augenmaß', 2, 2, 0],
+  ['Mische', 4, 0, 1],
 ]
+const runs = (wins: number, rounds: number) =>
+  Array.from({ length: rounds }, (_, i) => Number(i < wins))
+const history: PointsHistory = {
+  rounds: PLAYED.flatMap(([game, rounds]) =>
+    Array.from({ length: rounds }, () => ({ game, awardRule: 'ALL_QUALIFYING' as const })),
+  ).map((r, i) => ({ ...r, number: i - 12 })),
+  points: {
+    'u-leela': PLAYED.flatMap(([, rounds, leela]) => runs(leela, rounds)),
+    'u-fry': PLAYED.flatMap(([, rounds, , fry]) => runs(fry, rounds)),
+  },
+}
 
-const make = (g = games, m = members) =>
-  mount(GameWinsCard, { props: { games: g, members: m }, attachTo: document.body })
+const make = (h = history, m = members) =>
+  mount(GameWinsCard, { props: { history: h, members: m }, attachTo: document.body })
 type Card = ReturnType<typeof make>
 
 const cell = (w: Card, name: string) => w.get(`[role="gridcell"][aria-label^="${name}"]`)
@@ -58,7 +69,7 @@ describe('GameWinsCard', () => {
 
   it('lets all cells come in at once', () => {
     const marks = make().findAll('[data-enter]')
-    expect(marks).toHaveLength(games.length * members.length)
+    expect(marks).toHaveLength(PLAYED.length * members.length)
     expect(new Set(marks.map((m) => m.attributes('data-enter')))).toEqual(new Set(['0']))
   })
 
@@ -128,7 +139,7 @@ describe('GameWinsCard', () => {
   })
 
   it('says so before the first round is finished', () => {
-    const w = make([])
+    const w = make({ rounds: [], points: {} })
     expect(w.text()).toContain('Noch keine Runde abgeschlossen')
     expect(w.find('[role="grid"]').exists()).toBe(false)
   })

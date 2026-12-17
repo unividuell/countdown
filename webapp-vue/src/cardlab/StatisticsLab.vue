@@ -9,7 +9,7 @@ import PointsCalendarCard from '@/statistics/PointsCalendarCard.vue'
 import PointsHistoryCard from '@/statistics/PointsHistoryCard.vue'
 import RecordsCard from '@/statistics/RecordsCard.vue'
 import { gameShareSamples } from './gameShareSamples'
-import { sampleMembers, sampleWins } from './gameWinSamples'
+import { sampleMembers } from './sampleMembers'
 import { sampleEdition, samplePointsHistory } from './pointsHistorySample'
 import { sampleRecords } from './recordSamples'
 
@@ -33,8 +33,7 @@ const switches = [
 
 const shares = computed(() => gameShareSamples[rounds.value]!)
 const members = computed(() => sampleMembers(players.value))
-const wins = computed(() => sampleWins(shares.value, members.value))
-const history = computed(() => samplePointsHistory(rounds.value, members.value, left.value))
+const history = computed(() => samplePointsHistory(shares.value, members.value, left.value))
 const records = computed(() => sampleRecords(shares.value, members.value))
 const edition = computed(() => sampleEdition(rounds.value, left.value))
 </script>
@@ -51,7 +50,7 @@ const edition = computed(() => sampleEdition(rounds.value, left.value))
       <GameSharesCard :shares="shares" />
     </template>
     <template #wins>
-      <GameWinsCard :games="wins" :members="members" />
+      <GameWinsCard :history="history" :members="members" />
     </template>
     <template #calendar>
       <PointsCalendarCard

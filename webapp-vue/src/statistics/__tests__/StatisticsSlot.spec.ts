@@ -21,7 +21,6 @@ const fry: RosterMemberResponse = {
   streak: 0,
 }
 const share = { id: 'guess-hue', displayName: 'Farbgespür', rounds: 1 }
-const win = { ...share, wins: { 'u-fry': 1 } }
 const history: PointsHistory = {
   rounds: [{ number: -3, awardRule: 'ALL_QUALIFYING', game: 'Farbgespür' }],
   points: { 'u-fry': [1] },
@@ -39,7 +38,6 @@ const edition: EditionResponse = {
 }
 
 const getShares = vi.spyOn(statistics, 'getGameShares')
-const getWins = vi.spyOn(statistics, 'getGameWins')
 const getPoints = vi.spyOn(statistics, 'getPointsHistory')
 const getRecords = vi.spyOn(statistics, 'getRecords')
 
@@ -52,7 +50,6 @@ const record = {
 
 beforeEach(() => {
   getShares.mockReset().mockResolvedValue([share])
-  getWins.mockReset().mockResolvedValue([win])
   getPoints.mockReset().mockResolvedValue(history)
   getRecords.mockReset().mockResolvedValue([record])
 })
@@ -73,14 +70,13 @@ describe('StatisticsSlot before the target', () => {
     await flushPromises()
     expect(cardIds(w)).toEqual(['countdown', 'points', 'games', 'wins', 'calendar', 'records'])
     expect(getShares).not.toHaveBeenCalled()
-    expect(getWins).not.toHaveBeenCalled()
     expect(getPoints).not.toHaveBeenCalled()
     expect(getRecords).not.toHaveBeenCalled()
 
     w.getComponent(CardCarousel).vm.$emit('update:active', 1)
     await flushPromises()
     expect(w.findComponent(GameSharesCard).exists()).toBe(true)
-    expect(w.getComponent(GameWinsCard).props('members')).toEqual([fry])
+    expect(w.getComponent(GameWinsCard).props()).toEqual({ history, members: [fry] })
     expect(w.getComponent(PointsHistoryCard).props()).toMatchObject({ history, meId: 'u-fry' })
     expect(w.getComponent(PointsCalendarCard).props()).toMatchObject({
       history,
@@ -122,11 +118,11 @@ describe('StatisticsSlot after the target', () => {
   })
 
   it('drops a card that has nothing to show', async () => {
-    getWins.mockRejectedValue(new Error('boom'))
+    getRecords.mockRejectedValue(new Error('boom'))
     const w = make(false)
     await flushPromises()
-    expect(cardIds(w)).toEqual(['points', 'games', 'calendar', 'records'])
-    expect(w.findComponent(GameWinsCard).exists()).toBe(false)
+    expect(cardIds(w)).toEqual(['points', 'games', 'wins', 'calendar'])
+    expect(w.findComponent(RecordsCard).exists()).toBe(false)
   })
 
   it('drops the cards about players without a roster', async () => {
@@ -137,7 +133,6 @@ describe('StatisticsSlot after the target', () => {
 
   it('leaves nothing when all are empty', async () => {
     getShares.mockResolvedValue([])
-    getWins.mockResolvedValue([])
     getPoints.mockResolvedValue({ rounds: [], points: {} })
     getRecords.mockResolvedValue([])
     const w = make(false)

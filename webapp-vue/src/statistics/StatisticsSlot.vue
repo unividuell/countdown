@@ -8,7 +8,7 @@
  * With the countdown: everything loads on the first swipe. Alone: on mount.
  */
 import { computed, watch } from 'vue'
-import { getGameShares, getGameWins, getPointsHistory, getRecords } from '@/api/statistics'
+import { getGameShares, getPointsHistory, getRecords } from '@/api/statistics'
 import type { EditionResponse, RosterMemberResponse } from '@/api/types'
 import CardCarousel from '@/ui/CardCarousel.vue'
 import { countdownCard, statisticsCards } from './cards'
@@ -35,9 +35,8 @@ const active = defineModel<number>('active', { default: 0 })
 
 const points = useStatistic(() => getPointsHistory(props.slug))
 const shares = useStatistic(() => getGameShares(props.slug))
-const wins = useStatistic(() => getGameWins(props.slug))
 const records = useStatistic(() => getRecords(props.slug))
-const statistics = [points, shares, wins, records]
+const statistics = [points, shares, records]
 const loadAll = () => statistics.forEach((s) => void s.load())
 
 if (!props.withCountdown) loadAll()
@@ -50,9 +49,9 @@ const hasPoints = computed(
 )
 const filled = computed<Record<string, boolean>>(() => ({
   points: hasPoints.value,
+  wins: hasPoints.value,
   calendar: hasPoints.value,
   games: (shares.data.value?.length ?? 0) > 0,
-  wins: (wins.data.value?.length ?? 0) > 0 && props.members.length > 0,
   records: (records.data.value?.length ?? 0) > 0 && props.members.length > 0,
 }))
 const settling = computed(() =>
@@ -99,8 +98,8 @@ const cards = computed(() => {
       </template>
       <template #wins>
         <GameWinsCard
-          v-if="wins.state.value === 'ready' && members.length > 0"
-          :games="wins.data.value!"
+          v-if="points.state.value === 'ready' && members.length > 0"
+          :history="points.data.value!"
           :members="members"
         />
         <div

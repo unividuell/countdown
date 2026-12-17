@@ -44,11 +44,11 @@ Spiele brauchen 14 unterscheidbare Farben.
 - Vor dem Ziel: Countdown · Spielverteilung · Spielstärken. Der erste Wisch lädt beide Statistiken.
 - Nach dem Ziel: Spielverteilung · Spielstärken. Leere oder fehlgeschlagene Cards fallen weg.
 
-## Backend
+## Daten
 
-`GET /api/communities/{slug}/statistics/wins` →
-`[{ id, displayName, rounds, wins: { <userId>: n } }]`, gleicher Zugriff wie `/statistics/games`. Wer
-nie gewonnen hat, fehlt in `wins`.
+Kein eigener Endpunkt: Die Card rechnet aus `GET …/statistics/points` (`statistics/wins.ts`), wie
+Punkteverlauf und Punktekalender. Zuerst gab es `/statistics/wins`; seit jede Runde dort ihr Spiel
+nennt, war er doppelt.
 
 ## Animation
 
