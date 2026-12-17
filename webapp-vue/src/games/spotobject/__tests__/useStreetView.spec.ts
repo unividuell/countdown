@@ -246,6 +246,42 @@ describe('useStreetView', () => {
     expect(streetViewPanoramaCtor).not.toHaveBeenCalled()
   })
 
+  /**
+   * A press on the full-screen map is a travel to somewhere new, so the mini-map — opened before
+   * going full-screen — must not pop back when the panorama returns. The board collapses it; this
+   * is the signal it hangs that on, and it fires only once the entry has found something.
+   */
+  it('announces a travel when a press enters a panorama', async () => {
+    const onTravel = vi.fn()
+    const { mount } = useStreetView({ ...deps(), onTravel })
+
+    const pending = mount(document.createElement('div'))
+    await flushPromises()
+    triggerScriptLoad(script)
+    await pending
+
+    const map = FakeMap.instances[0]!
+    await pressMap(map)
+
+    expect(onTravel).toHaveBeenCalledOnce()
+  })
+
+  it('announces no travel when a press finds nothing', async () => {
+    const onTravel = vi.fn()
+    const { mount } = useStreetView({ ...deps(), onTravel })
+
+    const pending = mount(document.createElement('div'))
+    await flushPromises()
+    triggerScriptLoad(script)
+    await pending
+
+    const map = FakeMap.instances[0]!
+    getPanorama.mockRejectedValue(new Error('ZERO_RESULTS'))
+    await pressMap(map)
+
+    expect(onTravel).not.toHaveBeenCalled()
+  })
+
   it('takes no press while the round is locked', async () => {
     const { mount } = useStreetView(deps(true))
 
