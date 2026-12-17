@@ -1,0 +1,56 @@
+<script setup lang="ts">
+/**
+ * "How often did each game come up": head row, donut, selected game in the hole.
+ *
+ *     Spielverteilung        42 Runden
+ *           ╭──────╮
+ *          │ Alpha │      tap a slice to see its count
+ *          │19 von 42│    tap it again and the hole is empty, as at the start
+ *           ╰──────╯
+ */
+import { computed, ref } from 'vue'
+import type { GameShare } from '@/api/types'
+import DonutChart from '@/ui/chart/DonutChart.vue'
+import type { DonutSlice } from '@/ui/chart/donut'
+import StatisticCard from './StatisticCard.vue'
+
+const props = defineProps<{ shares: GameShare[] }>()
+
+const slices = computed<DonutSlice[]>(() =>
+  props.shares.map((s) => ({ key: s.id, label: s.displayName, value: s.rounds })),
+)
+const total = computed(() => props.shares.reduce((sum, s) => sum + s.rounds, 0))
+
+const selected = ref<string | null>(null)
+const current = computed(() => slices.value.find((s) => s.key === selected.value) ?? null)
+
+// A second tap on the same slice takes the selection back.
+function toggle(key: string) {
+  selected.value = selected.value === key ? null : key
+}
+
+// Name shrinks to fit the hole: ~0.55 em per character.
+const nameSize = (inner: number, name: string) =>
+  Math.min(26, (inner * 1.75) / (name.length * 0.55))
+</script>
+
+<template>
+  <StatisticCard
+    data-test="game-shares-card"
+    title="Spielverteilung"
+    :detail="`${total} ${total === 1 ? 'Runde' : 'Runden'}`"
+  >
+    <div class="min-h-0 flex-1">
+      <DonutChart :slices="slices" :selected="selected" label="Spielverteilung" @select="toggle">
+        <template #default="{ inner }">
+          <div v-if="current" data-test="game-shares-centre" class="flex flex-col items-center">
+            <span class="font-bold" :style="{ fontSize: `${nameSize(inner, current.label)}px` }">
+              {{ current.label }}
+            </span>
+            <span class="text-[13px]">{{ current.value }} von {{ total }}</span>
+          </div>
+        </template>
+      </DonutChart>
+    </div>
+  </StatisticCard>
+</template>

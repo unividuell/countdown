@@ -319,3 +319,29 @@ export interface GameEntry {
   displayName: string
   weight: GameWeight
 }
+
+/** How many rounds of the running edition used a game. */
+export interface GameShare {
+  id: string
+  displayName: string
+  rounds: number
+}
+
+/**
+ * Finished rounds, oldest first, and each member's points at the same index (`userId` → points).
+ * `game` is the display name.
+ */
+export interface PointsHistory {
+  rounds: { number: number; awardRule: AwardRule; game: string }[]
+  /** Whoever never scored is absent. */
+  points: Record<string, number[]>
+}
+
+/** One game and each member's personal best in the game's own unit (`userId` → value). */
+export interface GameRecords {
+  id: string
+  displayName: string
+  higherIsBetter: boolean
+  /** Whoever has none is absent. */
+  records: Record<string, number>
+}

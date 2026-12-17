@@ -58,3 +58,15 @@ data class PlayPoints(
     /** The round's own, frozen at announcement — not what `awardFor` would say about it today. */
     val awardRule: AwardRule,
 )
+
+/** One guess's stored verdict, see [RoundPlayRepository.guessedPlays]. */
+data class GuessedPlay(
+    val id: UUID,
+    val roundGameId: UUID,
+    val userId: UUID,
+    val stage: Int,
+    val qualifies: Boolean,
+    val deviation: Double,
+    val outcome: JsonNode?,
+    val adminOverride: Boolean?,
+)

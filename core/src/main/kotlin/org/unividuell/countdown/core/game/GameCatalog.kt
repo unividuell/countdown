@@ -86,6 +86,11 @@ class GameTypeHandle<P : Any>(
             }
         }
 
+    /** What a stored play is worth as a personal best, or `null`. */
+    fun recordOf(params: JsonNode, play: FinishedPlay): Double? = type.recordOf(params = paramsOf(params), play = play)
+
+    val higherRecordIsBetter: Boolean get() = type.higherRecordIsBetter
+
     /** The one place the `params` column and this game's `P` meet. */
     private fun paramsOf(params: JsonNode): P = mapper.treeToValue(params, type.paramsType)
 }
@@ -118,6 +123,9 @@ class GameCatalog(games: List<GameType<*>>, mapper: ObjectMapper) {
         ids().filter { id -> handles.getValue(id).isAvailable(context) }
 
     fun handle(id: String): GameTypeHandle<*>? = handles[id]
+
+    /** A game dropped from the catalogue keeps its rounds; its id is the only name left. */
+    fun displayNameOf(id: String): String = handles[id]?.displayName ?: id
 
     private companion object {
         /** Captures `P` at construction; without this indirection the map would need a cast. */

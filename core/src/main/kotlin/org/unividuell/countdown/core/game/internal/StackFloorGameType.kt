@@ -2,6 +2,7 @@ package org.unividuell.countdown.core.game.internal
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Component
+import org.unividuell.countdown.core.game.FinishedPlay
 import org.unividuell.countdown.core.game.GameOutcome
 import org.unividuell.countdown.core.game.GamePayload
 import org.unividuell.countdown.core.game.GameRandom
@@ -113,6 +114,12 @@ class StackFloorGameType(private val mapper: ObjectMapper) : GameType<StackFloor
 
     /** One run, played against the clock of its own bar — not against the span from reveal to guess. */
     override fun scoresOnDuration(params: StackFloorParams) = false
+
+    /** The height in both phases: phase one only asks for a minimum. */
+    override fun recordOf(params: StackFloorParams, play: FinishedPlay): Double? =
+        play.outcome?.get("height")?.takeIf { it.isNumber }?.doubleValue()
+
+    override val higherRecordIsBetter = true
 
     override fun judge(params: StackFloorParams, guess: JsonNode): Judgement =
         judge(params = params, guess = guess, context = GuessContext(sinceRevealMs = null, playId = null))

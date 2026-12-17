@@ -11,6 +11,8 @@ interface RoundGameRepository : CrudRepository<RoundGame, UUID> {
 
     fun findByEditionIdAndRoundNumber(editionId: UUID, roundNumber: Int): RoundGame?
 
+    fun findByEditionId(editionId: UUID): List<RoundGame>
+
     /** Earlier rounds of one game type — the draw's repetition-avoidance input. Derived query. */
     fun findByEditionIdAndGameType(editionId: UUID, gameType: String): List<RoundGame>
 
@@ -65,6 +67,28 @@ interface RoundGameRepository : CrudRepository<RoundGame, UUID> {
         """,
     )
     fun previousRoundNumber(editionId: UUID, before: Int, notOlderThan: Int, notNewerThan: Int): Int?
+
+    /**
+     * Rounds per game type within the window [[notOlderThan], [notNewerThan]] — the same bounds
+     * as [previousRoundNumber], so the count matches what the standings sum.
+     */
+    @Query(
+        """
+        SELECT game_type, COUNT(*) AS rounds FROM game.round_games
+        WHERE edition_id = :editionId AND round_number >= :notOlderThan AND round_number <= :notNewerThan
+        GROUP BY game_type
+        """,
+    )
+    fun countByGameType(editionId: UUID, notOlderThan: Int, notNewerThan: Int): List<GameTypeCount>
+
+    /** The rounds of the window [[notOlderThan], [notNewerThan]] with game and frozen rule, unordered. */
+    @Query(
+        """
+        SELECT round_number, game_type, award_rule FROM game.round_games
+        WHERE edition_id = :editionId AND round_number >= :notOlderThan AND round_number <= :notNewerThan
+        """,
+    )
+    fun scoredRounds(editionId: UUID, notOlderThan: Int, notNewerThan: Int): List<RoundRule>
 
     /**
      * First writer wins, and the loser gets no exception.
