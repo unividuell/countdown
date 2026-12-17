@@ -30,6 +30,7 @@ import {
   monthColumns,
 } from '@/ui/chart/weeks'
 import { roundLabel } from '@/ui/ramp/posterText'
+import StatisticCard from './StatisticCard.vue'
 
 const props = defineProps<{
   history: PointsHistory
@@ -39,7 +40,7 @@ const props = defineProps<{
   currentRound: number
 }>()
 
-const root = useTemplateRef<HTMLElement>('root')
+const root = useTemplateRef('root')
 useMarksEntrance(root, { ms: 1600 })
 
 /** Round 1 begins at the target. */
@@ -261,19 +262,7 @@ function spoken(cell: Cell): string {
 </script>
 
 <template>
-  <div
-    ref="root"
-    data-test="points-calendar-card"
-    class="round-bleed flex aspect-square flex-col gap-1.5 bg-inverse-surface px-4 pt-4 pb-[44px] text-inverse-on-surface sm:rounded-xl"
-  >
-    <div
-      data-test="points-calendar-head"
-      class="flex items-baseline justify-between gap-2 whitespace-nowrap"
-    >
-      <span class="truncate font-bold">{{ head[0] }}</span>
-      <span class="text-[13px]">{{ head[1] }}</span>
-    </div>
-
+  <StatisticCard ref="root" data-test="points-calendar-card" :title="head[0]" :detail="head[1]">
     <div ref="box" class="relative min-h-0 flex-1">
       <!-- Out of the flow: sized from the box it stands in. A row is a week, so it runs downwards. -->
       <div
@@ -368,5 +357,5 @@ function spoken(cell: Cell): string {
         >Ziel <b>{{ target.start.toFormat('EEE, d. MMMM yyyy') }}</b></span
       >
     </div>
-  </div>
+  </StatisticCard>
 </template>

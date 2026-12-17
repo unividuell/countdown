@@ -12,6 +12,7 @@ import { computed, ref } from 'vue'
 import type { GameShare } from '@/api/types'
 import DonutChart from '@/ui/chart/DonutChart.vue'
 import type { DonutSlice } from '@/ui/chart/donut'
+import StatisticCard from './StatisticCard.vue'
 
 const props = defineProps<{ shares: GameShare[] }>()
 
@@ -34,15 +35,11 @@ const nameSize = (inner: number, name: string) =>
 </script>
 
 <template>
-  <div
+  <StatisticCard
     data-test="game-shares-card"
-    class="round-bleed flex aspect-square flex-col gap-1.5 bg-inverse-surface px-4 pt-4 pb-[44px] text-inverse-on-surface sm:rounded-xl"
+    title="Spielverteilung"
+    :detail="`${total} ${total === 1 ? 'Runde' : 'Runden'}`"
   >
-    <div class="flex items-baseline justify-between gap-2 whitespace-nowrap">
-      <span class="truncate font-bold">Spielverteilung</span>
-      <span class="text-[13px]">{{ total }} {{ total === 1 ? 'Runde' : 'Runden' }}</span>
-    </div>
-
     <div class="min-h-0 flex-1">
       <DonutChart :slices="slices" :selected="selected" label="Spielverteilung" @select="toggle">
         <template #default="{ inner }">
@@ -55,5 +52,5 @@ const nameSize = (inner: number, name: string) =>
         </template>
       </DonutChart>
     </div>
-  </div>
+  </StatisticCard>
 </template>

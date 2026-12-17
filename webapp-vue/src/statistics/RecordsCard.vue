@@ -15,10 +15,11 @@ import type { GameRecords, RosterMemberResponse } from '@/api/types'
 import { useMarksEntrance } from '@/ui/chart/useEntrance'
 import PlayerLegend from './PlayerLegend.vue'
 import { recordRows, type RecordRow } from './records'
+import StatisticCard from './StatisticCard.vue'
 
 const props = defineProps<{ games: GameRecords[]; members: RosterMemberResponse[] }>()
 
-const root = useTemplateRef<HTMLElement>('root')
+const root = useTemplateRef('root')
 useMarksEntrance(root, { ms: 1400, span: 0.6 })
 
 const rows = computed(() => recordRows(props.games, props.members))
@@ -80,87 +81,77 @@ const head = computed<[title: string, detail: string]>(() => {
 </script>
 
 <template>
-  <div
+  <StatisticCard
     ref="root"
     data-test="records-card"
-    class="round-bleed flex aspect-square flex-col gap-1.5 bg-inverse-surface px-4 pt-4 pb-[44px] text-inverse-on-surface sm:rounded-xl"
+    :title="head[0]"
+    :detail="head[1]"
+    :empty="rows.length === 0 ? 'Noch kein Rekord aufgestellt.' : undefined"
   >
-    <p v-if="rows.length === 0" class="m-auto text-center text-sm">Noch kein Rekord aufgestellt.</p>
-
-    <template v-else>
-      <div
-        data-test="records-head"
-        class="flex items-baseline justify-between gap-2 whitespace-nowrap"
+    <!-- Down the first column, then the second: by name. -->
+    <div
+      class="grid min-h-0 flex-1 grid-flow-col grid-cols-2 gap-x-3.5 text-xs leading-none whitespace-nowrap"
+      :style="{
+        gridTemplateRows: `repeat(${rowsPerColumn}, minmax(0, 1fr))`,
+      }"
+    >
+      <button
+        v-for="{ row, value, place } in fields"
+        :key="row.id"
+        type="button"
+        :data-test="`record-${row.id}`"
+        :aria-pressed="game?.id === row.id"
+        class="flex min-w-0 cursor-pointer flex-col justify-center gap-0.5 rounded-xs"
+        :class="{ 'text-chart-mark-selected': game?.id === row.id }"
+        @click="toggleGame(row.id)"
       >
-        <span class="truncate font-bold">{{ head[0] }}</span>
-        <span class="text-[13px] tabular-nums">{{ head[1] }}</span>
-      </div>
+        <span class="flex w-full items-center gap-1" :class="{ 'opacity-60': value === null }">
+          <span class="truncate leading-tight">{{ row.name }}</span>
+          <span
+            v-if="value"
+            :data-enter="place"
+            class="ml-auto opacity-[calc(0.7*var(--entered))]"
+            >{{ value.lead }}</span
+          >
+          <span
+            data-test="record-value"
+            :data-enter="place"
+            class="font-bold tabular-nums opacity-(--entered)"
+            :class="
+              value === null
+                ? 'ml-auto'
+                : { 'rounded-xs bg-chart-mark px-1 text-on-chart-mark': value.best }
+            "
+            >{{ value?.label ?? '–' }}</span
+          >
+        </span>
 
-      <!-- Down the first column, then the second: by name. -->
-      <div
-        class="grid min-h-0 flex-1 grid-flow-col grid-cols-2 gap-x-3.5 text-xs leading-none whitespace-nowrap"
-        :style="{
-          gridTemplateRows: `repeat(${rowsPerColumn}, minmax(0, 1fr))`,
-        }"
-      >
-        <button
-          v-for="{ row, value, place } in fields"
-          :key="row.id"
-          type="button"
-          :data-test="`record-${row.id}`"
-          :aria-pressed="game?.id === row.id"
-          class="flex min-w-0 cursor-pointer flex-col justify-center gap-0.5 rounded-xs"
-          :class="{ 'text-chart-mark-selected': game?.id === row.id }"
-          @click="toggleGame(row.id)"
-        >
-          <span class="flex w-full items-center gap-1" :class="{ 'opacity-60': value === null }">
-            <span class="truncate leading-tight">{{ row.name }}</span>
+        <span class="relative mx-1 block h-2 self-stretch" aria-hidden="true">
+          <span class="absolute inset-x-[-4px] top-[3.5px] h-px bg-chart-empty" />
+          <span
+            v-for="e in row.entries"
+            :key="e.userId"
+            data-test="record-dot"
+            :data-enter="place"
+            class="absolute top-0 left-[calc(var(--entered)*var(--closeness))]"
+            :class="{ 'z-1': e.userId === player?.userId }"
+            :style="{ '--closeness': `${e.closeness * 100}%` }"
+          >
             <span
-              v-if="value"
-              :data-enter="place"
-              class="ml-auto opacity-[calc(0.7*var(--entered))]"
-              >{{ value.lead }}</span
-            >
-            <span
-              data-test="record-value"
-              :data-enter="place"
-              class="font-bold tabular-nums opacity-(--entered)"
-              :class="
-                value === null
-                  ? 'ml-auto'
-                  : { 'rounded-xs bg-chart-mark px-1 text-on-chart-mark': value.best }
-              "
-              >{{ value?.label ?? '–' }}</span
-            >
+              class="chart-own -ml-1 block size-2 rounded-full bg-(--chart-own) ring-1 ring-inverse-surface"
+              :class="{ 'opacity-25': player && e.userId !== player.userId }"
+              :style="{ '--own': memberOf.get(e.userId)!.bgColorHex }"
+            />
           </span>
+        </span>
+      </button>
+    </div>
 
-          <span class="relative mx-1 block h-2 self-stretch" aria-hidden="true">
-            <span class="absolute inset-x-[-4px] top-[3.5px] h-px bg-chart-empty" />
-            <span
-              v-for="e in row.entries"
-              :key="e.userId"
-              data-test="record-dot"
-              :data-enter="place"
-              class="absolute top-0 left-[calc(var(--entered)*var(--closeness))]"
-              :class="{ 'z-1': e.userId === player?.userId }"
-              :style="{ '--closeness': `${e.closeness * 100}%` }"
-            >
-              <span
-                class="chart-own -ml-1 block size-2 rounded-full bg-(--chart-own) ring-1 ring-inverse-surface"
-                :class="{ 'opacity-25': player && e.userId !== player.userId }"
-                :style="{ '--own': memberOf.get(e.userId)!.bgColorHex }"
-              />
-            </span>
-          </span>
-        </button>
-      </div>
-
-      <PlayerLegend
-        data-test="records-legend"
-        :members="members"
-        :selected="player ? [player.userId] : []"
-        @toggle="togglePlayer"
-      />
-    </template>
-  </div>
+    <PlayerLegend
+      data-test="records-legend"
+      :members="members"
+      :selected="player ? [player.userId] : []"
+      @toggle="togglePlayer"
+    />
+  </StatisticCard>
 </template>

@@ -14,11 +14,12 @@
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import type { PointsHistory, RosterMemberResponse } from '@/api/types'
 import { useMarksEntrance } from '@/ui/chart/useEntrance'
+import StatisticCard from './StatisticCard.vue'
 import { gameWins, type GameWins } from './wins'
 
 const props = defineProps<{ history: PointsHistory; members: RosterMemberResponse[] }>()
 
-const root = useTemplateRef<HTMLElement>('root')
+const root = useTemplateRef('root')
 useMarksEntrance(root, { ms: 600, span: 1 })
 
 const rows = computed(() => gameWins(props.history))
@@ -46,6 +47,16 @@ const current = computed(() => (selected.value ? pickedCell.value : null))
 const tabStop = computed(
   () => pickedCell.value ?? { game: rows.value[0], member: props.members[0] },
 )
+
+const head = computed<[title: string, detail: string]>(() => {
+  if (!current.value)
+    return ['Gewonnene Runden', `${total.value} ${total.value === 1 ? 'Runde' : 'Runden'}`]
+  const { game, member } = current.value
+  return [
+    `${member.shortName} · ${game.game}`,
+    `${winsOf(game, member)} von ${game.rounds} gewonnen`,
+  ]
+})
 
 type Cell = { game: GameWins | undefined; member: RosterMemberResponse | undefined } | null
 const isAt = (cell: Cell, game: GameWins, member: RosterMemberResponse) =>
@@ -88,91 +99,71 @@ async function onKeydown(e: KeyboardEvent) {
 </script>
 
 <template>
-  <div
+  <StatisticCard
     ref="root"
     data-test="game-wins-card"
-    class="round-bleed flex aspect-square flex-col gap-1.5 bg-inverse-surface px-4 pt-4 pb-[44px] text-inverse-on-surface sm:rounded-xl"
+    :title="head[0]"
+    :detail="head[1]"
+    :empty="
+      rows.length === 0 || members.length === 0 ? 'Noch keine Runde abgeschlossen.' : undefined
+    "
   >
-    <p v-if="rows.length === 0 || members.length === 0" class="m-auto text-center text-sm">
-      Noch keine Runde abgeschlossen.
-    </p>
-
-    <template v-else>
-      <div
-        data-test="game-wins-head"
-        class="flex items-baseline justify-between gap-2 whitespace-nowrap"
-      >
-        <template v-if="current">
-          <span class="truncate font-bold">
-            {{ current.member.shortName }} · {{ current.game.game }}
-          </span>
-          <span class="text-[13px]">
-            {{ winsOf(current.game, current.member) }} von {{ current.game.rounds }} gewonnen
-          </span>
-        </template>
-        <template v-else>
-          <span class="truncate font-bold">Gewonnene Runden</span>
-          <span class="text-[13px]">{{ total }} {{ total === 1 ? 'Runde' : 'Runden' }}</span>
-        </template>
-      </div>
-
-      <!-- Rows share the height but stop at 32px: after a few rounds there are only a few. The
+    <!-- Rows share the height but stop at 32px: after a few rounds there are only a few. The
            labels size the tracks, so a selected one changes colour, not weight: bold would push
            every cell. -->
-      <div
-        ref="grid"
-        role="grid"
-        aria-label="Spielstärken"
-        class="grid min-h-0 flex-1 content-start gap-0.5 text-xs leading-none"
-        :style="{
-          gridTemplateColumns: `fit-content(92px) repeat(${members.length}, minmax(0, 1fr))`,
-          gridTemplateRows: `auto repeat(${rows.length}, minmax(0, 32px))`,
-        }"
-        @keydown="onKeydown"
-      >
-        <div role="row" class="contents">
-          <span role="columnheader" aria-label="Spiel" />
-          <span
-            v-for="m in members"
-            :key="m.userId"
-            role="columnheader"
-            data-test="game-wins-player"
-            :aria-label="m.fullName"
-            class="rotate-180 self-end justify-self-center pt-0.5 text-[11px] [writing-mode:vertical-rl]"
-            :class="{ 'text-chart-mark-selected': m.userId === current?.member.userId }"
-          >
-            {{ m.shortName }}
-          </span>
-        </div>
-
-        <div v-for="g in rows" :key="g.game" role="row" class="contents">
-          <span
-            role="rowheader"
-            class="truncate self-center pr-1.5 leading-tight"
-            :class="{ 'text-chart-mark-selected': g.game === current?.game.game }"
-          >
-            {{ g.game }}
-          </span>
-          <button
-            v-for="m in members"
-            :key="m.userId"
-            type="button"
-            role="gridcell"
-            :tabindex="isAt(tabStop, g, m) ? 0 : -1"
-            :aria-selected="isAt(current, g, m)"
-            :aria-label="`${m.shortName}, ${g.game}: ${winsOf(g, m)} von ${g.rounds}`"
-            class="cursor-pointer rounded-xs bg-chart-empty outline-chart-mark-selected focus-visible:outline-inverse-on-surface"
-            :class="isAt(current, g, m) ? 'outline-2' : 'focus-visible:outline-2'"
-            @click="toggle(g, m)"
-          >
-            <span
-              class="block size-full scale-(--entered) rounded-xs bg-chart-mark"
-              data-enter="0"
-              :style="{ opacity: strength(shareOf(g, m)) }"
-            />
-          </button>
-        </div>
+    <div
+      ref="grid"
+      role="grid"
+      aria-label="Spielstärken"
+      class="grid min-h-0 flex-1 content-start gap-0.5 text-xs leading-none"
+      :style="{
+        gridTemplateColumns: `fit-content(92px) repeat(${members.length}, minmax(0, 1fr))`,
+        gridTemplateRows: `auto repeat(${rows.length}, minmax(0, 32px))`,
+      }"
+      @keydown="onKeydown"
+    >
+      <div role="row" class="contents">
+        <span role="columnheader" aria-label="Spiel" />
+        <span
+          v-for="m in members"
+          :key="m.userId"
+          role="columnheader"
+          data-test="game-wins-player"
+          :aria-label="m.fullName"
+          class="rotate-180 self-end justify-self-center pt-0.5 text-[11px] [writing-mode:vertical-rl]"
+          :class="{ 'text-chart-mark-selected': m.userId === current?.member.userId }"
+        >
+          {{ m.shortName }}
+        </span>
       </div>
-    </template>
-  </div>
+
+      <div v-for="g in rows" :key="g.game" role="row" class="contents">
+        <span
+          role="rowheader"
+          class="truncate self-center pr-1.5 leading-tight"
+          :class="{ 'text-chart-mark-selected': g.game === current?.game.game }"
+        >
+          {{ g.game }}
+        </span>
+        <button
+          v-for="m in members"
+          :key="m.userId"
+          type="button"
+          role="gridcell"
+          :tabindex="isAt(tabStop, g, m) ? 0 : -1"
+          :aria-selected="isAt(current, g, m)"
+          :aria-label="`${m.shortName}, ${g.game}: ${winsOf(g, m)} von ${g.rounds}`"
+          class="cursor-pointer rounded-xs bg-chart-empty outline-chart-mark-selected focus-visible:outline-inverse-on-surface"
+          :class="isAt(current, g, m) ? 'outline-2' : 'focus-visible:outline-2'"
+          @click="toggle(g, m)"
+        >
+          <span
+            class="block size-full scale-(--entered) rounded-xs bg-chart-mark"
+            data-enter="0"
+            :style="{ opacity: strength(shareOf(g, m)) }"
+          />
+        </button>
+      </div>
+    </div>
+  </StatisticCard>
 </template>

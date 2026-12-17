@@ -11,12 +11,13 @@ import { computed, watch } from 'vue'
 import { getGameShares, getPointsHistory, getRecords } from '@/api/statistics'
 import type { EditionResponse, RosterMemberResponse } from '@/api/types'
 import CardCarousel from '@/ui/CardCarousel.vue'
-import { countdownCard, statisticsCards } from './cards'
+import { countdownCard, statisticsCards, type StatisticId } from './cards'
 import GameSharesCard from './GameSharesCard.vue'
 import GameWinsCard from './GameWinsCard.vue'
 import PointsCalendarCard from './PointsCalendarCard.vue'
 import PointsHistoryCard from './PointsHistoryCard.vue'
 import RecordsCard from './RecordsCard.vue'
+import StatisticCard from './StatisticCard.vue'
 import { useStatistic } from './useStatistic'
 
 const props = defineProps<{
@@ -47,7 +48,7 @@ watch(active, (i) => {
 const hasPoints = computed(
   () => (points.data.value?.rounds.length ?? 0) > 0 && props.members.length > 0,
 )
-const filled = computed<Record<string, boolean>>(() => ({
+const filled = computed<Record<StatisticId, boolean>>(() => ({
   points: hasPoints.value,
   wins: hasPoints.value,
   calendar: hasPoints.value,
@@ -82,19 +83,11 @@ const cards = computed(() => {
           :members="members"
           :me-id="meId"
         />
-        <div
-          v-else
-          data-test="statistics-placeholder"
-          class="round-bleed aspect-square bg-inverse-surface sm:rounded-xl"
-        />
+        <StatisticCard v-else data-test="statistics-placeholder" />
       </template>
       <template #games>
         <GameSharesCard v-if="filled.games" :shares="shares.data.value!" />
-        <div
-          v-else
-          data-test="statistics-placeholder"
-          class="round-bleed aspect-square bg-inverse-surface sm:rounded-xl"
-        />
+        <StatisticCard v-else data-test="statistics-placeholder" />
       </template>
       <template #wins>
         <GameWinsCard
@@ -102,11 +95,7 @@ const cards = computed(() => {
           :history="points.data.value!"
           :members="members"
         />
-        <div
-          v-else
-          data-test="statistics-placeholder"
-          class="round-bleed aspect-square bg-inverse-surface sm:rounded-xl"
-        />
+        <StatisticCard v-else data-test="statistics-placeholder" />
       </template>
       <template #calendar>
         <!-- Worth a look before the first round is finished: the run and its target are known. -->
@@ -117,11 +106,7 @@ const cards = computed(() => {
           :edition="edition"
           :current-round="currentRound"
         />
-        <div
-          v-else
-          data-test="statistics-placeholder"
-          class="round-bleed aspect-square bg-inverse-surface sm:rounded-xl"
-        />
+        <StatisticCard v-else data-test="statistics-placeholder" />
       </template>
       <template #records>
         <RecordsCard
@@ -129,11 +114,7 @@ const cards = computed(() => {
           :games="records.data.value!"
           :members="members"
         />
-        <div
-          v-else
-          data-test="statistics-placeholder"
-          class="round-bleed aspect-square bg-inverse-surface sm:rounded-xl"
-        />
+        <StatisticCard v-else data-test="statistics-placeholder" />
       </template>
     </CardCarousel>
   </div>

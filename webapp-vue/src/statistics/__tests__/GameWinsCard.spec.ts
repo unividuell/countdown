@@ -38,7 +38,7 @@ const make = (h = history, m = members) =>
 type Card = ReturnType<typeof make>
 
 const cell = (w: Card, name: string) => w.get(`[role="gridcell"][aria-label^="${name}"]`)
-const head = (w: Card) => w.get('[data-test="game-wins-head"]').text()
+const head = (w: Card) => w.get('[data-test="statistic-head"]').text()
 
 describe('GameWinsCard', () => {
   it('lists the games by name', () => {

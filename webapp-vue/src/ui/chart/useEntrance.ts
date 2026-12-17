@@ -1,6 +1,11 @@
 import { onMounted, onUnmounted, onUpdated, ref, watch } from 'vue'
-import type { Ref } from 'vue'
+import type { ComponentPublicInstance, Ref } from 'vue'
 import { inBackground, prefersReducedMotion } from '@/ui/motion'
+
+/** What enters: an element, or a component by its root element. */
+type Root = Ref<HTMLElement | ComponentPublicInstance | null>
+const elementOf = (root: Root): HTMLElement | null =>
+  root.value && '$el' in root.value ? root.value.$el : root.value
 
 /**
  * A chart's entrance: `progress` runs from 0 to 1 over `ms`, once, when half of `root` is in view —
@@ -11,7 +16,7 @@ import { inBackground, prefersReducedMotion } from '@/ui/motion'
  *                       │ ▲
  *                 (pause)─┘ (play): goes on from there
  */
-export function useEntrance(root: Ref<HTMLElement | null>, ms: number) {
+export function useEntrance(root: Root, ms: number) {
   // Without an observer nothing would ever start it: rest.
   const progress = ref(typeof IntersectionObserver === 'function' ? 0 : 1)
   const playing = ref(false)
@@ -45,7 +50,8 @@ export function useEntrance(root: Ref<HTMLElement | null>, ms: number) {
   }
 
   onMounted(() => {
-    if (progress.value === 1 || !root.value) return
+    const el = elementOf(root)
+    if (progress.value === 1 || !el) return
     observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry?.isIntersecting) return
@@ -54,7 +60,7 @@ export function useEntrance(root: Ref<HTMLElement | null>, ms: number) {
       },
       { threshold: 0.5 },
     )
-    observer.observe(root.value)
+    observer.observe(el)
   })
 
   onUnmounted(() => {
@@ -85,14 +91,14 @@ function enteredAt(progress: number, at: number, span: number): number {
  * restyle everything below it, 6 ms instead of 0.5.
  */
 export function useMarksEntrance(
-  root: Ref<HTMLElement | null>,
+  root: Root,
   { ms, span = 0.3 }: { ms: number; span?: number },
 ): void {
   const { progress } = useEntrance(root, ms)
   const written = new WeakMap<HTMLElement, number>()
 
   function draw(): void {
-    for (const mark of root.value?.querySelectorAll<HTMLElement>('[data-enter]') ?? []) {
+    for (const mark of elementOf(root)?.querySelectorAll<HTMLElement>('[data-enter]') ?? []) {
       const entered = enteredAt(progress.value, Number(mark.dataset.enter), span)
       if ((written.get(mark) ?? 1) === entered) continue
 

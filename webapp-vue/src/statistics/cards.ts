@@ -5,7 +5,9 @@ export const statisticsCards = [
   { id: 'wins', label: 'Spielstärken' },
   { id: 'calendar', label: 'Punktekalender' },
   { id: 'records', label: 'Rekorde' },
-]
+] as const
+
+export type StatisticId = (typeof statisticsCards)[number]['id']
 
 /** In front of them while the countdown runs. */
 export const countdownCard = { id: 'countdown', label: 'Countdown' }

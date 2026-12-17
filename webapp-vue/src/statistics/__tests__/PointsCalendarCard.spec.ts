@@ -53,7 +53,7 @@ type Card = ReturnType<typeof make>
 
 const cell = (w: Card, round: number) => w.get(`[data-round="${round}"]`)
 const kinds = (w: Card) => w.findAll('[role="gridcell"]').map((c) => c.attributes('data-kind'))
-const head = (w: Card) => w.get('[data-test="points-calendar-head"]').text()
+const head = (w: Card) => w.get('[data-test="statistic-head"]').text()
 const foot = (w: Card) => w.get('[data-test="points-calendar-foot"]').text()
 const tap = (w: Card, round: number) => cell(w, round).trigger('click')
 const share = (w: Card, round: number) =>
@@ -144,7 +144,7 @@ describe('PointsCalendarCard', () => {
   ])('names %s', async (_name, round, title, detail) => {
     const w = make()
     await tap(w, round)
-    const [left, right] = w.get('[data-test="points-calendar-head"]').element.children
+    const [left, right] = w.get('[data-test="statistic-head"]').element.children
     expect(left!.textContent).toBe(title)
     expect(right!.textContent).toBe(detail)
   })

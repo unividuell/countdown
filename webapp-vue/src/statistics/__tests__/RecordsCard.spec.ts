@@ -36,7 +36,7 @@ const games: GameRecords[] = [
 
 const make = (g = games) => mount(RecordsCard, { props: { games: g, members } })
 type Card = ReturnType<typeof make>
-const head = (w: Card) => w.get('[data-test="records-head"]').text()
+const head = (w: Card) => w.get('[data-test="statistic-head"]').text()
 const field = (w: Card, id: string) => w.get(`[data-test="record-${id}"]`)
 const chip = (w: Card, name: string) =>
   w.findAll('[data-test="records-legend"] button').find((b) => b.text() === name)!

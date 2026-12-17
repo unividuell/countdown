@@ -83,7 +83,8 @@ breakpoints upward (`sm:`/`md:` add, never `md:`-down to fix a desktop layout wr
   them. Each card keeps its bottom 44 px free, the dot bar sits over it with
   `pointer-events-none` and only the buttons take the pointer — else a swipe starting there hits
   the bar, not the scroller. The carousel owns the `round-bleed`; each item cancels its card's own
-  (`*:mx-0!`), so a slot renders exactly one root. `CardCarousel`.
+  (`*:mx-0!`), so a slot renders exactly one root. `CardCarousel`; every statistic gets ground, head
+  and free bottom from `StatisticCard`.
 - **A dot that changes turns over, it does not fade.** `flipFrames` in `ui/flipdot/board.ts` is the one
   dot's flip, shared by the boards and the carousel; what differs is only the look it swaps.
 - **A chart draws from one `progress` (0 to 1) and rests at 1.** `useEntrance` runs it once when the
@@ -274,7 +275,7 @@ the ancestor chain answers all three. `HueWheel`.
 - **Every `<button>` states `cursor-pointer`.** Tailwind v4's preflight resets buttons to
   `cursor: default`; add `disabled:cursor-not-allowed` where it can be disabled.
 
-- **A grid of buttons is one tab stop.** `role="grid"`, one cell has `tabindex="0"`: the last
+- **A `role="grid"` is one tab stop.** One cell has `tabindex="0"`: the last
   selected, kept through a deselect. The arrows move selection and focus together and prevent the
   default, or a scroller around it moves too. `GameWinsCard`.
 

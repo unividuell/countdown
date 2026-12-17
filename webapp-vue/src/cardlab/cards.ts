@@ -13,7 +13,7 @@ export interface CardLabEntry {
   component: Component
 }
 
-/** Every card the community page shows instead of a game, in index order. */
+/** Every card the community page shows instead of a game or under it, in index order. */
 export const cardLabList: readonly CardLabEntry[] = [
   { id: 'countdown', title: 'Countdown', component: CountdownLab },
   { id: 'no-date', title: 'Noch kein Termin', component: NoDateLab },

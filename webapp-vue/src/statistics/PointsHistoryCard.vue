@@ -22,6 +22,7 @@ import { useEntrance } from '@/ui/chart/useEntrance'
 import { prefersReducedMotion } from '@/ui/motion'
 import { roundLabel } from '@/ui/ramp/posterText'
 import PlayerLegend from './PlayerLegend.vue'
+import StatisticCard from './StatisticCard.vue'
 
 const props = defineProps<{
   history: PointsHistory
@@ -29,7 +30,7 @@ const props = defineProps<{
   meId?: string | undefined
 }>()
 
-const root = useTemplateRef<HTMLElement>('root')
+const root = useTemplateRef('root')
 // The same length however many rounds: a long edition runs faster, not longer.
 const { progress, playing, play, pause } = useEntrance(root, 8000)
 /** Nothing would move, so there is nothing to play. */
@@ -88,53 +89,49 @@ const caption = computed(() => {
 </script>
 
 <template>
-  <div
+  <StatisticCard
     ref="root"
     data-test="points-history-card"
-    class="round-bleed flex aspect-square flex-col gap-1.5 bg-inverse-surface px-4 pt-4 pb-[44px] text-inverse-on-surface sm:rounded-xl"
+    title="Punkteverlauf"
+    :detail="caption"
+    :empty="
+      numbers.length === 0 || members.length === 0 ? 'Noch keine Runde abgeschlossen.' : undefined
+    "
   >
-    <p v-if="numbers.length === 0 || members.length === 0" class="m-auto text-center text-sm">
-      Noch keine Runde abgeschlossen.
-    </p>
-
-    <template v-else>
-      <div class="flex items-center gap-2 whitespace-nowrap">
-        <span class="self-baseline truncate font-bold">Punkteverlauf</span>
-        <span class="ml-auto self-baseline text-[13px] tabular-nums">{{ caption }}</span>
-        <!-- 44px to tap, without making the head taller. -->
-        <button
-          v-if="!still"
-          type="button"
-          data-test="points-play"
-          class="-my-3 -mr-3 flex size-11 cursor-pointer items-center justify-center"
-          :aria-label="control.label"
-          @click="control.act()"
-        >
-          <component :is="control.icon" class="size-5" />
-        </button>
-      </div>
-
-      <div class="min-h-0 flex-1">
-        <LineChart
-          label="Punkteverlauf je Spieler"
-          :xs="xs"
-          :series="series"
-          :selected="selected"
-          :x-labels="[
-            `Runde ${roundLabel(numbers[0]!)}`,
-            numbers.length > 1 ? roundLabel(numbers.at(-1)!) : '',
-          ]"
-          :marker="phaseTwo"
-          :progress="progress"
-        />
-      </div>
-
-      <PlayerLegend
-        data-test="points-legend"
-        :members="members"
-        :selected="selected"
-        @toggle="toggle"
-      />
+    <template #action>
+      <!-- 44px to tap, without making the head taller. -->
+      <button
+        v-if="!still"
+        type="button"
+        data-test="points-play"
+        class="-my-3 -mr-3 flex size-11 cursor-pointer items-center justify-center"
+        :aria-label="control.label"
+        @click="control.act()"
+      >
+        <component :is="control.icon" class="size-5" />
+      </button>
     </template>
-  </div>
+
+    <div class="min-h-0 flex-1">
+      <LineChart
+        label="Punkteverlauf je Spieler"
+        :xs="xs"
+        :series="series"
+        :selected="selected"
+        :x-labels="[
+          `Runde ${roundLabel(numbers[0]!)}`,
+          numbers.length > 1 ? roundLabel(numbers.at(-1)!) : '',
+        ]"
+        :marker="phaseTwo"
+        :progress="progress"
+      />
+    </div>
+
+    <PlayerLegend
+      data-test="points-legend"
+      :members="members"
+      :selected="selected"
+      @toggle="toggle"
+    />
+  </StatisticCard>
 </template>
