@@ -29,6 +29,7 @@ describe('DonutChart', () => {
     const marked = w.findAll('path[data-selected="true"]')
     expect(marked).toHaveLength(1)
     expect(marked[0]!.attributes('aria-label')).toContain('Alpha')
+    expect(w.findAll('path').map((p) => p.attributes('aria-pressed'))).toEqual(['true', 'false'])
   })
 
   it('renders the centre slot', () => {

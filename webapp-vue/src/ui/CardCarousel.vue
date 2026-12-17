@@ -69,21 +69,29 @@ const FLIP = 0.15
 // The running mouse drag; `null` between drags. `moved` is set once the slop is passed.
 let press: { x: number; left: number; moved: boolean } | null = null
 const dragging = ref(false)
+let snapBack: number | undefined
 
 function onPointerDown(e: PointerEvent) {
   const el = scroller.value
   if (!el || e.pointerType !== 'mouse' || e.button !== 0) return
   press = { x: e.clientX, left: el.scrollLeft, moved: false }
+  swallowClick = false // a drag let go outside the scroller left one over
 }
 
 function onPointerMove(e: PointerEvent) {
   const el = scroller.value
   if (!el || !press) return
+  // Released outside before the slop, so nothing was captured and no `pointerup` came.
+  if (e.buttons === 0) {
+    press = null
+    return
+  }
 
   const dx = e.clientX - press.x
   if (!press.moved) {
     if (Math.abs(dx) <= SLOP_PX) return
     press.moved = true
+    window.clearTimeout(snapBack) // of the drag just before
     dragging.value = true
     try {
       el.setPointerCapture(e.pointerId)
@@ -111,8 +119,8 @@ function onPointerUp(e: PointerEvent) {
   goTo(Math.min(last, Math.max(0, from + step)))
 
   // Snapping returns once the glide has had its time; turning it on mid-glide would jump.
-  window.setTimeout(() => (dragging.value = false), 400)
-  swallowClick = true
+  snapBack = window.setTimeout(() => (dragging.value = false), 400)
+  swallowClick = e.type === 'pointerup' // a cancelled drag ends in no click
 }
 
 // The click that ends a drag is no click.

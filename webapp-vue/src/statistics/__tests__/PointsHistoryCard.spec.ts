@@ -77,6 +77,14 @@ describe('PointsHistoryCard', () => {
     expect(ends(w)).toContain('Leel')
   })
 
+  it('tells the sums of those selected, or of all', async () => {
+    const w = make()
+    const told = () => w.get('[role="img"]').attributes('aria-label')
+    expect(told()).toBe('Punkteverlauf: Fry 6')
+    await chip(w, 'Fry').trigger('click')
+    expect(told()).toBe('Punkteverlauf: Leel 2, Fry 6, Kif 0')
+  })
+
   it('starts with everyone alike when the viewer does not play', () => {
     expect(pressed(make({ meId: 'u-admin' }))).toEqual([])
     expect(pressed(make({ meId: undefined }))).toEqual([])

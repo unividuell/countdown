@@ -54,6 +54,7 @@ const { progress: fan } = useEntrance(root, 700)
             class="cursor-pointer stroke-on-chart-mark outline-none focus-visible:stroke-inverse-on-surface focus-visible:stroke-2"
             tabindex="0"
             role="button"
+            :aria-pressed="a.key === selected"
             :aria-label="`${a.label}: ${a.value}`"
             @click="emit('select', a.key)"
             @keydown.enter.prevent="emit('select', a.key)"

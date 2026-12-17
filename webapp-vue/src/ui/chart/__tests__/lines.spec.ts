@@ -72,6 +72,19 @@ describe('layoutLines', () => {
     expect(right('FRY', 24)).toBeGreaterThan(right('HRMS', 24))
   })
 
+  it('leaves room for four-digit ticks', () => {
+    const left = (value: number) =>
+      layoutLines({
+        xs: [-1, 0],
+        series: [{ key: 'a', label: 'A', color: '#fff', values: [0, value] }],
+        width: 300,
+        height: 200,
+      }).plot.left
+    // "1000" ends 6px left of the plot.
+    expect(left(1200)).toBeGreaterThanOrEqual(6 + 4 * 6.7)
+    expect(left(120)).toBe(left(12))
+  })
+
   it('draws a line per series', () => {
     expect(layout.paths.map((p) => p.key)).toEqual(['a', 'b'])
     expect(layout.paths[1]!.path).toMatch(/^M.*L.*L/)

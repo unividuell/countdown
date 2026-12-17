@@ -78,6 +78,14 @@ function toggle(userId: string) {
     : [...selected.value, userId]
 }
 
+/** The chart in words: the sums of those selected, or of all. */
+const told = computed(() => {
+  const shown = series.value.filter(
+    (s) => selected.value.length === 0 || selected.value.includes(s.key),
+  )
+  return `Punkteverlauf: ${shown.map((s) => `${s.label} ${s.values.at(-1)}`).join(', ')}`
+})
+
 const caption = computed(() => {
   const count = numbers.value.length
   if (progress.value === 1) return `${count} ${count === 1 ? 'Runde' : 'Runden'}`
@@ -114,7 +122,7 @@ const caption = computed(() => {
 
     <div class="min-h-0 flex-1">
       <LineChart
-        label="Punkteverlauf je Spieler"
+        :label="told"
         :xs="xs"
         :series="series"
         :selected="selected"

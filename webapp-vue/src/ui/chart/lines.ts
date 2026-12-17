@@ -9,7 +9,7 @@ export interface LineSeries {
   values: number[]
 }
 
-/** Room around the plot: tick labels, the marker's name, x labels. Right: see `endRoom`. */
+/** Room around the plot: three-digit tick labels, the marker's name, x labels. Right: `endRoom`. */
 const MARGIN = { left: 28, top: 14, bottom: 18 }
 
 /** From a line's end to its name. */
@@ -77,9 +77,10 @@ export function layoutLines(input: {
 }) {
   const { xs, series, width, height } = input
   const top = Math.max(1, ...series.flatMap((s) => s.values))
+  const left = Math.max(MARGIN.left, 7 + String(top).length * DIGIT)
   const plot = {
-    left: MARGIN.left,
-    right: Math.max(MARGIN.left, width - endRoom(series, top)),
+    left,
+    right: Math.max(left, width - endRoom(series, top)),
     top: MARGIN.top,
     bottom: Math.max(MARGIN.top, height - MARGIN.bottom),
   }

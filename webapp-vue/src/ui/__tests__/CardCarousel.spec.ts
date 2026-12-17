@@ -133,7 +133,7 @@ describe('CardCarousel', () => {
 
   describe('mouse drag', () => {
     const press = (x: number, pointerType = 'mouse') =>
-      ({ pointerType, button: 0, clientX: x, pointerId: 1 }) as const
+      ({ pointerType, button: 0, buttons: 1, clientX: x, pointerId: 1 }) as const
 
     async function drag(from: number, to: number, pointerType = 'mouse') {
       const m = mountCarousel()
@@ -179,6 +179,38 @@ describe('CardCarousel', () => {
       const { el, scroller } = await drag(200, 100)
       await scroller.trigger('pointercancel', press(0))
       expect(el.scrollTo).toHaveBeenCalledWith({ left: 0, behavior: 'smooth' })
+    })
+
+    it('lets go of a press that was released outside', async () => {
+      const { w, el } = mountCarousel()
+      const scroller = w.find('[data-test="carousel-scroller"]')
+      await scroller.trigger('pointerdown', press(200))
+      // Back over the cards, the button long up.
+      await scroller.trigger('pointermove', { ...press(100), buttons: 0 })
+      expect(el.scrollLeft).toBe(0)
+      await scroller.trigger('pointermove', press(50))
+      expect(el.scrollLeft).toBe(0)
+    })
+
+    it('swallows no later click after a cancelled drag', async () => {
+      const { w, scroller } = await drag(200, 100)
+      await scroller.trigger('pointercancel', press(0))
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+      w.find('i').element.dispatchEvent(click)
+      expect(click.defaultPrevented).toBe(false)
+    })
+
+    it('keeps snapping off when the next drag follows at once', async () => {
+      vi.useFakeTimers()
+      const { scroller } = await drag(200, 100)
+      await scroller.trigger('pointerup', press(100))
+      await vi.advanceTimersByTimeAsync(300)
+
+      await scroller.trigger('pointerdown', press(200))
+      await scroller.trigger('pointermove', press(100))
+      await vi.advanceTimersByTimeAsync(300)
+      expect(scroller.classes()).toContain('snap-none')
+      vi.useRealTimers()
     })
 
     it('leaves touch to the browser', async () => {
