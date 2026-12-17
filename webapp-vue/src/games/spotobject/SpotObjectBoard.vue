@@ -55,6 +55,11 @@ const {
   locked: toRef(props, 'disabled'),
   resume: () => (props.draftKey === null ? null : loadDraft(storage, props.draftKey)),
   onMove: saveSoon,
+  // A press on the full-screen map travels somewhere new, so the panorama comes back on a fresh
+  // spot — collapse the mini-map rather than let it pop back over it.
+  onTravel: () => {
+    miniMapOpen.value = false
+  },
 })
 
 const storage = deviceStorage()
@@ -97,7 +102,8 @@ watch(sceneState, (state) => emit('scene-state', state), { immediate: true })
  * The map has three sizes and this is the middle one, kept as the *panel's* own flag rather than
  * as a state machine: whether a panorama is open is Google's answer, not ours, so the full-screen
  * size is simply `!pano.visible`. Leaving it standing while the map is full-screen is what makes
- * the way back land on the middle size again.
+ * the way back land on the middle size again — unless the way back is a travel to somewhere new,
+ * which clears the flag (see `onTravel`) so the panorama returns unobstructed.
  */
 const miniMapOpen = ref(false)
 
