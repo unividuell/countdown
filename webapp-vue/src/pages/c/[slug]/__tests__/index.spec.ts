@@ -5,7 +5,9 @@ import type { VNode } from 'vue'
 import * as api from '@/api/communities'
 import type { RoundAssets } from '@/api/assets'
 import * as client from '@/api/client'
+import * as countdownApi from '@/api/countdown'
 import * as rounds from '@/api/rounds'
+import * as statistics from '@/api/statistics'
 import { communityKey } from '@/communities/context'
 import type {
   CommunityResponse,
@@ -16,6 +18,10 @@ import type {
 import { _resetAuthState, useAuth } from '@/auth/useAuth'
 import MemberRow from '@/members/MemberRow.vue'
 import Page from '@/pages/c/[slug]/index.vue'
+import CardCarousel from '@/ui/CardCarousel.vue'
+import { countdownCard, statisticsCards } from '@/statistics/cards'
+import StatisticsSlot from '@/statistics/StatisticsSlot.vue'
+import GameSharesCard from '@/statistics/GameSharesCard.vue'
 import RoundCard from '@/rounds/RoundCard.vue'
 import RoundFallback from '@/communities/fallbacks/RoundFallback.vue'
 import RoundHistory from '@/rounds/RoundHistory.vue'
@@ -42,6 +48,11 @@ vi.mock('@/rounds/RoundHistory.vue', () => ({
 enableAutoUnmount(afterEach)
 beforeEach(_resetCountdownState)
 beforeEach(_resetAuthState)
+// No points and records unless a case says so; unmocked, the slot would fetch for real.
+beforeEach(() => {
+  vi.spyOn(statistics, 'getPointsHistory').mockResolvedValue({ rounds: [], points: {} })
+  vi.spyOn(statistics, 'getRecords').mockResolvedValue([])
+})
 // Unconditional, so a case that fails between `useFakeTimers` and its last assertion cannot leave
 // the rest of the file on a frozen clock. A no-op when the timers are already real.
 afterEach(() => vi.useRealTimers())
@@ -114,11 +125,27 @@ const community: CommunityResponse = {
   viewerIdentity: null,
 }
 
-function mountPage() {
+const withEdition: Partial<CommunityResponse> = {
+  edition: {
+    id: 'e1',
+    label: null,
+    targetAt: '2026-06-25T09:00:00Z',
+    targetTimezone: 'Europe/Berlin',
+    phaseTwoStartRound: null,
+    gamesFromRound: -24,
+    gamesUntilRound: 0,
+    frozen: false,
+  },
+}
+
+function mountPage(over: Partial<CommunityResponse> = {}) {
   return mount(Page, {
     global: {
       provide: {
-        [communityKey as symbol]: { community: ref(community), refresh: async () => {} },
+        [communityKey as symbol]: {
+          community: ref({ ...community, ...over }),
+          refresh: async () => {},
+        },
       },
     },
   })
@@ -244,15 +271,17 @@ describe('community home', () => {
     expect(w.findComponent(RoundCard).exists()).toBe(true)
   })
 
-  // Round card, then the countdown, then the history.
-  it('hangs the countdown alone under the round card', () => {
+  // Round card, then the countdown and the statistics as one carousel, then the history.
+  it('hangs the countdown and the statistics as a carousel under the round card', () => {
     vi.mocked(useRound).mockReturnValue(
       mockUseRound({ stage: 'playing', round: aRoundResponse({ previousRoundNumber: 13 }) }),
     )
     vi.spyOn(api, 'getRoster').mockResolvedValue([])
-    const w = mountPage()
+    const w = mountPage(withEdition)
 
-    expect(w.getComponent(RoundFallback).props('countdownOnly')).toBe(true)
+    const carousel = w.getComponent(CardCarousel)
+    expect(carousel.props('cards')).toEqual([countdownCard, ...statisticsCards])
+    expect(carousel.getComponent(RoundFallback).props('countdownOnly')).toBe(true)
 
     // Sibling order on the page; the fallback renders nothing until the countdown lands.
     const order = (w.vm.$.subTree.children as VNode[])
@@ -261,7 +290,217 @@ describe('community home', () => {
         return t.name ?? t.__name
       })
       .filter((name) => name !== undefined)
-    expect(order).toEqual(['RoundCard', 'RoundFallback', 'RoundHistory'])
+    expect(order).toEqual(['RoundCard', 'StatisticsSlot', 'RoundHistory'])
+  })
+
+  it('hands the statistics the roster in its displayed order', async () => {
+    vi.mocked(useRound).mockReturnValue(mockUseRound({ stage: 'playing', round: aRoundResponse() }))
+    const roster = ['u-2', 'u-1'].map((userId) => ({
+      userId,
+      shortName: userId,
+      fullName: userId,
+      bgColorHex: '#336699',
+      points: { stable: 0 },
+      streak: 0,
+    }))
+    vi.spyOn(api, 'getRoster').mockResolvedValue(roster)
+    const w = mountPage(withEdition)
+    await flushPromises()
+    expect(w.getComponent(StatisticsSlot).props('members')).toEqual(roster)
+  })
+
+  it('loads the statistics only once swiped to', async () => {
+    vi.mocked(useRound).mockReturnValue(mockUseRound({ stage: 'playing', round: aRoundResponse() }))
+    vi.spyOn(api, 'getRoster').mockResolvedValue([])
+    const get = vi
+      .spyOn(statistics, 'getGameShares')
+      .mockResolvedValue([{ id: 'guess-hue', displayName: 'Farbgespür', rounds: 3 }])
+    const w = mountPage(withEdition)
+    await flushPromises()
+    expect(get).not.toHaveBeenCalled()
+
+    w.getComponent(CardCarousel).vm.$emit('update:active', 1)
+    await flushPromises()
+
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(w.findComponent(GameSharesCard).exists()).toBe(true)
+  })
+
+  it('shows the statistics alone under the poster after the target', async () => {
+    vi.mocked(useRound).mockReturnValue(
+      mockUseRound({
+        stage: 'no-game',
+        round: aRoundResponse({
+          round: { number: 1, start: '2026-08-14T10:00:00Z', end: '2026-08-15T10:00:00Z' },
+          game: null,
+        }),
+      }),
+    )
+    vi.spyOn(api, 'getRoster').mockResolvedValue([])
+    vi.spyOn(statistics, 'getGameShares').mockResolvedValue([
+      { id: 'guess-hue', displayName: 'Farbgespür', rounds: 3 },
+    ])
+    const w = mountPage(withEdition)
+    await flushPromises()
+
+    expect(w.getComponent(CardCarousel).props('cards')).toEqual([
+      { id: 'games', label: 'Spielverteilung' },
+    ])
+    expect(w.findComponent(GameSharesCard).exists()).toBe(true)
+
+    // Under the poster, above the history.
+    const slot = w.getComponent(StatisticsSlot).element
+    const history = w.getComponent(RoundHistory).element
+    expect(slot.compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('keeps the countdown alone before the game window', async () => {
+    vi.mocked(useRound).mockReturnValue(
+      mockUseRound({
+        stage: 'no-game',
+        round: aRoundResponse({
+          round: { number: -40, start: '2026-08-14T10:00:00Z', end: '2026-08-15T10:00:00Z' },
+          game: null,
+        }),
+      }),
+    )
+    vi.spyOn(api, 'getRoster').mockResolvedValue([])
+    const get = vi.spyOn(statistics, 'getGameShares').mockResolvedValue([])
+    const w = mountPage(withEdition)
+    await flushPromises()
+
+    expect(w.findComponent(CardCarousel).exists()).toBe(false)
+    expect(w.find('[data-test="statistics-placeholder"]').exists()).toBe(false)
+    expect(get).not.toHaveBeenCalled()
+  })
+
+  it('drops the slot when there is nothing to count', async () => {
+    vi.mocked(useRound).mockReturnValue(
+      mockUseRound({
+        stage: 'no-game',
+        round: aRoundResponse({
+          round: { number: 1, start: '2026-08-14T10:00:00Z', end: '2026-08-15T10:00:00Z' },
+          game: null,
+        }),
+      }),
+    )
+    vi.spyOn(api, 'getRoster').mockResolvedValue([])
+    vi.spyOn(statistics, 'getGameShares').mockResolvedValue([])
+    const w = mountPage(withEdition)
+    await flushPromises()
+
+    expect(w.find('[data-test="statistics-placeholder"]').exists()).toBe(false)
+    expect(w.findComponent(GameSharesCard).exists()).toBe(false)
+    expect(w.findComponent(RoundHistory).exists()).toBe(true)
+  })
+
+  it('swaps the carousel for the poster slot when the target passes', async () => {
+    const hook = mockUseRound({ stage: 'playing', round: aRoundResponse() })
+    const stage = ref<RoundStage>('playing')
+    hook.stage = computed(() => stage.value)
+    vi.mocked(useRound).mockReturnValue(hook)
+    vi.spyOn(api, 'getRoster').mockResolvedValue([])
+    vi.spyOn(statistics, 'getGameShares').mockResolvedValue([
+      { id: 'guess-hue', displayName: 'Farbgespür', rounds: 3 },
+    ])
+    const w = mountPage(withEdition)
+    await flushPromises()
+    expect(w.findComponent(CardCarousel).exists()).toBe(true)
+
+    hook.round.value = aRoundResponse({
+      round: { number: 1, start: '2026-08-14T10:00:00Z', end: '2026-08-15T10:00:00Z' },
+      game: null,
+    })
+    stage.value = 'no-game'
+    await flushPromises()
+
+    expect(w.getComponent(CardCarousel).props('cards')).toEqual([
+      { id: 'games', label: 'Spielverteilung' },
+    ])
+    expect(w.findComponent(GameSharesCard).exists()).toBe(true)
+  })
+
+  // `useRound` reloads only after a 409, so the page itself must refetch at the target; otherwise
+  // the countdown card empties out and the statistics never take over.
+  describe('at the target', () => {
+    const numbered = (number: number, end = '2026-06-25T09:00:00Z') =>
+      aRoundResponse({ round: { number, start: '2026-06-24T09:00:00Z', end } })
+
+    /** The page at `clock` on the client and `serverNow` on the server; the target is 09:00:00. */
+    async function arrive(clock: string, serverNow: string, number: number) {
+      vi.useFakeTimers()
+      vi.setSystemTime(Date.parse(`2026-06-25T${clock}Z`))
+      // The fallback's countdown load sets the shared skew.
+      vi.spyOn(countdownApi, 'getCountdown').mockResolvedValue({
+        serverNow: `2026-06-25T${serverNow}Z`,
+      } as never)
+      const hook = mockUseRound({ stage: 'playing', round: numbered(number) })
+      vi.mocked(hook.reload).mockImplementation(async () => {
+        const ahead = Date.parse(`2026-06-25T${clock}Z`) - Date.parse(`2026-06-25T${serverNow}Z`)
+        const past = Date.now() - ahead >= Date.parse('2026-06-25T09:00:00Z')
+        hook.round.value = numbered(past ? 1 : 0)
+      })
+      vi.mocked(useRound).mockReturnValue(hook)
+      vi.spyOn(api, 'getRoster').mockResolvedValue([])
+      vi.spyOn(statistics, 'getGameShares').mockResolvedValue([])
+      mountPage(withEdition)
+      await flushPromises()
+      return hook
+    }
+
+    it('reloads the round once the clock passes it, and not before', async () => {
+      const hook = await arrive('08:59:55', '08:59:55', 0)
+
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(hook.reload).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(hook.reload).toHaveBeenCalledTimes(1)
+
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(hook.reload).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not reload when it is already past on arrival', async () => {
+      const hook = await arrive('09:00:30', '09:00:30', 1)
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(hook.reload).not.toHaveBeenCalled()
+    })
+
+    // A phone waking up at the target has no network yet.
+    it('tries again while the reload fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const hook = await arrive('08:59:55', '08:59:55', 0)
+      vi.mocked(hook.reload).mockRejectedValueOnce(new Error('offline'))
+
+      await vi.advanceTimersByTimeAsync(6000)
+      expect(hook.reload).toHaveBeenCalledTimes(1)
+
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(hook.reload).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(hook.reload).toHaveBeenCalledTimes(2)
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(hook.reload).toHaveBeenCalledTimes(2)
+    })
+
+    // Before the countdown load has corrected it, the client's clock reads as past the target.
+    it('hands over with a client clock ahead of the server', async () => {
+      const hook = await arrive('09:00:50', '08:59:50', 0)
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(hook.round.value!.round!.number).toBe(0)
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(hook.round.value!.round!.number).toBe(1)
+    })
+
+    it('stops asking when the target has moved away', async () => {
+      const hook = await arrive('08:59:55', '08:59:55', 0)
+      vi.mocked(hook.reload).mockImplementation(async () => {
+        hook.round.value = numbered(-6, '2026-06-26T09:00:00Z')
+      })
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(hook.reload).toHaveBeenCalledTimes(1)
+    })
   })
 
   // A game this build has no renderer for, so the card mounts without a real game under it: only

@@ -33,7 +33,7 @@ const stripLive = ref(false)
 <template>
   <div
     data-test="countdown-card"
-    class="round-bleed flex aspect-square flex-col items-center justify-between bg-inverse-surface py-4 sm:rounded-xl"
+    class="round-bleed flex aspect-square flex-col items-center justify-between bg-inverse-surface pt-4 pb-11 sm:rounded-xl"
   >
     <!-- w-full, not shrink-to-fit: inside an items-center column this block would take its width
          from its widest child, and a widthless <svg viewBox> contributes only its 300px CSS

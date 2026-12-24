@@ -52,4 +52,17 @@ interface RoundPlayVoteRepository : CrudRepository<RoundPlayVote, UUID> {
         """,
     )
     fun votesOfRound(roundGameId: UUID): List<PlayVote>
+
+    /** [votesOfRound] for all rounds of the window [[notOlderThan], [notNewerThan]]. */
+    @Query(
+        """
+        SELECT v.round_play_id AS round_play_id, v.voter_user_id AS voter_user_id, v.value AS value
+        FROM game.round_play_votes v
+        JOIN game.round_plays p ON p.id = v.round_play_id
+        JOIN game.round_games g ON g.id = p.round_game_id
+        WHERE g.edition_id = :editionId
+            AND g.round_number >= :notOlderThan AND g.round_number <= :notNewerThan
+        """,
+    )
+    fun votesOfRounds(editionId: UUID, notOlderThan: Int, notNewerThan: Int): List<PlayVote>
 }
