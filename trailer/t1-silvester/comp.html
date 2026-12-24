@@ -21,7 +21,7 @@
   const END = 96.05
 
   // Frame counts per folder under clips/.
-  const CLIPS = { 'orig-page': 300, 'old-game-1': 120, 'old-game-3': 120, frame: 470, rangeln: 420, stats: 490, reprise: 300 }
+  const CLIPS = { 'orig-page': 300, 'old-game-1': 120, 'old-game-3': 120, frame: 470, rangeln: 420, stats: 401, reprise: 300 }
 
   // All 14 games by ID, one round poster per beat, framed on its name band (raster posters: top).
   // Some show their phase-two poster, in another colour.
@@ -62,9 +62,9 @@
     // and rests, then goes in to the sound switch, on at its beat.
     { t: T(13), clip: 'frame', from: 0, rate: 1, holes: { at: FRAME_HOLES, open: 1.8, close: 2.2 }, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.5, 1)] },
 
-    // 5 The statistics carousel as one take of the page (motion.mjs): the countdown card, the swipe
-    // to the points race on a beat (5 beats in; the take swipes at frame 150), the race, its rest.
-    { t: T(20), clip: 'stats', from: 150 - Math.round(5 * BEAT * 30), rate: 1, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.5, 1)] },
+    // 5 The statistics carousel as one take of the page (motion.mjs), its moves on beats: the points
+    // race, a flight through to the calendar, a swipe to the records.
+    { t: T(20), clip: 'stats', from: 0, rate: 1, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.5, 1)] },
 
     // 7 Fourteen games, one poster per beat, then the line.
     ...posters,

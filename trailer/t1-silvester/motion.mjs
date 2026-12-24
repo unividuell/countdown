@@ -255,32 +255,40 @@ if (want('rangeln')) {
 }
 
 if (want('stats')) {
-  // Chapters 9 and 10: the card-lab carousel, countdown card (index 0) then the points race
-  // (index 1). 140 rounds, 10 players, 1 open, FRY unpicked so all lines run alike. The comp picks
-  // the hold on index 0 by its start frame; the take holds longer. The swipe is driven per frame
-  // (eased, SWIPE frames): a smooth scroll would run in real time, beside the paused clock.
-  const [HOLD, SWIPE, FRAMES] = [150, 12, 490]
+  // Chapters 9 and 10 (24 beats from T(20)): the card-lab statistics carousel, options hidden. The
+  // points race from frame 0 (index 1, FRY unpicked so all lines run alike), a flight through to
+  // the calendar (4), a swipe to the records (5). Moves start and land on beats (BEAT_S, the comp's
+  // BEAT); the spare time is the rest after the race. Swipes are driven per frame, eased: a smooth
+  // scroll would run in real time, beside the paused clock.
+  const BEAT_S = 0.5453
+  const f = (beat) => Math.round(beat * BEAT_S * 30)
+  const MOVES = [{ from: 1, to: 4, at: f(15), until: f(18) }, { from: 4, to: 5, at: f(21), until: f(22) }]
+  const FRAMES = f(24) + 8
   const { browser, page } = await session('/c/huettehuette/card-lab/statistics', { height: 640, ...LIGHT })
-  for (const id of ['rounds-140', 'players-10', 'left-1']) await page.locator(`[data-test="card-lab-${id}"]`).click()
 
   // Unpicked off screen: a real click would scroll the carousel onto the card and start its race.
   await page.locator('[data-test="points-legend"] button', { hasText: 'FRY' }).evaluate((b) => b.click())
+  await page.addStyleTag({ content: `
+    [data-test="carousel-scroller"] { scroll-snap-type: none !important; scroll-behavior: auto !important }
+    section:has([data-test^="card-lab-rounds"]) { visibility: hidden }` })
   await page.evaluate(() => window.scrollTo(0, 0))
-  await page.addStyleTag({ content: '[data-test="carousel-scroller"] { scroll-snap-type: none !important; scroll-behavior: auto !important }' })
 
+  // Onto the race: it starts once the card is half in view, i.e. with the first frame's tick.
   const scroller = page.locator('[data-test="carousel-scroller"]')
+  const scrollTo = (k) => scroller.evaluate((el, k) => { el.scrollLeft = k * el.clientWidth }, k)
+  await scrollTo(1)
+  await page.waitForTimeout(500)
+
   const head = () => page.locator('[data-test="points-history-card"] [data-test="statistic-head"]').innerText()
-  const before = await head()
-  let [started, rested] = [null, null]
+  let rested = null
   await recordGuarded(page, 'stats', {
     clip: [0, 0, 360, 640], frames: FRAMES,
     step: async (i) => {
-      if (i > HOLD && i <= HOLD + SWIPE) await scroller.evaluate((el, k) => { el.scrollLeft = k * el.clientWidth }, easeInOut((i - HOLD) / SWIPE))
-      if (i <= HOLD) return
+      const move = MOVES.find((m) => i > m.at && i <= m.until)
+      if (move) await scrollTo(move.from + (move.to - move.from) * easeInOut((i - move.at) / (move.until - move.at)))
 
-      const now = await head()
-      if (started === null && now !== before) { started = i; console.log('stats: race starts at frame', i) }
-      if (started !== null && rested === null && /140 Runden/.test(now)) { rested = i; console.log('stats: race rests at frame', i) }
+      if (i === 1) console.log('stats: frame 1 head', JSON.stringify(await head()))
+      if (rested === null && /140 Runden/.test(await head())) { rested = i; console.log('stats: race rests at frame', i, 'leaves at', MOVES[0].at) }
     },
   })
   await browser.close()
