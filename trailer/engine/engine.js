@@ -52,7 +52,7 @@
    * at `rate` clip frames per video frame, a `placeholder` (name of what is still missing) or a
    * `terminal` (lines for terminalState, needs terminal.js). cfg.clips: frame count per folder under
    * clips/. A shot's `grade: 'sepia'` tints picture and card, for the farewell. `dissolve: s` fades
-   * a preceding terminal out over the shot's first s seconds, `holes` keep it in circles longer; `ease: 'in' | 'out'` shapes the cams. cfg.music: track path or { music, overlays } (audio.mjs). cfg.theme: 'dark' (default) or 'light' — stage, cards, captions and fades follow it.
+   * a preceding terminal out over the shot's first s seconds, `holes` keep it in circles longer, closing with a flip; `ease: 'in' | 'out'` shapes the cams. cfg.music: track path or { music, overlays } (audio.mjs). cfg.theme: 'dark' (default) or 'light' — stage, cards, captions and fades follow it.
    */
   function start({ fps = 30, end, music, clips = {}, timeline, theme = 'dark' }) {
     // comp.html calls this from its head, before the parser has opened a body.
@@ -145,11 +145,16 @@
 
       // A dissolve out of a terminal: the previous shot's terminal runs on over the picture, fading.
       // With holes it stays inside them, as if seen through the picture, until they close:
-      //   holes: { at: [[x, y, r], …] (x, y of the frame, r of its width), open: s, close: s }
+      //   holes: { at: [[x, y, r], …] (x, y of the frame, r of its width), flip: s }
       // `at` may also hold one such list per frame of the shot, for holes moving with a camera.
+      // They close like the second half of a flip-dot turn (FLIP_MS 170, ease-in-out): from s on,
+      // the picture opens in each hole from its edge, scaleY 0.12 → 1, the terminal left around it.
+      //   ◯ → ⊖ → ⬭ → ●
       const prev = timeline[timeline.indexOf(shot) - 1]
       const outside = shot.dissolve ? 1 - clamp01(secondsIn / shot.dissolve) : 0
-      const holes = shot.holes ? 1 - clamp01((secondsIn - shot.holes.open) / (shot.holes.close - shot.holes.open)) : 0
+      const turn = shot.holes ? clamp01((secondsIn - shot.holes.flip) / 0.085) : 1
+      const closing = secondsIn >= (shot.holes?.flip ?? Infinity) ? 0.12 + 0.88 * Math.sin((turn * Math.PI) / 2) : 0
+      const holes = turn < 1 ? 1 : 0
       const through = prev?.terminal && !isTerm && Math.max(outside, holes) > 0
       if (through) {
         $('term').style.display = 'block'
@@ -157,9 +162,14 @@
       }
       const [w, h] = [$('stage').clientWidth, $('stage').clientHeight]
       $('term').style.maskImage = through && shot.holes
-        ? [...holesAt(shot.holes.at, frame - shot.first).map(([x, y, r]) =>
-          `radial-gradient(circle at ${x * w}px ${y * h}px, rgba(0,0,0,${holes}) ${r * w}px, transparent ${r * w + 1.5}px)`),
+        ? [...holesAt(shot.holes.at, frame - shot.first).flatMap(([x, y, r]) => [
+          ...(closing ? [`radial-gradient(${r * w}px ${r * w * closing}px at ${x * w}px ${y * h}px, #000 calc(100% - 1.5px), transparent)`] : []),
+          `radial-gradient(circle at ${x * w}px ${y * h}px, #000 ${r * w}px, transparent ${r * w + 1.5}px)`]),
         `linear-gradient(rgba(0,0,0,${outside}), rgba(0,0,0,${outside}))`].join(', ')
+        : ''
+      // Each opening ellipse cuts its hole (exclude: it lies inside the circle under it).
+      $('term').style.maskComposite = through && shot.holes && closing
+        ? [...holesAt(shot.holes.at, frame - shot.first).flatMap(() => ['exclude', 'add']), 'add'].join(', ')
         : ''
       $('term').style.opacity = through && !shot.holes ? outside : 1
 
