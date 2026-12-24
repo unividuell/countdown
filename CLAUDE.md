@@ -62,6 +62,8 @@ Binding project conventions live in [`.claude/guidelines/`](.claude/guidelines/R
   - **[Game content](.claude/guidelines/game-content.md)** — curated puzzle data is a secret in a public repo: never in plaintext, `.local/` → `sops -e`, sample set for tests.
   - **[Game lab](.claude/guidelines/game-lab.md)** — non-prod harness for mini-game review: two-gate, 404 not 403, in-memory round store; the lab adapts to the game, never the reverse.
 
+Raw material that is neither code nor docs (videos, PDFs, 3D models) goes to `assets/<topic>/`.
+
 Design docs (specs + plans) are in `docs/superpowers/`. Reference implementations:
 the **`iam` module** (backend) and **`webapp-vue`** (frontend).
 
