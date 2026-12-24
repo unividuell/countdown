@@ -58,7 +58,7 @@ Zeiten in Musikzeit = Videozeit.
 | 7 | 0:56,8–1:05,5 | 14 Runden-Poster, eins pro Schlag, auf das Namensband gerahmt, fünf davon in Phase 2 (andere Farbe). Nach dem fünften die Textkarte (2 Schläge): „Mehr Abwechslung“, einen Schlag später darunter „viel mehr!“; dann die restlichen neun | Labor (`?ramp=1`) |
 | 8 | 1:05,5–1:14,2 | Trophäe, ~6,5 s, dann „Wer verewigt sich?“ (Wanderpokal: Jeder Editions-Sieger graviert sich ein, für die Ewigkeit. Nur andeuten, nicht erklären). Bis die Aufnahme da ist: Platzhalter | Aufnahme vom Nutzer, folgt |
 | 9 | 1:14,2–1:22,9 Ausklang | Rangeln: volle Mitgliederleiste (fünf Spieler tippen vorher daneben), Fry dreht das `guess-hue`-Rad, trifft genau und überholt alle. Ganzer erster Bildschirm, Spiel sichtbar (kein Spoiler, Original-Spiel) · „Komplett überarbeitet.“ | Labor, hell |
-| 10 | 1:22,9–1:25,1 Gong | „2027 kommen wir wieder zusammen“, leitet die Reprise ein | – |
+| 10 | 1:22,9–1:25,1 Gong | „Wir sehen uns 2027“, leitet die Reprise ein | – |
 | 11 | 1:25,1–1:36,1 Gong, Ausklang | Reprise: Community-Seite baut sich erneut auf, Mitglieder fliegen ein; läuft mit der Musik aus, Blende nach Weiß | lokale App, hell |
 
 Jeder Text steht auf einer eigenen Karte, nie über einem Bild. Kein Gag: `echo-locate` und `gag-source.flac` sind raus.
