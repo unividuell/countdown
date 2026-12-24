@@ -273,16 +273,11 @@ function nameField(n, { FW, FH }) {
   const x0 = Math.round((n.at / (2 * Math.PI) + 0.5) * FW - rw / 2)
   const c = canvasOf(rw, FH), x = c.getContext('2d', { willReadFrequently: true })
   x.font = probe.font
-  x.translate(rw / 2, yb); x.scale(mmU / 4, mmV / 4); x.rotate(n.tilt ?? 0)
+  x.translate(rw / 2, yb); x.scale(mmU / 4, mmV / 4)
   x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n.text, 0, 0)
   const a = x.getImageData(0, 0, rw, FH).data, ink = new Float32Array(rw * FH), when = new Float32Array(rw * FH)
-  // The front runs along the name's own baseline and leans like the hand: key = u + SLOPE * v, in
-  // the name's frame (mm), binned at 20 per mm.
-  const cos = Math.cos(n.tilt ?? 0), sin = Math.sin(n.tilt ?? 0)
-  const key = (i, y) => {
-    const dx = (i - rw / 2) / mmU, dy = (y - yb) / mmV
-    return 20 * (dx * cos + dy * sin + SLOPE * (dy * cos - dx * sin))
-  }
+  // The front runs along the arc and leans like the hand: key = u + SLOPE * v (mm), 20 bins per mm.
+  const key = (i, y) => 20 * ((i - rw / 2) / mmU + (SLOPE * (y - yb)) / mmV)
   let lo = Infinity, hi = -Infinity
   for (let y = 0; y < FH; y++) for (let i = 0; i < rw; i++) {
     const v = a[(y * rw + i) * 4 + 3] / 255
