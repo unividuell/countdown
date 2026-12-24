@@ -56,7 +56,7 @@ Zeiten in Musikzeit = Videozeit.
 | 4 | 0:28,4–0:43,7 (7 Takte) | Neuer Rahmen als eine durchgehende Kamerafahrt, scharf gerendert: Start tief in einem Punkt der Countdown-Karte: ein riesiges Loch, viel größer als das Bild, dahinter das Terminal. Raus, bis der Kreis das Bild beschneidet, weiter bis zur Punktspalte (~1,7 s); die Löcher schließen sich, der obere Punkt flippt. Schnell raus auf die ganze Seite, lange Ruhe mit leichtem Restzoom, ein Tipp auf den Countdown setzt die Kopf-Tafel neu (Ton aus, Mitglieder schon da). Einen Schlag später schnell zum Lautsprecher: aus, dann an, exakt auf dem Schlag (nur sichtbar) | lokale App, hell |
 | 5 | 0:43,7–0:56,8 (6 Takte = 24 Schläge) | Statistik-Karussell (Karten-Labor, 140 Runden, 10 Spieler, 1 offen, FRY abgewählt), ohne Options-Knöpfe, oben bündig. Schlag 0–15 Punkteverlauf (Rennen 8 s), 15–18 Durchflug zum Punktekalender, 18–21 Kalender, 21–22 Wisch zu den Rekorden, 22–24 Rekorde | Labor lokal, hell |
 | 7 | 0:56,8–1:05,5 | 14 Runden-Poster, eins pro Schlag, auf das Namensband gerahmt, fünf davon in Phase 2 (andere Farbe). Nach dem fünften die Textkarte (2 Schläge): „Mehr Abwechslung“, einen Schlag später darunter „viel mehr!“; dann die restlichen neun | Labor (`?ramp=1`) |
-| 8 | 1:05,5–1:14,2 | Trophäe, ~6,5 s, dann „Wer verewigt sich?“ (Wanderpokal: Jeder Editions-Sieger graviert sich ein, für die Ewigkeit. Nur andeuten, nicht erklären). Bis die Aufnahme da ist: Platzhalter | Aufnahme vom Nutzer, folgt |
+| 8 | 1:05,5–1:14,2 (16 Schläge) | Wanderpokal, in three.js gerendert (`trophy/`, Variante B, Gravur blank): 6 Schläge dreht sich der Ring ein, „HütteHütte“ durch die Bohrung lesbar. 2 Schläge „Gewinner für die Ewigkeit“. 8 Schläge Gravur: „Bender“, „Leela“, „Fry“ brennen nacheinander in die obere Stirnfläche, wie von einem unsichtbaren Laser, jeder in eigener Handschrift und Größe, unregelmäßig über den Ring verteilt; der Ring dreht jeden Namen nach hinten, zum Schluss steigt die Kamera über alle drei | `node trophy/render.mjs spin engrave` |
 | 9 | 1:14,2–1:22,9 Ausklang | Rangeln: volle Mitgliederleiste (fünf Spieler tippen vorher daneben), Fry dreht das `guess-hue`-Rad, trifft genau und überholt alle. Ganzer erster Bildschirm, Spiel sichtbar (kein Spoiler, Original-Spiel) · „Komplett überarbeitet.“ | Labor, hell |
 | 10 | 1:22,9–1:25,1 Gong | „Wir sehen uns 2027“, leitet die Reprise ein | – |
 | 11 | 1:25,1–1:36,1 Gong, Ausklang | Reprise: Community-Seite baut sich erneut auf, Mitglieder fliegen ein; läuft mit der Musik aus, Blende nach Weiß | lokale App, hell |
@@ -104,7 +104,7 @@ Prüfung dienen Stichproben-Bilder über alle Shots, verglichen gegen Renders au
   - Vor der Verwendung jede Aufnahme auf „daily“ prüfen.
 - Labor: `deduster?seed=8` (das Gruppenbild ist Pool-Bild 52 von 73; der Seed ändert sich, wenn sich
   der lokale Pool ändert), 14 Game-Header, `echo-locate`-Brett.
-- Trophäe: Bildschirmaufnahme des Nutzers. Wird in Einzelbilder zerlegt und wie ein Clip eingebaut.
+- Trophäe: prozedurales Modell aus der Gravur-Schablone (`assets/trophy/viewer/main.js`, Branch `feature/wanderpokal-gravur-schablone-aa2052`), kopiert nach `trophy/scene.js`.
 
 ## Dem Bauer überlassen
 
@@ -118,5 +118,4 @@ Prüfung dienen Stichproben-Bilder über alle Shots, verglichen gegen Renders au
 
 ## Offen beim Nutzer
 
-- Trophäen-Aufnahme.
 - Ob und wann gepusht wird: Das Repo ist öffentlich, ein Push zeigt die Kampagne vorab.

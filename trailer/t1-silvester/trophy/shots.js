@@ -63,6 +63,6 @@ export const SHOTS = {
   engrave: (t) => {
     const { spin, r } = turned(t), up = ease((t - RISE.from) / (RISE.to - RISE.from))
     const target = lerp([0, 18, -r], [0, 0, 0], up)
-    return { eye: polar(130 + 330 * up, 0, 0.95 + 0.45 * up, target), at: target, spin, written: written(t), dur }
+    return { eye: polar(150 + 310 * up, 0, 0.95 + 0.45 * up, target), at: target, spin, written: written(t), dur }
   },
 }

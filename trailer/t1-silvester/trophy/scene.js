@@ -269,23 +269,30 @@ function nameField(n, { FW, FH }) {
   const mmU = FW / (2 * Math.PI * n.r), mmV = FH / RING, yb = (1 - (n.r - RI) / RING) * FH
   const probe = canvasOf(8, 8).getContext('2d')
   probe.font = `${n.weight} ${n.size * 4}px "${n.font}"`
-  const rw = Math.ceil((probe.measureText(n.text).width / 4) * mmU * 1.3 + 400)
+  const rw = Math.ceil((probe.measureText(n.text).width / 4) * mmU * 1.3 + 800)
   const x0 = Math.round((n.at / (2 * Math.PI) + 0.5) * FW - rw / 2)
   const c = canvasOf(rw, FH), x = c.getContext('2d', { willReadFrequently: true })
   x.font = probe.font
-  x.translate(rw / 2, yb); x.scale(mmU / 4, mmV / 4)
+  x.translate(rw / 2, yb); x.scale(mmU / 4, mmV / 4); x.rotate(n.tilt ?? 0)
   x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n.text, 0, 0)
   const a = x.getImageData(0, 0, rw, FH).data, ink = new Float32Array(rw * FH), when = new Float32Array(rw * FH)
-  // Column order of the front: x + SLOPE * (y - baseline), so the cut leans like the hand.
-  const col = (i, y) => i + SLOPE * (y - yb) + SLOPE * FH
-  const cols = Math.ceil(rw + 2 * SLOPE * FH) + 1, mass = new Float64Array(cols + 1)
+  // The front runs along the name's own baseline and leans like the hand: key = u + SLOPE * v, in
+  // the name's frame (mm), binned at 20 per mm.
+  const cos = Math.cos(n.tilt ?? 0), sin = Math.sin(n.tilt ?? 0)
+  const key = (i, y) => {
+    const dx = (i - rw / 2) / mmU, dy = (y - yb) / mmV
+    return 20 * (dx * cos + dy * sin + SLOPE * (dy * cos - dx * sin))
+  }
+  let lo = Infinity, hi = -Infinity
   for (let y = 0; y < FH; y++) for (let i = 0; i < rw; i++) {
     const v = a[(y * rw + i) * 4 + 3] / 255
     ink[y * rw + i] = v
-    if (v > 0) mass[Math.floor(col(i, y)) + 1] += v
+    if (v > 0) { const k = key(i, y); lo = Math.min(lo, k); hi = Math.max(hi, k) }
   }
+  const cols = Math.ceil(hi - lo) + 2, mass = new Float64Array(cols + 1), bin = (i, y) => Math.min(cols - 1, Math.max(0, Math.floor(key(i, y) - lo)))
+  for (let y = 0; y < FH; y++) for (let i = 0; i < rw; i++) if (ink[y * rw + i] > 0) mass[bin(i, y) + 1] += ink[y * rw + i]
   for (let i = 1; i <= cols; i++) mass[i] += mass[i - 1]
-  for (let y = 0; y < FH; y++) for (let i = 0; i < rw; i++) when[y * rw + i] = mass[Math.floor(col(i, y)) + 1] / mass[cols]
+  for (let y = 0; y < FH; y++) for (let i = 0; i < rw; i++) when[y * rw + i] = mass[bin(i, y) + 1] / mass[cols]
   return { x0, rw, ink, when }
 }
 const fields = NAMES.map((n) => nameField(n, top))
