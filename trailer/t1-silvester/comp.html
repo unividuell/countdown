@@ -24,7 +24,7 @@
   const CLIPS = { 'orig-page': 300, 'old-game-1': 120, 'old-game-3': 120, frame: 470, rangeln: 420, stats: 401, reprise: 300 }
 
   // All 14 games by ID, one round poster per beat, framed on its name band (raster posters: top).
-  // Some show their phase-two poster, in another colour.
+  // Some show their phase-two poster, in another colour. After the fifth, two beats for the line.
   const GAMES = ['copy-blocks', 'deduster', 'echo-locate', 'find-pattern', 'guess-hue', 'match-scale', 'mix-color',
     'paint-ratio', 'place-patch', 'push-luck', 'song-snippet', 'spot-object', 'stack-floor', 'turn-pipes']
   const PHASE_TWO = ['deduster', 'guess-hue', 'mix-color', 'song-snippet', 'turn-pipes']
@@ -36,12 +36,17 @@
   }
   const posters = GAMES.map((id, k) => {
     const key = `${PHASE_TWO.includes(id) ? 'poster2' : 'poster'}-${id}`
-    return { t: T(26) + k * BEAT, src: `shots/${key}.png`, cams: [posterCam(key, 1), posterCam(key, 0.9)] }
+    return { t: T(26) + (k < 5 ? k : k + 2) * BEAT, src: `shots/${key}.png`, cams: [posterCam(key, 1), posterCam(key, 0.9)] }
   })
 
   // Text never lies over a picture: every line stands on a card of its own.
   const big = (text) => `<div class="big">${text}</div>`
   const say = (text) => `<div class="say">${text}</div>`
+
+  // The line, and a beat later its answer under it: held in place from the start, so the first
+  // line does not move when the second comes in.
+  const more = (secondsIn) => `${say('Mehr Abwechslung')}
+    <div class="say" style="visibility:${secondsIn >= BEAT ? 'visible' : 'hidden'}">viel mehr!</div>`
 
   const timeline = [
     // 1–2 Farewell, sepia, one cut on each of the intro's six hits (two groups of three, bars 2–4
@@ -66,9 +71,10 @@
     // race, a flight through to the calendar, a swipe to the records.
     { t: T(20), clip: 'stats', from: 0, rate: 1, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.5, 1)] },
 
-    // 7 Fourteen games, one poster per beat, then the line.
-    ...posters,
-    { t: T(26) + 14 * BEAT, card: say('Mehr Abwechslung') },
+    // 7 Fourteen games, one poster per beat; after five the line, its answer on the next beat.
+    ...posters.slice(0, 5),
+    { t: T(26) + 5 * BEAT, card: more },
+    ...posters.slice(5),
 
     // 8 The trophy, then the question.
     { t: T(30), placeholder: 'Trophäe' },
