@@ -1,6 +1,7 @@
 package org.unividuell.countdown.core.game
 
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -13,10 +14,12 @@ import org.unividuell.countdown.core.community.CommunityEdition
 import org.unividuell.countdown.core.community.anEdition
 import org.unividuell.countdown.core.community.internal.CommunityEditionRepository
 import org.unividuell.countdown.core.community.internal.CommunityRepository
+import org.unividuell.countdown.core.game.internal.JudgedPlay
 import org.unividuell.countdown.core.game.internal.RoundGameStore
 import org.unividuell.countdown.core.game.internal.RoundPlay
 import org.unividuell.countdown.core.game.internal.RoundPlayRepository
 import org.unividuell.countdown.core.game.internal.RoundPlayVoteRepository
+import org.unividuell.countdown.core.game.internal.personalBestOf
 import org.unividuell.countdown.core.iam.User
 import org.unividuell.countdown.core.iam.internal.UserRepository
 import tools.jackson.databind.ObjectMapper
@@ -28,6 +31,7 @@ import java.util.UUID
 @Transactional
 class RecordsQueryTest(
     @Autowired val query: RecordsQuery,
+    @Autowired val catalog: GameCatalog,
     @Autowired val store: RoundGameStore,
     @Autowired val plays: RoundPlayRepository,
     @Autowired val votes: RoundPlayVoteRepository,
@@ -127,6 +131,18 @@ class RecordsQueryTest(
 
         records.higherIsBetter shouldBe true
         records.records shouldBe mapOf(fry to 49.0)
+    }
+
+    @Test
+    fun `every game of the catalogue says what its best is`() {
+        // A play any rule finds its value in: a hit on time, with each field a game reads.
+        val play = JudgedPlay(
+            roundGameId = UUID.randomUUID(), userId = UUID.randomUUID(), qualifies = true, deviation = 1.0, stage = 0,
+            outcome = mapper.readTree("""{"distance":1.0,"height":1,"clicks":1}"""),
+        )
+
+        catalog.ids().filter { personalBestOf(gameType = it, play = play, timed = true) != null } shouldContainExactly
+            catalog.ids()
     }
 
     @Test

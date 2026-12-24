@@ -1,7 +1,6 @@
 package org.unividuell.countdown.core.game.internal
 
 import org.springframework.stereotype.Component
-import org.unividuell.countdown.core.game.FinishedPlay
 import org.unividuell.countdown.core.game.GameOutcome
 import org.unividuell.countdown.core.game.GamePayload
 import org.unividuell.countdown.core.game.GameRandom
@@ -67,12 +66,6 @@ class PushLuckGameType(private val mapper: ObjectMapper) : GameType<PushLuckPara
     override fun requiresReveal(params: PushLuckParams) = false
 
     override fun scoresOnDuration(params: PushLuckParams) = false
-
-    /** The clicks of a run that was secured or reached N. */
-    override fun recordOf(params: PushLuckParams, play: FinishedPlay): Double? =
-        play.outcome?.get("clicks")?.takeIf { play.qualifies && it.isNumber }?.doubleValue()
-
-    override val higherRecordIsBetter = true
 
     override fun stages(params: PushLuckParams) = STAGES
 

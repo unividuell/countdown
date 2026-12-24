@@ -2,13 +2,21 @@ package org.unividuell.countdown.core.game.internal
 
 import org.springframework.stereotype.Component
 import org.unividuell.countdown.core.community.CommunityEdition
-import org.unividuell.countdown.core.game.FinishedPlay
 import org.unividuell.countdown.core.game.VoteTally
 import org.unividuell.countdown.core.game.effectiveQualifies
+import tools.jackson.databind.JsonNode
 import java.util.UUID
 
-/** One guess of the window with the verdict that holds today. */
-data class JudgedPlay(val roundGameId: UUID, val userId: UUID, val play: FinishedPlay)
+/** One guess of the window with the verdict that holds today; the rest as stored. */
+data class JudgedPlay(
+    val roundGameId: UUID,
+    val userId: UUID,
+    /** As peer review and the game master left it. */
+    val qualifies: Boolean,
+    val deviation: Double,
+    val stage: Int,
+    val outcome: JsonNode?,
+)
 
 /**
  * The guesses of an edition's window as peer review and the game master left them. Read and judged
@@ -31,16 +39,14 @@ class JudgedPlays(private val plays: RoundPlayRepository, private val votes: Rou
             JudgedPlay(
                 roundGameId = it.roundGameId,
                 userId = it.userId,
-                play = FinishedPlay(
-                    qualifies = effectiveQualifies(
-                        adminOverride = it.adminOverride,
-                        qualifies = it.qualifies,
-                        tally = tallies[it.id] ?: VoteTally.NONE,
-                    ),
-                    deviation = it.deviation,
-                    stage = it.stage,
-                    outcome = it.outcome,
+                qualifies = effectiveQualifies(
+                    adminOverride = it.adminOverride,
+                    qualifies = it.qualifies,
+                    tally = tallies[it.id] ?: VoteTally.NONE,
                 ),
+                deviation = it.deviation,
+                stage = it.stage,
+                outcome = it.outcome,
             )
         }
     }

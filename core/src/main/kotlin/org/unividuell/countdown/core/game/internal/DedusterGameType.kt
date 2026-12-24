@@ -7,7 +7,6 @@ import org.unividuell.countdown.core.deduster.DedusterImages
 import org.unividuell.countdown.core.deduster.DedusterPool
 import org.unividuell.countdown.core.deduster.DedusterTicks
 import org.unividuell.countdown.core.game.AssetVisibility
-import org.unividuell.countdown.core.game.FinishedPlay
 import org.unividuell.countdown.core.game.GameOutcome
 import org.unividuell.countdown.core.game.GamePayload
 import org.unividuell.countdown.core.game.GameRandom
@@ -141,10 +140,6 @@ class DedusterGameType(
 
     /** The reveal-to-guess span is idle time plus a fixed number of beats — the same for every finisher. */
     override fun scoresOnDuration(params: DedusterParams) = false
-
-    /** A run cut short averages fewer, easier tiles. */
-    override fun recordOf(params: DedusterParams, play: FinishedPlay): Double? =
-        play.deviation.takeIf { play.qualifies }
 
     /** Without the server's span: the reactions alone are checked. */
     override fun judge(params: DedusterParams, guess: JsonNode): Judgement =

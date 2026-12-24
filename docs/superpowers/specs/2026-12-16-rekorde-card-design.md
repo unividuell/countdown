@@ -30,7 +30,8 @@ sinnvollen Spiel seinen Rekord sehen (Vorgabe des Nutzers).
 
 ## Was ein Rekord ist
 
-Den Wert nennt das Spiel selbst (`GameType.recordOf`), aus einer abgeschlossenen, abgegebenen Runde:
+Eine Funktion nennt ihn für alle Spiele (`personalBestOf`), aus einer abgeschlossenen, abgegebenen Runde.
+Die Spiele selbst wissen nichts von Rekorden; ein Test verlangt für jedes eine Regel:
 
 | Spiel | Rekord |
 |---|---|
@@ -42,7 +43,7 @@ Den Wert nennt das Spiel selbst (`GameType.recordOf`), aus einer abgeschlossenen
 | `push-luck` | meiste Klicks, nur gesichert oder am Ziel |
 | `copy-blocks`, `find-pattern`, `place-patch`, `spot-object`, `turn-pipes` | schnellste Zeit, nur gelöst |
 
-Die letzte Zeile ist die Vorgabe des Frameworks: Wo die Dauer zählt, ist sie der Rekord.
+Letzte Zeile: Wo die Dauer zählt, ist sie der Rekord.
 
 - Gestrichene Tipps zählen nicht, vom Spielleiter bestätigte schon (`effectiveQualifies`).
 - Ein Spiel ohne Rekord fehlt. Die Zeitspiele fehlen deshalb in Phase 1: **kein Spoiler**, dass es

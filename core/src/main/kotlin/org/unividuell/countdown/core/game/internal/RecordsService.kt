@@ -21,19 +21,22 @@ class RecordsService(
         return roundsOf(edition).groupBy { it.gameType }.mapNotNull { (gameType, rounds) ->
             val handle = catalog.handle(gameType) ?: return@mapNotNull null
 
-            val values = rounds.flatMap { round ->
-                playsByRound[round.id].orEmpty().mapNotNull { judged ->
-                    handle.recordOf(params = round.params, play = judged.play)?.let { judged.userId to it }
+            val bests = rounds.flatMap { round ->
+                val timed = handle.scoresOnDuration(round.params)
+
+                playsByRound[round.id].orEmpty().mapNotNull { play ->
+                    personalBestOf(gameType = gameType, play = play, timed = timed)?.let { play.userId to it }
                 }
             }
-            if (values.isEmpty()) return@mapNotNull null
+            // One direction per game, so any of its bests tells it.
+            val higherIsBetter = bests.firstOrNull()?.second?.higherIsBetter ?: return@mapNotNull null
 
             GameRecords(
                 id = gameType,
                 displayName = handle.displayName,
-                higherIsBetter = handle.higherRecordIsBetter,
-                records = values.groupBy(keySelector = { it.first }, valueTransform = { it.second })
-                    .mapValues { (_, own) -> if (handle.higherRecordIsBetter) own.max() else own.min() },
+                higherIsBetter = higherIsBetter,
+                records = bests.groupBy(keySelector = { it.first }, valueTransform = { it.second.value })
+                    .mapValues { (_, own) -> if (higherIsBetter) own.max() else own.min() },
             )
         }
     }

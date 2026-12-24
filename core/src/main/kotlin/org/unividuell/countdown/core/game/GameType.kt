@@ -105,15 +105,6 @@ data class StepContext(
     val earlier: List<JsonNode?>,
 )
 
-/** A finished play as far as a personal best is read from it; [deviation] and [stage] as stored. */
-data class FinishedPlay(
-    /** As peer review and the game master left it. */
-    val qualifies: Boolean,
-    val deviation: Double,
-    val stage: Int,
-    val outcome: JsonNode?,
-)
-
 /**
  * A game the framework can announce.
  *
@@ -274,17 +265,6 @@ interface GameType<P : Any> {
      * called once per round: at materialisation for a real round, on first need for a lab round.
      */
     fun produceAssets(params: P): List<RoundAsset> = emptyList()
-
-    /**
-     * What this play is worth as a personal best, comparable across rounds and phases; `null` when it
-     * is none. The default covers the games that are right or wrong and score on time: the duration
-     * of a hit in milliseconds, nothing in an untimed round.
-     */
-    fun recordOf(params: P, play: FinishedPlay): Double? =
-        play.deviation.takeIf { play.qualifies && scoresOnDuration(params) }
-
-    /** Whether a larger [recordOf] is the better one, e.g. `stack-floor`'s floors. */
-    val higherRecordIsBetter: Boolean get() = false
 }
 
 /**

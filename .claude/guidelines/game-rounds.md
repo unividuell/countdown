@@ -141,10 +141,10 @@ outcome. `requiresReveal` and `scoresOnDuration` are two questions (`deduster`: 
   the balance change later without costing history. Phase one is `ALL_QUALIFYING` for 1 point;
   phase two is `CLOSEST_ONLY`, its stake growing by one per round from 2 on.
 - A genuine precondition goes in `qualifies`; if nobody meets it, nobody wins.
-- **A personal best is the game's to name, too (`recordOf`).** `deviation` is no record: it changes
-  its unit with the phase (`echo-locate`: cells, then milliseconds), and points miss whoever came
-  second. The default covers right-or-wrong games scored on time; any other game overrides it and
-  adds its wording to `statistics/records.ts`. Anything read across rounds takes the verdict from
+- **What only a statistic reads stays out of `GameType`.** A new game adds a line to
+  `personalBestOf` and its wording to `statistics/records.ts`; a test asks for both. `deviation`
+  alone is no record: it changes its unit with the phase (`echo-locate`: cells, then milliseconds),
+  and points miss whoever came second. Anything read across rounds takes the verdict from
   `JudgedPlays`, so a struck tip stays struck.
 - A ported rule carries the original's name in a comment, not the identifier: `CLOSEST_ONLY` says
   what happens, „winner takes it all“ where it comes from.
