@@ -254,70 +254,33 @@ if (want('rangeln')) {
   await browser.close()
 }
 
-if (want('deduster')) {
-  // Chapters 9 and 10 (13.1 s, 393 frames) as one take of the page from the top, seed 1469 (the
-  // image picked for it), poster first: tap the poster, hold the start through the count-in, then one
-  // tap per fallen tile, 250 ms after it fell (one green ripple each). From FAIL on the next tile
-  // gets a wrong tap instead; the run ends and the game fades to the free photo, which ends the take.
-  const [POSTER, HOLD, FAIL, FRAMES] = [8, 26, 285, 400]
-  const { browser, page } = await session('/c/huettehuette/lab/deduster?seed=1469&ramp=1', { height: 640, ...LIGHT })
+if (want('stats')) {
+  // Chapters 9 and 10: the card-lab carousel, countdown card (index 0) then the points race
+  // (index 1). 140 rounds, 10 players, 1 open, FRY unpicked so all lines run alike. The comp picks
+  // the hold on index 0 by its start frame; the take holds longer. The swipe is driven per frame
+  // (eased, SWIPE frames): a smooth scroll would run in real time, beside the paused clock.
+  const [HOLD, SWIPE, FRAMES] = [150, 12, 490]
+  const { browser, page } = await session('/c/huettehuette/card-lab/statistics', { height: 640, ...LIGHT })
+  for (const id of ['rounds-140', 'players-10', 'left-1']) await page.locator(`[data-test="card-lab-${id}"]`).click()
 
-  // A take before leaves the round played: forget that play, back to the poster.
-  if (await page.locator('[data-test="deduster-reveal"]').count()) {
-    await page.locator('[data-test="lab-forget-mine"]').click()
-    await page.waitForTimeout(1500)
-    await page.clock.runFor(1000)
-    await page.waitForTimeout(800)
-  }
+  // Unpicked off screen: a real click would scroll the carousel onto the card and start its race.
+  await page.locator('[data-test="points-legend"] button', { hasText: 'FRY' }).evaluate((b) => b.click())
   await page.evaluate(() => window.scrollTo(0, 0))
-  if (!(await page.locator('[data-test="ramp-poster"]').count())) throw new Error('deduster: no poster')
+  await page.addStyleTag({ content: '[data-test="carousel-scroller"] { scroll-snap-type: none !important; scroll-behavior: auto !important }' })
 
-  // One ripple per tap: a finished ripple lingers a frame in its base style (opaque, unshifted, so a
-  // disc beside the tile) until onfinish removes it. Invisible base style; the animation still shows.
-  await page.addStyleTag({ content: '[data-test="deduster-field"] > span.rounded-full { opacity: 0 }' })
-
-  const cell = page.locator('[data-test="deduster-cell"]')
-  const revealed = () => page.evaluate(() => [...document.querySelectorAll('[data-test="deduster-cell"]')]
-    .flatMap((c, i) => (c.classList.contains('opacity-0') ? [i] : [])))
-  const tap = async (i) => {
-    const b = await cell.nth(i).boundingBox()
-    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
-  }
-
-  const seen = new Set()
-  let due = null
-  let holding = false
-  let failed = false
-  await recordGuarded(page, 'deduster', {
+  const scroller = page.locator('[data-test="carousel-scroller"]')
+  const head = () => page.locator('[data-test="points-history-card"] [data-test="statistic-head"]').innerText()
+  const before = await head()
+  let [started, rested] = [null, null]
+  await recordGuarded(page, 'stats', {
     clip: [0, 0, 360, 640], frames: FRAMES,
     step: async (i) => {
-      if (i === POSTER) await page.mouse.click(180, 420)
-      if (i === HOLD) {
-        // The start button grows in from nothing: its centre is where it will be.
-        const b = await page.locator('[data-test="hold-button"]').boundingBox()
-        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
-        await page.mouse.down()
-        holding = true
-      }
-      if (holding && !(await page.locator('[data-test="hold-button"]').count())) { await page.mouse.up(); holding = false }
-      if (failed || i < HOLD) return
+      if (i > HOLD && i <= HOLD + SWIPE) await scroller.evaluate((el, k) => { el.scrollLeft = k * el.clientWidth }, easeInOut((i - HOLD) / SWIPE))
+      if (i <= HOLD) return
 
-      // A fresh tile is answered 8 frames (~250 ms) later; from FAIL on with a wrong one.
-      const now = await revealed()
-      const fresh = now.find((k) => !seen.has(k))
-      if (fresh !== undefined) { now.forEach((k) => seen.add(k)); due = { tile: fresh, at: i + 8 } }
-      if (due && i >= due.at) {
-        if (i < FAIL) await tap(due.tile)
-        else {
-          // The covered tile farthest from the hot one: plainly a miss.
-          const count = await cell.count()
-          const wrong = [...Array(count).keys()].filter((k) => !seen.has(k)).at(due.tile < count / 2 ? -1 : 0)
-          await tap(wrong)
-          failed = true
-          console.log('deduster: wrong tap at frame', i, 'after', seen.size - 1, 'hits')
-        }
-        due = null
-      }
+      const now = await head()
+      if (started === null && now !== before) { started = i; console.log('stats: race starts at frame', i) }
+      if (started !== null && rested === null && /140 Runden/.test(now)) { rested = i; console.log('stats: race rests at frame', i) }
     },
   })
   await browser.close()
