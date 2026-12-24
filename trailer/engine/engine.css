@@ -29,7 +29,7 @@ html, body { margin: 0; background: #000; }
 #white { background: #fff; }
 
 /* Terminal shot: black in either theme, the break under the hood. */
-#term { display: none; background: #000; color: #a1a1aa; padding: 140px 64px; box-sizing: border-box;
+#term { display: none; background: #000; color: #a1a1aa; padding: 64px; box-sizing: border-box;
   font: 28px/1.5 ui-monospace, 'SF Mono', Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 #term .cmd { color: #fff; font-weight: 600; }
 #term .ok { color: #22c55e; }

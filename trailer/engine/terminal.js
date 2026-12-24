@@ -1,7 +1,8 @@
 // What a terminal shows `secondsIn` into its shot. Pure, so node tests it without a browser.
 //   lines: [{ at: seconds, text, kind: 'cmd' | 'log' | 'bar' }]
 //   a command types in at `typeCps` characters per second behind "$ ", a log line appears whole,
-//   only the last `maxLines` rows stay, the cursor blinks at 2 Hz.
+//   only the last `maxLines` screen rows stay (a row wider than `cols` wraps onto more), the cursor
+//   blinks at 2 Hz.
 //   A bar is a service coming up, docker style, over `dur` seconds (name padded to `pad`, bar
 //   `width` wide):  ⠹ countdown-core-1   [=====>    ]   then   ✔ countdown-core-1   Started  2.2s
 //   A command can wait at an empty prompt: shown from `at`, typed from `typeAt` at `cps`.
@@ -48,7 +49,16 @@
       else if (line.kind === 'busy') rows.push(busyRow(line, since, secondsIn))
       else rows.push(line.text)
     }
-    return { rows: rows.slice(-maxLines), cursor: ((secondsIn % 0.5) + 0.5) % 0.5 < 0.25 }
+
+    // From the bottom up, as many rows as fill `maxLines` screen rows.
+    let used = 0
+    let first = rows.length
+    while (first > 0) {
+      used += Math.max(1, Math.ceil([...rows[first - 1]].length / cols))
+      if (used > maxLines) break
+      first--
+    }
+    return { rows: rows.slice(first), cursor: ((secondsIn % 0.5) + 0.5) % 0.5 < 0.25 }
   }
 
   if (typeof module !== 'undefined') module.exports = { terminalState }

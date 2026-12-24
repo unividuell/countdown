@@ -73,7 +73,8 @@
 
     // A terminal shot's lines `seconds` in, into #term.
     const drawTerm = (lines, seconds) => {
-      // Columns from the font's real character width, so apt's bar spans the whole line.
+      // Columns from the font's real character width, so apt's bar spans the whole line; rows from
+      // the height, so the terminal fills the frame before it scrolls.
       const term = $('term')
       if (!term.dataset.cols) {
         const probe = document.createElement('span')
@@ -83,8 +84,11 @@
         const inner = term.clientWidth - parseFloat(getComputedStyle(term).paddingLeft) * 2
         term.dataset.cols = Math.floor(inner / (probe.getBoundingClientRect().width / 100))
         probe.remove()
+        const style = getComputedStyle(term)
+        const high = term.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+        term.dataset.rows = Math.floor(high / parseFloat(style.lineHeight))
       }
-      const { rows, cursor } = window.terminalState(lines, seconds, { cols: +term.dataset.cols })
+      const { rows, cursor } = window.terminalState(lines, seconds, { cols: +term.dataset.cols, maxLines: +term.dataset.rows })
       term.innerHTML = rows
         .map((r, i) => `<div class="${r.startsWith('$ ') ? 'cmd' : 'log'}">${escapeHtml(r).replace('✔', '<span class="ok">✔</span>').replace(/^([\w-]+ +\|)/, '<span class="svc">$1</span>').replace(/^(Progress: \[[ \d]{3}%\])/, '<span class="apt">$1</span>')}${cursor && i === rows.length - 1 ? '▍' : ''}</div>`)
         .join('')

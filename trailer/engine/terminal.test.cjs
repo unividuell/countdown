@@ -13,6 +13,11 @@ test('old lines scroll away', () => {
   assert.equal(rows.length, 22)
   assert.equal(rows[21], 'l29')
 })
+test('a row wider than the terminal takes the screen rows it wraps to', () => {
+  const W = ['a'.repeat(15), 'b', 'c'].map((text) => ({ at: 0, text, kind: 'log' }))
+  assert.deepEqual(terminalState(W, 1, { maxLines: 3, cols: 10 }).rows, ['b', 'c'])
+  assert.deepEqual(terminalState(W, 1, { maxLines: 4, cols: 10 }).rows, ['a'.repeat(15), 'b', 'c'])
+})
 test('the cursor blinks at 2 Hz', () => {
   assert.equal(terminalState(L, 0.1).cursor, true)
   assert.equal(terminalState(L, 0.3).cursor, false)

@@ -21,10 +21,16 @@
     'core     | HikariPool-1 - Start completed.',
     'core     | Successfully validated 8 migrations',
     'core     | Schema "public" is up to date.',
-    'core     | Successfully validated 4 migrations',
-    'core     | Schema "public" is up to date.',
     "core     | Exposing 1 endpoint beneath base path '/actuator'",
     'core     | Tomcat started on port 8080 (http)',
+  ]
+  // figlet's standard font, as `figlet RIP` prints it.
+  const rip = [
+    ' ____  ___ ____  ',
+    '|  _ \\|_ _|  _ \\ ',
+    '| |_) || || |_) |',
+    '|  _ < | ||  __/ ',
+    '|_| \\_\\___|_|    ',
   ]
   // The shot starts on hit 5, three bars before the drop: Firebase works a moment and goes, RIP, then
   // the prompt waits with a blinking cursor. On the drop `ssh meine-kiste` types in; on the own box
@@ -35,13 +41,13 @@
     { at: 0.2, text: 'firebase hosting:sites:delete huettehuette', kind: 'cmd' },
     { at: 1.75, kind: 'busy', until: 2.9, period: 1.1, width: 24, done: '✔ Site huettehuette deleted. Bye bye' },
     { at: 3.1, text: 'rm firebase.json', kind: 'cmd' },
-    { at: 3.85, text: "echo 'RIP'", kind: 'cmd' },
-    { at: 4.3, text: 'RIP', kind: 'log' },
+    { at: 3.85, text: 'figlet RIP', kind: 'cmd' },
+    ...rip.map((text) => ({ at: 4.3, text, kind: 'log' })),
     { at: 4.5, typeAt: DROP, cps: 40, text: 'ssh meine-kiste', kind: 'cmd' },
     { at: DROP + 0.55, text: 'Welcome', kind: 'log' },
     { at: DROP + 0.85, cps: 48, text: 'docker compose up -d && docker compose logs -f', kind: 'cmd' },
     { at: UP, kind: 'progress', until: UP + 1.6 },
     ...started.map((name, i) => ({ at: UP + 0.25 + i * 0.3, text: ` ✔ Container ${name.padEnd(27)} Started`, kind: 'log' })),
-    ...logs.map((text, i) => ({ at: UP + 1.9 + i * 0.25, text, kind: 'log' })),
+    ...logs.map((text, i) => ({ at: UP + 1.9 + i * QUARTER, text, kind: 'log' })),
   ]
 })()
