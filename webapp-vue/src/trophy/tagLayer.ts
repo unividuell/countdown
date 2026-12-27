@@ -9,7 +9,7 @@ import {
   Vector2,
 } from 'three'
 import { CELL } from './analysis'
-import { FIELD, PEN, RING_CENTRE, WEB, type Point } from './field'
+import { FIELD, HALF_ANGLE, PEN, RING_CENTRE, WEB, type Point } from './field'
 import { FRESH } from './model/textures'
 import { FACE_Y } from './view'
 
@@ -30,13 +30,11 @@ export interface Tag {
 
 /** The field's outline in its own units: along the rim to the right, back along the bore. */
 function outline(): Point[] {
-  const arc = (radius: number, from: number, to: number): Point[] => {
-    const reach = Math.asin(FIELD.halfWidth / radius)
-    return Array.from({ length: 33 }, (_, i) => {
-      const a = (from + ((to - from) * i) / 32) * reach
+  const arc = (radius: number, from: number, to: number): Point[] =>
+    Array.from({ length: 33 }, (_, i) => {
+      const a = (from + ((to - from) * i) / 32) * HALF_ANGLE
       return [radius * Math.sin(a), radius * Math.cos(a) - RING_CENTRE]
     })
-  }
   return [...arc(FIELD.outer, -1, 1), ...arc(FIELD.inner, 1, -1)]
 }
 
@@ -44,7 +42,8 @@ export function createTagLayer() {
   const edge = outline()
   const top = Math.max(...edge.map(([, y]) => y))
   const bottom = Math.min(...edge.map(([, y]) => y))
-  const width = 2 * FIELD.halfWidth
+  const right = Math.max(...edge.map(([x]) => x))
+  const width = 2 * right
   const height = top - bottom
 
   const canvas = document.createElement('canvas')
@@ -87,7 +86,7 @@ export function createTagLayer() {
     pen.setTransform(1, 0, 0, 1, 0, 0)
     pen.clearRect(0, 0, canvas.width, canvas.height)
     // Field units from here on, y up.
-    pen.setTransform(PX, 0, 0, -PX, FIELD.halfWidth * PX, top * PX)
+    pen.setTransform(PX, 0, 0, -PX, right * PX, top * PX)
 
     // All rims first: where strokes cross, none cuts through the other.
     pen.lineCap = pen.lineJoin = 'round'

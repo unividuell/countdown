@@ -126,7 +126,7 @@ describe('analyse — webs', () => {
           [x2!, y2!],
         ] as const) {
           const r = Math.hypot(x, y + 4190)
-          expect(Math.abs(x)).toBeLessThanOrEqual(1800)
+          expect(4190 * Math.abs(x)).toBeLessThanOrEqual(1750 * (y + 4190 + 130))
           expect(r).toBeGreaterThanOrEqual(3200)
           expect(r).toBeLessThanOrEqual(5200)
         }

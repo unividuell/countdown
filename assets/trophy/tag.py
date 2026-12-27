@@ -12,7 +12,8 @@ from manifold3d import CrossSection, JoinType, Manifold, OpType
 BORE, RIM = 62.9 / 2, 53.0
 FREE = 64.2 / 2                      # relaxed radius of the ring, as in clip.py
 BAND, LIP, DEEP, FT, END = 2.2, 3.0, 15.0, 1.5, 112
-CENTRE, HALF, BESIDE = 41.9, 17.5, 4.0  # the field: distance from the axis, half width; the plate reaches further
+CENTRE, HALF, BESIDE = 41.9, 17.5, 4.0  # the field: distance from the axis, half width there; the plate reaches further
+ANGLE = math.atan2(HALF, CENTRE)       # the field's sides point at the axis
 PEN, WEB, THIN, TIP = 2.5, 1.8, 1.0, 1.5
 CRUMB = 2.0                          # mm²: smaller islands get no webs and fall out
 
@@ -33,8 +34,8 @@ def slots(tag, shift):
 
 def plate():
     ring = CrossSection.circle(RIM, 720) - CrossSection.circle(BORE - BAND, 720)
-    w = HALF + BESIDE
-    return ring ^ CrossSection.square((2 * w, RIM)).translate((-w, -RIM))
+    top = BESIDE / math.sin(ANGLE); far = 2 * RIM; w = (far + top) * math.tan(ANGLE)
+    return ring ^ CrossSection([np.array([(0, top), (-w, -far), (w, -far)])])
 
 def stencil(cut):
     o = FREE; i = o - BAND
@@ -69,8 +70,8 @@ def wrong_rays(mesh, cut, crumbs):
     polys = [np.array(p) for p in cut.to_polygons()]; holes = [np.array(p) for p in crumbs.to_polygons()]
     rng = np.random.default_rng(1); tried = wrong = 0
     while tried < 600:
-        p = np.array([rng.uniform(-18, 18), rng.uniform(-RIM, -BORE + BAND)])
-        if not BORE - BAND + .1 < math.hypot(*p) < RIM - .1: continue
+        a0, r0 = rng.uniform(-ANGLE, ANGLE), rng.uniform(BORE - BAND + .1, RIM - .1)
+        p = np.array([r0 * math.sin(a0), -r0 * math.cos(a0)])
         tried += 1
         s = [side(a, b, p), side(b, c, p), side(c, a, p)]
         hit = (np.all([k > 0 for k in s], 0) | np.all([k < 0 for k in s], 0)).any()

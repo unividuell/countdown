@@ -40,9 +40,9 @@ describe('startMovement', () => {
   })
 
   it('starts a new stroke when a fast swipe jumps across the bore', () => {
-    expect(strokesOf([-1500, -1150], [1500, -1150])).toEqual([
-      [-1500, -1150],
-      [1500, -1150],
+    expect(strokesOf([-1150, -1020], [1150, -1020])).toEqual([
+      [-1150, -1020],
+      [1150, -1020],
     ])
   })
 

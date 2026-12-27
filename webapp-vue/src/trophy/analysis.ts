@@ -22,10 +22,10 @@ export interface Analysis {
 export const CELL = 10
 
 /** The grid: the field and a little more than a web's length around it. */
-const LEFT = -2000
-const BOTTOM = -1700
-const COLS = 400
-const ROWS = 290
+const LEFT = -2250
+const BOTTOM = -1450
+const COLS = 450
+const ROWS = 265
 const SIZE = COLS * ROWS
 
 /** An island smaller than this (2 mm², in cells) may fall out. */

@@ -1,5 +1,7 @@
 package org.unividuell.countdown.core.community.internal
 
+import kotlin.math.abs
+
 /**
  * A member's tag for the trophy: pen strokes on its upper face, in 1/100 mm, seen from above.
  * Origin is the middle of the field, x to the right, y outward.
@@ -21,15 +23,20 @@ data class TagDrawing(val version: Int, val strokes: List<List<Int>>, val webs: 
         require(webs.all { it.size == 4 && WEB_FIELD.holds(it) }) { "A web leaves the field" }
     }
 
-    /** Part of the ring: straight sides at ±[halfWidth], arcs at [inner] and [outer] around the axis. */
-    private class Field(private val halfWidth: Long, private val inner: Long, private val outer: Long) {
+    /**
+     * Part of the ring: arcs at [inner] and [outer] around the axis, sides that spread like rays. They
+     * meet at [apex], outward from the axis: 0 would be the field's own sides, more is further inside.
+     */
+    private class Field(private val apex: Long, private val inner: Long, private val outer: Long) {
 
         fun holds(points: List<Int>): Boolean = points.chunked(2).all { (x, y) -> holds(x = x.toLong(), y = y.toLong()) }
 
         private fun holds(x: Long, y: Long): Boolean {
-            if (x !in -halfWidth..halfWidth || y !in -outer..outer) return false
+            if (y !in -outer..outer) return false
 
             val fromAxis = y + RING_CENTRE
+            if (abs(x) * RING_CENTRE > (fromAxis - apex) * HALF_WIDTH) return false
+
             return x * x + fromAxis * fromAxis in inner * inner..outer * outer
         }
     }
@@ -42,10 +49,13 @@ data class TagDrawing(val version: Int, val strokes: List<List<Int>>, val webs: 
         /** From the ring's axis to the middle of the field. */
         const val RING_CENTRE = 4190L
 
+        /** Of the field, at its middle. */
+        const val HALF_WIDTH = 1750L
+
         /** Where the middle of the 2.5 mm pen may go; the frontend's `inField`, one set of vectors. */
-        val PEN_FIELD = Field(halfWidth = 1625, inner = 3355, outer = 5025)
+        val PEN_FIELD = Field(apex = 325, inner = 3355, outer = 5025)
 
         /** Webs reach a little past the strokes they cross. */
-        val WEB_FIELD = Field(halfWidth = 1800, inner = 3200, outer = 5200)
+        val WEB_FIELD = Field(apex = -130, inner = 3200, outer = 5200)
     }
 }

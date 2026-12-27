@@ -60,7 +60,8 @@ class TagDrawingTest {
     fun `webs are at most 100 lines close to the field`() {
         refuses(drawing(webs = List(101) { listOf(0, 0, 0, 100) }))
         refuses(drawing(webs = listOf(listOf(0, 0, 0))))
-        refuses(drawing(webs = listOf(listOf(0, 0, 1801, 0))))
+        refuses(drawing(webs = listOf(listOf(0, 0, 1805, 0))))
+        refuses(drawing(webs = listOf(listOf(0, 0, 1350, -1100))))
         refuses(drawing(webs = listOf(listOf(0, 0, 0, 1011))))
         refuses(drawing(webs = listOf(listOf(0, 0, 0, -991))))
     }
@@ -70,7 +71,7 @@ class TagDrawingTest {
         shouldNotThrowAny {
             drawing(
                 strokes = List(200) { List(2 * 20) { 0 } },
-                webs = List(100) { listOf(0, -990, 0, 1010) },
+                webs = List(100) { listOf(0, -990, 1804, 0) },
             ).validate()
         }
     }

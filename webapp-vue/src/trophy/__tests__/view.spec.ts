@@ -23,15 +23,15 @@ describe('onFace', () => {
 
 describe('startView', () => {
   it('fills the width with the field', () => {
-    const share = 17.5 / (halfHeight(startView(0.5).distance) * 0.5)
+    // Its corners at the rim are the widest.
+    const share = 19.85 / (halfHeight(startView(0.5).distance) * 0.5)
 
     expect(share).toBeGreaterThan(0.85)
     expect(share).toBeLessThan(1)
   })
 
   it('still shows the whole height on a wide screen', () => {
-    // The field reaches further towards the bore, at its sides, than towards the rim.
-    expect(halfHeight(startView(2).distance)).toBeGreaterThan(14.75)
+    expect(halfHeight(startView(2).distance)).toBeGreaterThan(12.1)
   })
 
   it('looks straight down, outward is up', () => {

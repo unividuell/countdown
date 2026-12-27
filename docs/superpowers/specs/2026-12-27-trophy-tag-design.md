@@ -70,10 +70,10 @@ Scrollen blockieren.
 
 - Oberseite des Pokals, Mitte bei (0, 0, -41,9) im Modell. Buchstaben stehen mit dem Kopf nach außen,
   auf dem Bildschirm also aufrecht.
-- Seiten gerade und parallel, 35 mm auseinander; oben und unten die Bögen des ebenen Rings (r 32,3 und
-  51,5 mm). Das Feld ist sichtbar abgesetzt.
-- Der ganze Strich samt Breite bleibt darin, für seine Mittellinie gilt also |x| ≤ 16,25 und
-  33,55 ≤ r ≤ 50,25. Punkte außerhalb fallen weg; der Server prüft dieselben Grenzen.
+- Seiten fluchten zur Ringachse, in der Feldmitte 35 mm auseinander, am Rand 39,7, an der Bohrung 24,9;
+  oben und unten die Bögen des ebenen Rings (r 32,3 und 51,5 mm). Das Feld ist sichtbar abgesetzt.
+- Der ganze Strich samt Breite bleibt darin, seine Mittellinie hält also 1,25 mm
+  Abstand zu den Seiten, und 33,55 ≤ r ≤ 50,25. Punkte außerhalb fallen weg; der Server prüft dieselben Grenzen.
 - Ein Strich ist immer 2,5 mm breit, so breit wie der Schlitz der Schablone. Größe ergibt sich aus
   dem, was man malt; kein Regler.
 - Striche liegen als frisch gefrästes Metall auf der Fläche (Farbton „Blank“ des Modells).

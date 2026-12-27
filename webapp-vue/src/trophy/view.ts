@@ -2,7 +2,7 @@
  * The camera over the trophy, as an orbit, and the way from the screen to the field. The model is in
  * mm: the ring's axis is y, its upper face lies at y = FACE_Y, and outward from the field is −z.
  */
-import { FIELD, RING_CENTRE, type Point } from './field'
+import { FIELD, HALF_ANGLE, RING_CENTRE, type Point } from './field'
 
 export interface Vec3 {
   x: number
@@ -27,14 +27,14 @@ export interface View {
 export const FOV = 28
 export const FACE_Y = 18.05
 
-/** Half the width and height in mm that the start shows; the field needs 17.5 and 14.75. */
-const HALF_WIDTH = 19
-const HALF_HEIGHT = 15.5
+/** Half the width and height in mm that the start shows; the field needs 19.85 and 12.1. */
+const HALF_WIDTH = 21.5
+const HALF_HEIGHT = 13
 
-/** How far the field reaches from its middle, 1/100 mm; at the bore its corners are the lowest. */
+/** How far the field reaches from its middle, 1/100 mm: its corners at the rim and at the bore. */
 const REACH = {
-  x: FIELD.halfWidth,
-  bore: RING_CENTRE - Math.sqrt(FIELD.inner ** 2 - FIELD.halfWidth ** 2),
+  x: FIELD.outer * Math.sin(HALF_ANGLE),
+  bore: RING_CENTRE - FIELD.inner * Math.cos(HALF_ANGLE),
   rim: FIELD.outer - RING_CENTRE,
 }
 
