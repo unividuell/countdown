@@ -15,7 +15,7 @@ on the inner wall, in the webapp's title font (SF Pro, weight 300), 130 × 20 mm
 | `clip.stl` | milling guide, springs into the bore; print it flange down, PETG |
 | `test-piece.stl` | slots of 2.3 / 2.5 / 2.7 mm, told apart by 1 / 2 / 3 notches; print it first |
 | `tag.py` | turns a tag painted in the app into a milling stencil for the upper face |
-| `tag-sample.json` | such a tag, with an “O”, two strokes too close and a dot |
+| `tag-sample.json` | test shapes to try `tag.py` on, nobody's tag: “O”, “W”, two strokes too close, a dot |
 | `template.pdf` | paper template and instructions; print at 100 % |
 | `trophy-3d.html` | 3D viewer, open it in a browser |
 
