@@ -6,11 +6,7 @@ import CLIP from 'virtual:clip'
 
 // Millimetres throughout. Ring axis = y; the lettering is read from inside, looking outwards.
 const RI = 31.45, RO = 53, H = 36.1, CI = 0.8, CO = 1.5, STRIP = Math.PI * 2 * RI
-const VARIANTS = [
-  { id: 'A', width: 166, info: '166 × 26 mm' },
-  { id: 'B', width: 130, info: '130 × 20 mm' },
-  { id: 'C', width: 92, info: '92 × 14 mm' },
-]
+const LETTERING = 130 // width of the words
 
 // Cross-sections as [radius, y, normalR, normalY], running clockwise from the inner wall.
 const hh = H / 2
@@ -160,31 +156,27 @@ const wallMarks = (() => {
   return { pit: alphaOf(pit), stain: alphaOf(stain) }
 })()
 
-function engraving(width) {
+function engraving() {
   const c = canvasOf(w, h), x = c.getContext('2d', { willReadFrequently: true })
-  x.translate(w / 2, h / 2); x.scale(width * px, width * px); x.fill(new Path2D(PATH))
+  x.translate(w / 2, h / 2); x.scale(LETTERING * px, LETTERING * px); x.fill(new Path2D(PATH))
   const a = x.getImageData(0, 0, w, h).data, mask = new Float32Array(w * h)
   for (let i = 0; i < mask.length; i++) mask[i] = a[i * 4 + 3] / 255
   const soft = blur(blur(mask, w, h, 3), w, h, 3)
 
-  const cc = canvasOf(w, h), bc = canvasOf(w, h), cd = new ImageData(w, h), bd = new ImageData(w, h)
+  const bc = canvasOf(w, h), bd = new ImageData(w, h)
   const srgb = base.clone().convertLinearToSRGB().toArray(), cut = fresh.clone().convertLinearToSRGB().toArray()
   const hgt = new Float32Array(w * h)
   for (let p = 0; p < hgt.length; p++) {
     // Cutting removes stains and shallow pores along with the old surface.
     const g = soft[p], dirt = 1 - wallMarks.stain[p] * (1 - g)
     hgt[p] = g + 0.45 * wallMarks.pit[p] * (1 - g)
-    for (let c = 0; c < 3; c++) {
-      cd.data[p * 4 + c] = 255 * srgb[c] * dirt * (1 - 0.68 * g)
-      bd.data[p * 4 + c] = 255 * dirt * (srgb[c] + (cut[c] - srgb[c]) * g)
-    }
-    cd.data[p * 4 + 3] = bd.data[p * 4 + 3] = 255
+    for (let c = 0; c < 3; c++) bd.data[p * 4 + c] = 255 * dirt * (srgb[c] + (cut[c] - srgb[c]) * g)
+    bd.data[p * 4 + 3] = 255
   }
-  cc.getContext('2d').putImageData(cd, 0, 0); bc.getContext('2d').putImageData(bd, 0, 0)
+  bc.getContext('2d').putImageData(bd, 0, 0)
   const nc = normalsOf(hgt, w, h, 0.5 * px)
   const normalMap = tex(nc, THREE.NoColorSpace)
-  const make = (cv) => new THREE.MeshStandardMaterial({ map: tex(cv, THREE.SRGBColorSpace), normalMap, metalness: 1, roughness: 0.42 })
-  return { bare: make(bc), black: make(cc) }
+  return new THREE.MeshStandardMaterial({ map: tex(bc, THREE.SRGBColorSpace), normalMap, metalness: 1, roughness: 0.42 })
 }
 
 const canvas = document.querySelector('canvas'), stage = document.querySelector('#stage')
@@ -192,7 +184,6 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true 
 renderer.setPixelRatio(Math.min(2, devicePixelRatio))
 renderer.toneMapping = THREE.ACESFilmicToneMapping
 renderer.toneMappingExposure = 1.1
-renderer.setScissorTest(true)
 const scene = new THREE.Scene()
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.03).texture
 
@@ -263,16 +254,13 @@ const toothed = new THREE.MeshStandardMaterial({
 })
 const floorMat = new THREE.MeshStandardMaterial({ color: '#c0834b', metalness: 1, roughness: 0.34, vertexColors: true })
 const across = (r) => (r - RI) / RING
-const materials = Object.fromEntries(VARIANTS.map((v) => [v.id, engraving(v.width)]))
-const wall = new THREE.Mesh(sweep(WALL), materials.A.bare)
-scene.add(wall, new THREE.Mesh(sweep(TOP, across), faces[0]), new THREE.Mesh(sweep(BOTTOM, across, TEETH * 64), faces[1]), new THREE.Mesh(teeth(), [toothed, floorMat]))
+scene.add(new THREE.Mesh(sweep(WALL), engraving()), new THREE.Mesh(sweep(TOP, across), faces[0]), new THREE.Mesh(sweep(BOTTOM, across, TEETH * 64), faces[1]), new THREE.Mesh(teeth(), [toothed, floorMat]))
 
-// The printed milling guide, exported by clip.py in ring coordinates; it belongs to variant B.
+// The printed milling guide, exported by clip.py in ring coordinates.
 const clipGeo = new THREE.BufferGeometry()
 clipGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(Uint8Array.from(atob(CLIP), (c) => c.charCodeAt(0)).buffer), 3))
 clipGeo.computeVertexNormals()
 const clip = new THREE.Mesh(clipGeo, new THREE.MeshStandardMaterial({ color: '#2f7fd6', roughness: 0.6 }))
-clip.visible = false
 scene.add(clip)
 
 const camera = new THREE.PerspectiveCamera(28, 1, 10, 2000)
@@ -283,25 +271,16 @@ const HOME = camera.quaternion.clone().invert()
 const controls = new OrbitControls(camera, canvas)
 controls.enablePan = false
 
-let show = 'all', finish = 'bare', cells = []
-const labels = document.querySelector('#labels')
 function layout() {
   const W = stage.clientWidth, Hh = stage.clientHeight
   renderer.setSize(W, Hh, false)
-  const list = show === 'all' ? VARIANTS : VARIANTS.filter((v) => v.id === show)
-  const n = list.length, fit = (w, h) => Math.min(w / 62, h / 54), row = fit(W / n, Hh) >= fit(W, Hh / n)
-  cells = list.map((v, i) => row ? { v, x: (W * i) / n, y: 0, w: W / n, h: Hh } : { v, x: 0, y: (Hh * i) / n, w: W, h: Hh / n })
-  labels.replaceChildren(...cells.map((c) => {
-    const d = document.createElement('div'); d.innerHTML = `<b>${c.v.id}</b> ${c.v.info}`
-    d.style.cssText = `left:${c.x}px;top:${c.y}px;width:${c.w}px`; return d
-  }))
-  camera.aspect = cells[0].w / cells[0].h; camera.updateProjectionMatrix()
+  camera.aspect = W / Hh; camera.updateProjectionMatrix()
   const t = Math.tan((camera.fov * Math.PI) / 360), dist = Math.max(62 / (t * camera.aspect), 54 / t)
   controls.minDistance = dist * 0.35; controls.maxDistance = dist * 1.5
   camera.position.setLength(dist); controls.update(); draw()
 }
 const guide = document.querySelector('#guide')
-guide.addEventListener('change', () => { if (guide.checked && show !== 'B') document.querySelector('[name=show][value=B]').click(); draw() })
+guide.addEventListener('change', draw)
 let queued = false
 function draw() {
   if (queued) return
@@ -311,15 +290,9 @@ function draw() {
     // The room stays with the viewer, as if turning the ring in one's hand: every side gets its glint.
     scene.environmentRotation.setFromQuaternion(camera.quaternion.clone().multiply(HOME))
     scene.environmentIntensity = 1 - 0.5 * Math.abs(camera.position.y / camera.position.length()) ** 3 // a face seen head-on mirrors the lamps
-    for (const c of cells) {
-      const y = stage.clientHeight - c.y - c.h
-      renderer.setViewport(c.x, y, c.w, c.h); renderer.setScissor(c.x, y, c.w, c.h)
-      wall.material = materials[c.v.id][finish]; clip.visible = guide.checked && c.v.id === 'B'; renderer.render(scene, camera)
-    }
+    clip.visible = guide.checked; renderer.render(scene, camera)
   })
 }
 controls.addEventListener('change', draw)
 new ResizeObserver(layout).observe(stage)
-document.querySelectorAll('[name=show]').forEach((e) => e.addEventListener('change', () => { show = e.value; layout() }))
-document.querySelectorAll('[name=finish]').forEach((e) => e.addEventListener('change', () => { finish = e.value; draw() }))
 document.querySelector('#reset').addEventListener('click', () => { camera.position.copy(START); layout() })
