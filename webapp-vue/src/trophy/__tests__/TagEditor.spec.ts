@@ -210,6 +210,17 @@ describe('saving', () => {
     expect(scene().props('strokes')).toHaveLength(1)
   })
 
+  it('takes no change while busy: it would be gone once the editor closes', async () => {
+    open()
+    await paint([0, 0])
+    await wrapper.setProps({ busy: true })
+    await paint([500, 0])
+
+    expect(scene().props('strokes')).toEqual([[0, 0]])
+    expect(button('Rückgängig').disabled).toBe(true)
+    expect(button('Leeren').disabled).toBe(true)
+  })
+
   it('waits while busy', () => {
     open({ busy: true })
 
@@ -245,6 +256,31 @@ describe('closing', () => {
     ask.mockReturnValue(true)
     close()
     expect(editor().emitted('close')).toHaveLength(1)
+  })
+})
+
+describe('reloading', () => {
+  const reload = () => {
+    const event = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+
+  it('is held up by the browser only while there are unsaved strokes', async () => {
+    open()
+    expect(reload()).toBe(false)
+
+    await paint([0, 0])
+    expect(reload()).toBe(true)
+
+    wrapper.unmount()
+    expect(reload()).toBe(false)
+  })
+
+  it('is not set off by a finger dragging down on the buttons', () => {
+    open()
+
+    expect(document.querySelector('[role="dialog"]')!.classList).toContain('touch-none')
   })
 })
 

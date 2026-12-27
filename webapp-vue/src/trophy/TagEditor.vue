@@ -4,7 +4,7 @@
  * scrolling. Knows strokes, not the server; whoever opens it stores what `save` hands over.
  */
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
-import { onKeyStroke, useMediaQuery, useScrollLock } from '@vueuse/core'
+import { onKeyStroke, useEventListener, useMediaQuery, useScrollLock } from '@vueuse/core'
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import ActionButton from '@/ui/ActionButton.vue'
 import type { TagDrawing } from '@/api/types'
@@ -41,6 +41,8 @@ const changed = computed(
 )
 
 function paint(point: Point): void {
+  // What is being saved is on its way; a stroke now would vanish with the editor.
+  if (props.busy) return
   movement ??= startMovement(usageOf(strokes.value))
   const outcome = movement.add(point)
   if (outcome === 'full') full.value = true
@@ -97,6 +99,10 @@ onKeyStroke('Escape', close)
 onBeforeRouteLeave(mayGo)
 // From one community's profile to another's the page stays the same.
 onBeforeRouteUpdate(mayGo)
+// A reload asks in the browser's own words.
+useEventListener(window, 'beforeunload', (e) => {
+  if (changed.value) e.preventDefault()
+})
 
 const withMouse = useMediaQuery('(pointer: fine)')
 const scene = useTemplateRef<InstanceType<typeof TrophyScene>>('scene')
@@ -122,13 +128,14 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
+    <!-- touch-none on all of it: a drag down beside the canvas would pull to refresh. -->
     <div
       ref="dialog"
       role="dialog"
       aria-modal="true"
       aria-label="Dein Tag auf dem Pokal"
       tabindex="-1"
-      class="fixed inset-0 z-40 flex h-dvh flex-col bg-surface pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] text-on-surface outline-none"
+      class="fixed inset-0 z-40 flex h-dvh touch-none flex-col bg-surface pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] text-on-surface outline-none"
     >
       <div class="flex items-center justify-between gap-2 p-2">
         <button type="button" class="min-h-11 cursor-pointer px-3" @click="close">Abbrechen</button>
@@ -167,7 +174,7 @@ onBeforeUnmount(() => {
       <div class="flex justify-center gap-1 p-2 text-sm">
         <button
           type="button"
-          :disabled="history.length === 0"
+          :disabled="props.busy || history.length === 0"
           class="min-h-11 cursor-pointer px-3 disabled:cursor-not-allowed disabled:text-on-surface/40"
           @click="undo"
         >
@@ -175,7 +182,7 @@ onBeforeUnmount(() => {
         </button>
         <button
           type="button"
-          :disabled="shown.length === 0"
+          :disabled="props.busy || shown.length === 0"
           class="min-h-11 cursor-pointer px-3 disabled:cursor-not-allowed disabled:text-on-surface/40"
           @click="clear"
         >
