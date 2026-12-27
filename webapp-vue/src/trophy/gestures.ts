@@ -24,8 +24,8 @@ export interface GestureTarget {
   finish(): void
   discard(): void
   move(dx: number, dy: number): void
-  /** Below 1: closer. */
-  zoom(factor: number): void
+  /** Below 1: closer, towards the point between the fingers. */
+  zoom(factor: number, x: number, y: number): void
 }
 
 interface Spot {
@@ -77,7 +77,7 @@ export function createGestures(target: GestureTarget) {
       if (mode.kind === 'moving' && before && mode.ids.includes(id)) {
         const after = pair(mode.ids)
         target.move(after.x - before.x, after.y - before.y)
-        target.zoom(before.span / after.span)
+        target.zoom(before.span / after.span, after.x, after.y)
       }
     },
 

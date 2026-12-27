@@ -4,6 +4,7 @@ import { createGestures } from '@/trophy/gestures'
 let calls: string[]
 let moved: { dx: number; dy: number }
 let zoom: number
+let zoomedAt: number[]
 let gestures: ReturnType<typeof createGestures>
 
 const pointer = (id: number, x: number, y: number, at = 0, button = 0) => ({ id, x, y, at, button })
@@ -12,6 +13,7 @@ beforeEach(() => {
   calls = []
   moved = { dx: 0, dy: 0 }
   zoom = 1
+  zoomedAt = []
   gestures = createGestures({
     paint: (x, y) => calls.push(`paint ${x},${y}`),
     finish: () => calls.push('finish'),
@@ -20,8 +22,9 @@ beforeEach(() => {
       moved.dx += dx
       moved.dy += dy
     },
-    zoom: (factor) => {
+    zoom: (factor, x, y) => {
       zoom *= factor
+      zoomedAt = [x, y]
     },
   })
 })
@@ -76,6 +79,7 @@ describe('two fingers', () => {
 
     expect(zoom).toBeCloseTo(0.5)
     expect(moved.dx).toBeCloseTo(0)
+    expect(zoomedAt).toEqual([50, 0])
   })
 
   it('leave no painting finger behind when one lifts', () => {
