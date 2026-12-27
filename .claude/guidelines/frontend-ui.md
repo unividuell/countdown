@@ -130,6 +130,9 @@ breakpoints upward (`sm:`/`md:` add, never `md:`-down to fix a desktop layout wr
 
 ### A control that is not a rectangle
 
+- **Drawing on something that also moves: one finger draws, two move, no mode switch.** The first of
+  two fingers always lands alone for a moment: a second one within 250 ms discards what it began. Once
+  the gesture ends, a finger left lying does nothing until all are up. `trophy/gestures.ts`.
 - **`touch-action` is the intersection over the hit element and every ancestor:** a descendant can
   only remove panning, never restore it. Put `none` on the element that claims the gesture and
   leave the ancestors alone.
