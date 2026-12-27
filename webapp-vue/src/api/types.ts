@@ -70,6 +70,16 @@ export interface CommunityResponse {
   pendingCount: number
   /** How the viewer appears here; null when they have no membership row in this community. */
   viewerIdentity: IdentityView | null
+  /** This community owns the engraved trophy. */
+  hasTrophy: boolean
+}
+/** A member's tag for the trophy; units and limits: `trophy/field.ts`, `trophy/strokes.ts`. */
+export interface TagDrawing {
+  version: 1
+  /** Centre lines as `x, y, x, y, …`. */
+  strokes: number[][]
+  /** Bridges in the stencil as `x1, y1, x2, y2`. */
+  webs: number[][]
 }
 export interface CommunitySummary {
   id: string

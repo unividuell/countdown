@@ -26,6 +26,7 @@ function community(over: Partial<CommunityResponse> = {}): CommunityResponse {
     viewerIsAdmin: false,
     pendingCount: 0,
     viewerIdentity: null,
+    hasTrophy: false,
     ...over,
   }
 }
@@ -286,6 +287,7 @@ describe('community route data guard', () => {
     publishCommunity({
       ...community(),
       viewerIdentity: { username: 'Zwerg', avatar: { shortName: 'ZWRG', bgColorHex: '#8e44ad' } },
+      hasTrophy: false,
     })
 
     expect(activeCommunity.value?.viewerIdentity?.avatar.shortName).toBe('ZWRG')

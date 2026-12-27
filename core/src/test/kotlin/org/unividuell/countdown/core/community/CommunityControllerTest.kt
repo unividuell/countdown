@@ -164,6 +164,19 @@ class CommunityControllerTest(@Autowired val mockMvc: MockMvc) {
     }
 
     @Test
+    fun `only the community with the trophy says so`() {
+        for ((slug, hasTrophy) in listOf("team" to false, "huettehuette" to true)) {
+            val c = community(slug)
+            every { access.requireActiveMember(userId = uid, isSuperAdmin = false, slug = slug) } returns c
+            every { query.isAdmin(communityId = c.id!!, userId = uid) } returns false
+            every { editions.active(c.id!!) } returns null
+
+            mockMvc.get("/api/communities/$slug") { with(principalFor()) }
+                .andExpect { status { isOk() }; jsonPath("$.hasTrophy") { value(hasTrophy) } }
+        }
+    }
+
+    @Test
     fun `GET by slug returns viewerIsAdmin false and pendingCount 0 for a non-admin member`() {
         val c = community("team")
         every { access.requireActiveMember(userId = uid, isSuperAdmin = false, slug = "team") } returns c

@@ -39,6 +39,7 @@ function useCommunity(e: EditionResponse | null) {
     viewerIsAdmin: true,
     pendingCount: 0,
     viewerIdentity: null,
+    hasTrophy: false,
   })
   community.current = c as never
 

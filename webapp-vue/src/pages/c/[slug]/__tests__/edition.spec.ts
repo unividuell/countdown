@@ -36,6 +36,7 @@ function community(e: EditionResponse | null): CommunityResponse {
     viewerIsAdmin: true,
     pendingCount: 0,
     viewerIdentity: null,
+    hasTrophy: false,
   }
 }
 
