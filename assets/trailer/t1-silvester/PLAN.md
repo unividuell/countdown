@@ -5,24 +5,24 @@
 **Ziel:** Trailer 1 (Silvester, hell, 1:36) als `t1-silvester/out/trailer-t1-v1.mp4` rendern, auf
 einem gemeinsamen Schnitt-Kern, mit dem Trailer 2 unverändert weiter rendert.
 
-**Architektur:** Der Render-Kern wandert aus `t2-start/comp.html` nach `trailer/engine/` (klassische
+**Architektur:** Der Render-Kern wandert aus `t2-start/comp.html` nach `assets/trailer/engine/` (klassische
 Skripte, weil `comp.html` über `file://` lädt und ES-Module dort blockiert sind). Jede `comp.html`
 ruft nur noch `Trailer.start({...})` mit ihrer Schnittliste. `render.mjs` mischt den Ton nach einer
 Audio-Schnittliste. Aufnahme-Helfer wandern aus `t2-start/motion.mjs` nach `lib.mjs`.
 
 **Tech Stack:** Node (≥ 22, `node --test`), playwright-core mit installiertem Chrome, ffmpeg.
 
-**Spec:** `trailer/t1-silvester/CONCEPT.md`
+**Spec:** `assets/trailer/t1-silvester/CONCEPT.md`
 
 ## Globale Vorgaben
 
-- Alle Pfade relativ zu `trailer/`. Befehle laufen aus `trailer/`, außer wo anders angegeben.
+- Alle Pfade relativ zu `assets/trailer/`. Befehle laufen aus `assets/trailer/`, außer wo anders angegeben.
 - 1080×1920, 30 fps, Schrift `var(--app-font)` (Systemschrift, wie v5).
 - Raster Trailer 1: `T(n) = 0.05 + n * 2.1812`, Schlag `0.5453`; Drop = `T(10)` = 21,86 s.
 - Musik T1: `music/nature-report-146972.mp3` (96,05 s, ganz). Gag: `music/gag-source.flac` ab 1,75 s,
   Länge 1,89 s, Einsatz bei `T(37)` = 80,75 s. Ducking: Pegel 0,2, 0,3 s abwärts, 0,6 s aufwärts.
 - Nie sichtbar: „daily“, `daily.unividuell.org` (Ausnahme: Trailer 2). Nie im Repo im Klartext: der Gag-Spruch.
-- Medien, Renders, `state.json` bleiben ungetrackt (`trailer/.gitignore`). Nichts pushen.
+- Medien, Renders, `state.json` bleiben ungetrackt (`assets/trailer/.gitignore`). Nichts pushen.
 - Kommentare und Commits englisch, knapp. Commit-Identität `cleemansen@gmail.com`, Trailer `Co-Authored-By` des
   ausführenden Modells.
 - Lokale App: Backend `:8080`, Vite `:5173` laufen (prüfen mit `curl -s -o /dev/null -w '%{http_code}' localhost:5173/` → `200`).

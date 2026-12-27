@@ -1,13 +1,15 @@
 // Renders trophy shots frame by frame into clips/trophy-<shot>/ (1080x1920 JPEGs, 30 fps).
 //   node trophy/render.mjs orbit spin through engrave     (from t1-silvester/)
 //   node trophy/render.mjs engrave --frames 0,40,80        single frames, for a look
-// Served from a made-up origin: ES modules don't load from file://. three comes from webapp-vue.
+// Served from a made-up origin: ES modules don't load from file://. three comes from webapp-vue,
+// /cup/ from assets/trophy.
 import { chromium } from 'playwright-core'
 import { mkdir, readFile, rm } from 'node:fs/promises'
 import { extname, join, resolve } from 'node:path'
 
 const here = import.meta.dirname
-const three = resolve(here, '../../../webapp-vue/node_modules/three')
+const three = resolve(here, '../../../../webapp-vue/node_modules/three')
+const cup = resolve(here, '../../../trophy')
 const ORIGIN = 'http://trophy.test'
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.txt': 'text/plain' }
 const LENGTH = { orbit: 98, spin: 98, through: 98, engrave: 131 }
@@ -23,7 +25,7 @@ page.on('console', (m) => m.type() === 'error' && console.log('page:', m.text())
 page.on('pageerror', (e) => console.log('page error:', e.message))
 await page.route(`${ORIGIN}/**`, async (route) => {
   const path = new URL(route.request().url()).pathname
-  const file = path.startsWith('/three/') ? join(three, path.slice(7)) : join(here, path === '/' ? 'index.html' : path)
+  const file = path.startsWith('/three/') ? join(three, path.slice(7)) : path.startsWith('/cup/') ? join(cup, path.slice(5)) : join(here, path === '/' ? 'index.html' : path)
   try { await route.fulfill({ body: await readFile(file), contentType: TYPES[extname(file)] ?? 'application/octet-stream' }) }
   catch { await route.fulfill({ status: 404 }) }
 })

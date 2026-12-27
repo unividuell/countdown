@@ -1,7 +1,7 @@
 // The challenge cup, rendered frame by frame for the trophy chapter: window.trophy.render(shot, t).
-// Geometry, textures, material and light are copied from assets/trophy/viewer/main.js (branch
-// feature/wanderpokal-gravur-schablone-aa2052), variant B, bare engraving. New here: the winners'
-// names on the top face, burnt in by an invisible laser, and the camera moves (shots.js).
+// Geometry, textures, material and light are copied from assets/trophy/viewer/main.js, bare
+// engraving. New here: the winners' names on the top face, burnt in by an invisible laser, and the
+// camera moves (shots.js).
 //
 //          +y (top face: the names)
 //           │   ┌──── inner wall at -z: "HütteHütte", read from +z through the bore
@@ -14,7 +14,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { SHOTS } from './shots.js'
 import { NAMES } from './names.js'
 
-const PATH = await (await fetch('lettering-path.txt')).text()
+const PATH = await (await fetch('/cup/lettering-path.txt')).text()
 
 // Millimetres throughout. Ring axis = y; the lettering is read from inside, looking outwards.
 const RI = 31.45, RO = 53, H = 36.1, CI = 0.8, CO = 1.5, STRIP = Math.PI * 2 * RI
