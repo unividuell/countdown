@@ -1,19 +1,12 @@
 <script setup lang="ts">
 /** The offer to paint a tag for the engraved trophy, and the tag once there is one. */
-import { onMounted, ref } from 'vue'
+import { nextTick, onMounted, ref, shallowRef, useTemplateRef, type Component } from 'vue'
 import { deleteTrophyTag, getTrophyTag, putTrophyTag } from '@/api/trophyTag'
 import type { TagDrawing } from '@/api/types'
 import { saveErrorMessage } from '@/profile/saveError'
 import ActionButton from '@/ui/ActionButton.vue'
-import { asyncPart } from '@/ui/asyncPart'
 import { useAction } from '@/ui/useAction'
 import TagPreview from './TagPreview.vue'
-
-// Async: `three` should load only for whoever paints.
-const TagEditor = asyncPart(
-  () => import('./TagEditor.vue'),
-  'Der Pokal lässt sich hier nicht anzeigen. Lade die Seite neu.',
-)
 
 const props = defineProps<{ slug: string }>()
 
@@ -21,6 +14,13 @@ const tag = ref<TagDrawing | null>(null)
 /** Only `ready` offers the editor: before that, saving would overwrite a tag nobody has seen. */
 const state = ref<'loading' | 'failed' | 'ready'>('loading')
 const editing = ref(false)
+/** Loaded on the first click: `three` is only for whoever paints. */
+const TagEditor = shallowRef<Component | null>(null)
+const {
+  busy: opening,
+  error: openError,
+  run: open,
+} = useAction(() => 'Der Pokal lässt sich hier nicht anzeigen. Lade die Seite neu.')
 const { busy, error, run } = useAction(saveErrorMessage)
 /** The error belongs to this opening of the editor, not to an earlier one. */
 const tried = ref(false)
@@ -38,9 +38,23 @@ async function load(): Promise<void> {
 
 onMounted(load)
 
-function edit(): void {
+function edit(): Promise<void> {
   tried.value = false
-  editing.value = true
+  return open(async () => {
+    TagEditor.value ??= (await import('./TagEditor.vue')).default
+    // Building the trophy blocks the page: let the spinner reach the screen first.
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
+    editing.value = true
+  })
+}
+
+const editButton = useTemplateRef<InstanceType<typeof ActionButton>>('editButton')
+
+/** The focus goes back here by hand: disabled while loading, the button had lost it. */
+async function close(): Promise<void> {
+  editing.value = false
+  await nextTick()
+  editButton.value?.$el.focus()
 }
 
 function save(drawing: TagDrawing | null): Promise<void> {
@@ -50,7 +64,7 @@ function save(drawing: TagDrawing | null): Promise<void> {
     else await deleteTrophyTag(props.slug)
 
     tag.value = drawing
-    editing.value = false
+    await close()
   })
 }
 </script>
@@ -65,9 +79,16 @@ function save(drawing: TagDrawing | null): Promise<void> {
 
     <template v-if="state === 'ready'">
       <TagPreview v-if="tag" :drawing="tag" class="mt-4" />
-      <ActionButton data-test="tag-edit" class="mt-4" @click="edit">
+      <ActionButton
+        ref="editButton"
+        data-test="tag-edit"
+        class="mt-4"
+        :busy="opening"
+        @click="edit"
+      >
         {{ tag ? 'Tag ändern' : 'Tag malen' }}
       </ActionButton>
+      <p v-if="openError" role="alert" class="mt-2 text-sm text-error">{{ openError }}</p>
     </template>
     <template v-else-if="state === 'failed'">
       <p class="mt-4 text-sm text-error">Dein Tag konnte nicht geladen werden.</p>
@@ -76,13 +97,14 @@ function save(drawing: TagDrawing | null): Promise<void> {
       >
     </template>
 
-    <TagEditor
+    <component
+      :is="TagEditor"
       v-if="editing"
       :drawing="tag"
       :busy="busy"
       :error="tried ? error : null"
       @save="save"
-      @close="editing = false"
+      @close="close"
     />
   </section>
 </template>

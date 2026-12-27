@@ -111,7 +111,6 @@ const dialog = useTemplateRef<HTMLElement>('dialog')
 // The page behind: neither scrolled nor reached by Tab or a screen reader.
 const locked = useScrollLock(document.body)
 const page = document.getElementById('app')
-const opener = document.activeElement
 
 onMounted(() => {
   locked.value = true
@@ -122,7 +121,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   locked.value = false
   if (page) page.inert = false
-  if (opener instanceof HTMLElement) opener.focus()
 })
 </script>
 
@@ -157,19 +155,21 @@ onBeforeUnmount(() => {
         />
       </div>
 
-      <!-- Two lines are kept free, so that a warning does not shift the trophy under the finger. -->
-      <div class="min-h-14 px-4 pt-2 text-center text-sm" aria-live="polite">
-        <p v-if="full" class="text-error">Mehr passt nicht auf den Tag.</p>
-        <p v-else-if="analysis.narrow.length" class="text-error">
-          Rote Stellen sind sehr schmal und könnten in der Schablone brechen.
-        </p>
-        <p v-else class="text-on-surface-variant">
+      <div class="px-4 pt-2 text-center text-sm">
+        <p class="text-on-surface-variant">
           {{
             withMouse
               ? 'Ziehen malt, Scrollen schiebt, Strg/⌘ + Scrollen zoomt.'
               : 'Ein Finger malt, zwei schieben und zoomen.'
           }}
         </p>
+        <!-- Two lines are kept free, so that a warning does not shift the trophy under the finger. -->
+        <div class="mt-1 min-h-10 text-error" aria-live="polite">
+          <p v-if="full">Mehr passt nicht auf den Tag.</p>
+          <p v-else-if="analysis.narrow.length">
+            Rote Stellen sind sehr schmal und könnten in der Schablone brechen.
+          </p>
+        </div>
       </div>
       <div class="flex justify-center gap-1 p-2 text-sm">
         <button

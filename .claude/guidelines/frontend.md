@@ -82,10 +82,10 @@ of the frontend conventions live beside it:
   data at runtime from `api.iconify.design`. Register as `Icons({ compiler: 'vue3', scale: 1 })` —
   the plugin's default `1.2` breaks "1em, inherits from the text"; size icons with Tailwind
   (`size-5`). `vue-tsc` needs `/// <reference types="unplugin-icons/types/vue" />` in `env.d.ts`.
-- **A part with a heavy dependency (three.js) loads through `asyncPart`** (`ui/asyncPart.ts`), a game
-  in `games/registry.ts` — `defineAsyncComponent` with a loading and an error component. The dependency
+- **A game with a heavy dependency (three.js) registers in `games/registry.ts` through
+  `asyncGame`** — `defineAsyncComponent` with a loading and an error component. The dependency
   stays out of everyone else's bundle, and a tab open across a deploy that asks for a vanished
-  chunk says „Lade die Seite neu.“ instead of showing an empty card. `copy-blocks`, `TrophyTagBlock`.
+  chunk says „Lade die Seite neu.“ instead of showing an empty card. `copy-blocks`.
 - **Never measure from a canvas — it only displays.** Whatever is counted or stored is model data
   (`paint-ratio`: strokes in fixed canvas units, counted on the server). Edge pixels are anti-aliased
   per `devicePixelRatio` and anti-fingerprinting adds noise to `getImageData`, so the same

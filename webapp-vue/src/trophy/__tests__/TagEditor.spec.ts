@@ -26,6 +26,7 @@ const Scene = defineComponent({
 
 const NARROW = 'Rote Stellen sind sehr schmal und könnten in der Schablone brechen.'
 const FULL = 'Mehr passt nicht auf den Tag.'
+const HINT = 'Ziehen malt, Scrollen schiebt, Strg/⌘ + Scrollen zoomt.'
 const LINE: TagDrawing = { version: 1, strokes: [[0, 0, 100, 0]], webs: [] }
 
 let wrapper: VueWrapper
@@ -137,6 +138,8 @@ describe('painting', () => {
     await paint([160, -300], [160, 300])
 
     expect(body()).toContain(NARROW)
+    // How to paint and move stays readable beside it.
+    expect(body()).toContain(HINT)
     expect(scene().props('narrow').length).toBeGreaterThan(0)
     expect(button('Speichern').disabled).toBe(false)
   })
@@ -294,18 +297,15 @@ describe('the dialog', () => {
     expect(document.activeElement).toBe(dialog)
   })
 
-  it('gives the focus back and lets the page behind it be used again', () => {
+  it('lets the page behind it be used again when it goes', () => {
     const app = Object.assign(document.createElement('div'), { id: 'app' })
-    const opener = app.appendChild(document.createElement('button'))
     document.body.append(app)
-    opener.focus()
 
     open()
     expect(app.inert).toBe(true)
 
     wrapper.unmount()
     expect(app.inert).toBe(false)
-    expect(document.activeElement).toBe(opener)
     app.remove()
   })
 

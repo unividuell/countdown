@@ -64,7 +64,7 @@ Scrollen blockieren.
 ```
 
 - Leer speichern löscht den Tag. Abbrechen mit ungespeicherten Strichen fragt nach.
-- three.js lädt erst beim Öffnen des Editors. Ohne WebGL steht dort ein Satz wie in `copy-blocks`.
+- three.js lädt erst beim Öffnen des Editors, der Knopf zeigt es an. Ohne WebGL steht dort ein Satz wie in `copy-blocks`.
 
 ### Malfeld
 

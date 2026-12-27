@@ -12,14 +12,17 @@ vi.mock('@/api/trophyTag', () => ({
   putTrophyTag: (...args: unknown[]) => putTrophyTag(...args),
   deleteTrophyTag: (...args: unknown[]) => deleteTrophyTag(...args),
 }))
+/** As in a tab left open across a deploy: the chunk is no longer there. */
+let gone = false
 vi.mock('@/trophy/TagEditor.vue', () => ({
-  // What Vue unwraps an async import by.
-  __esModule: true,
-  default: {
-    name: 'TagEditor',
-    props: ['drawing', 'busy', 'error'],
-    emits: ['save', 'close'],
-    template: '<div data-test="editor">{{ error }}</div>',
+  get default() {
+    if (gone) throw new Error('chunk 404')
+    return {
+      name: 'TagEditor',
+      props: ['drawing', 'busy', 'error'],
+      emits: ['save', 'close'],
+      template: '<div data-test="editor">{{ error }}</div>',
+    }
   },
 }))
 
@@ -28,6 +31,7 @@ const OTHER: TagDrawing = { version: 1, strokes: [[0, 0, 0, 500]], webs: [] }
 
 beforeEach(() => {
   vi.resetAllMocks()
+  gone = false
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
@@ -35,11 +39,14 @@ async function open(stored?: TagDrawing) {
   getTrophyTag.mockResolvedValue(stored)
   const wrapper = mount(TrophyTagBlock, { props: { slug: 'team' } })
   await flushPromises()
-  await wrapper.get('[data-test="tag-edit"]').trigger('click')
-  await vi.dynamicImportSettled()
-  await flushPromises()
+  const button = () => wrapper.get('[data-test="tag-edit"]')
   const editor = () => wrapper.findComponent({ name: 'TagEditor' })
-  return { wrapper, editor }
+  const edit = async () => {
+    await button().trigger('click')
+    await vi.waitFor(() => expect(button().attributes('aria-busy')).toBe('false'))
+  }
+  await edit()
+  return { wrapper, editor, edit }
 }
 
 describe('TrophyTagBlock', () => {
@@ -106,7 +113,7 @@ describe('TrophyTagBlock', () => {
     putTrophyTag.mockRejectedValue(
       new ApiError(400, 'Bad Request', { detail: 'A stroke leaves the field' }),
     )
-    const { wrapper, editor } = await open()
+    const { editor, edit } = await open()
 
     editor().vm.$emit('save', OTHER)
     await flushPromises()
@@ -114,8 +121,41 @@ describe('TrophyTagBlock', () => {
 
     editor().vm.$emit('close')
     await flushPromises()
-    await wrapper.get('[data-test="tag-edit"]').trigger('click')
-    await flushPromises()
+    await edit()
     expect(editor().props('error')).toBeNull()
+  })
+
+  it('shows in the button that the editor is loading', async () => {
+    getTrophyTag.mockResolvedValue(undefined)
+    const wrapper = mount(TrophyTagBlock, { props: { slug: 'team' } })
+    await flushPromises()
+    const button = wrapper.get('[data-test="tag-edit"]')
+
+    await button.trigger('click')
+    expect(button.attributes('aria-busy')).toBe('true')
+    expect(wrapper.text()).not.toContain('Lädt')
+
+    await vi.waitFor(() => expect(wrapper.find('[data-test="editor"]').exists()).toBe(true))
+    expect(button.attributes('aria-busy')).toBe('false')
+  })
+
+  it('gives the focus back to the button when the editor closes', async () => {
+    const { wrapper, editor } = await open()
+    const focus = vi.spyOn(wrapper.get<HTMLElement>('[data-test="tag-edit"]').element, 'focus')
+
+    editor().vm.$emit('close')
+    await flushPromises()
+
+    expect(focus).toHaveBeenCalled()
+  })
+
+  it('says so when the editor cannot be loaded', async () => {
+    gone = true
+    const { wrapper, editor } = await open()
+
+    expect(editor().exists()).toBe(false)
+    expect(wrapper.text()).toContain(
+      'Der Pokal lässt sich hier nicht anzeigen. Lade die Seite neu.',
+    )
   })
 })
