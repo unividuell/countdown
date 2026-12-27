@@ -31,8 +31,11 @@ const SIZE = COLS * ROWS
 /** An island smaller than this (2 mm², in cells) may fall out. */
 const MIN_ISLAND = 20_000 / CELL ** 2
 const RAYS = 48
-/** How far a web reaches into the wall at both ends. */
-const WEB_HOLD = 30
+/**
+ * How far a web reaches into the island and into the wall. Less into the wall: at the edge of the
+ * field it must stay within what the server accepts (`TagDrawing`), grid steps included.
+ */
+const HOLD = { island: 30, wall: 15 }
 /** A thin tongue up to this long (cells) is the tip of a sharp corner. */
 const TIP = 150 / CELL
 
@@ -199,7 +202,10 @@ function websOf(island: number[], slot: Mask, held: Mask): number[][] {
         if (previous !== -1 && own[previous]) from = r
       } else {
         if (from !== null && held[cell]) {
-          const web = [from - WEB_HOLD, r + WEB_HOLD].flatMap((at) => [x + at * cos, y + at * sin])
+          const web = [from - HOLD.island, r + HOLD.wall].flatMap((at) => [
+            x + at * cos,
+            y + at * sin,
+          ])
           ways.push({ angle, length: r - from, web: web.map(Math.round) })
         }
         from = null

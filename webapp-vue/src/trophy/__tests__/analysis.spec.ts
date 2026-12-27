@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { analyse } from '@/trophy/analysis'
+import { inField } from '@/trophy/field'
 
 /** Points in mm, stored in 1/100 mm. */
 const stroke = (...points: [number, number][]): number[] => points.flat().map((v) => v * 100)
@@ -97,6 +98,39 @@ describe('analyse — webs', () => {
     for (const [, , x2, y2] of webs as [number, number, number, number][]) {
       const nearest = Math.min(Math.hypot(x2 + 300, y2), Math.hypot(x2 - 300, y2))
       expect(nearest).toBeGreaterThan(400)
+    }
+  })
+
+  it('keeps every web within what the server accepts, also at the edge of the field', () => {
+    for (let i = 0; i < 60; i++) {
+      // Loops pushed against the bore, the rim and the sides, some of them slanted.
+      const angle = (i / 60) * 2 * Math.PI
+      const loop = Array.from({ length: 41 }, (_, k): [number, number] => {
+        const a = (k / 40) * 2 * Math.PI
+        return [3.2 * Math.cos(a), (2.6 + (i % 5) * 0.2) * Math.sin(a + (i % 3) * 0.2)]
+      })
+      let shift = 0
+      const at = (d: number) =>
+        stroke(
+          ...loop.map(([x, y]): [number, number] => [
+            x + d * Math.cos(angle),
+            y + d * Math.sin(angle),
+          ]),
+        ).map(Math.round)
+      const fits = (s: number[]) => s.every((x, k) => k % 2 === 1 || inField(x, s[k + 1]!))
+      while (fits(at(shift + 0.05))) shift += 0.05
+
+      for (const [x1, y1, x2, y2] of analyse([at(shift)]).webs) {
+        for (const [x, y] of [
+          [x1!, y1!],
+          [x2!, y2!],
+        ] as const) {
+          const r = Math.hypot(x, y + 4190)
+          expect(Math.abs(x)).toBeLessThanOrEqual(1800)
+          expect(r).toBeGreaterThanOrEqual(3200)
+          expect(r).toBeLessThanOrEqual(5200)
+        }
+      }
     }
   })
 
