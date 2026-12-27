@@ -43,10 +43,15 @@
   const big = (text) => `<div class="big">${text}</div>`
   const say = (text) => `<div class="say">${text}</div>`
 
-  // The line, and a beat later its answer under it: held in place from the start, so the first
-  // line does not move when the second comes in.
-  const more = (secondsIn) => `${say('Mehr Abwechslung')}
-    <div class="say" style="visibility:${secondsIn >= BEAT ? 'visible' : 'hidden'}">viel mehr!</div>`
+  // The frame take's dots are drawn a fraction of a px off the DOM its camera aimed at; that deep
+  // the opening holes sat at 0.67 of the width. Each frame looks at the holes' centre instead,
+  // zoomed in just enough that no edge shows; on the pull out to the page (clip 83–128) it eases
+  // back to the take's own framing.
+  const frameCam = (k) => {
+    const pull = Math.min(1, Math.max(0, (k - 83) / 45))
+    const off = (FRAME_HOLES[Math.min(k, FRAME_HOLES.length - 1)][0][0] - 0.5) * (1 - pull * pull * (3 - 2 * pull))
+    return cam(0.5 + off, 0.5, 1 - 2 * Math.abs(off))
+  }
 
   const timeline = [
     // 1–2 Farewell, sepia, one cut on each of the intro's six hits (two groups of three, bars 2–4
@@ -56,7 +61,7 @@
     { t: T(3), clip: 'old-game-3', from: 8, rate: 1.1, grade: 'sepia', cams: [cam(0.5, 0.48, 1), cam(0.5, 0.45, 0.9)] },
     // Two bars for the wheel: hit 3 to hit 4.
     { t: T(4), clip: 'old-game-1', from: 0, rate: 0.9, grade: 'sepia', cams: [cam(0.5, 0.42, 1), cam(0.5, 0.58, 0.92)] },
-    { t: T(6), card: say('Danke für 3 tolle Jahre'), grade: 'sepia', scale: [1, 1.04] },
+    { t: T(6), card: say('Drei tolle &amp; spannende Ausgaben'), grade: 'sepia', scale: [1, 1.04] },
     // 3 Hit 5 to the drop and on: the terminal on black. Firebase goes, RIP, the prompt waits (it
     // should pass for the end); on the drop ssh, and docker compose starts the own stack.
     { t: T(7), terminal: window.TERMINAL_LINES },
@@ -65,15 +70,15 @@
     // card, a hole far bigger than the picture with the terminal behind; out until its rim cuts the
     // picture, on to the column, whose holes close; one dot flips, the camera pulls out to the page
     // and rests, then goes in to the sound switch, on at its beat.
-    { t: T(13), clip: 'frame', from: 0, rate: 1, holes: { at: FRAME_HOLES, flip: 2.1 }, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.5, 1)] },
+    { t: T(13), clip: 'frame', from: 0, rate: 1, holes: { at: FRAME_HOLES, flip: 2.1 }, cams: frameCam },
 
     // 5 The statistics carousel as one take of the page (motion.mjs), its moves on beats: the points
     // race, a flight through to the calendar, a swipe to the records.
     { t: T(20), clip: 'stats', from: 0, rate: 1, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.5, 1)] },
 
-    // 7 Fourteen games, one poster per beat; after five the line, its answer on the next beat.
+    // 7 Fourteen games, one poster per beat; after five the line, for two beats.
     ...posters.slice(0, 5),
-    { t: T(26) + 5 * BEAT, card: more },
+    { t: T(26) + 5 * BEAT, card: say('Viel mehr Abwechslung!') },
     ...posters.slice(5),
 
     // 8 The challenge cup (trophy/, three.js): it turns into place, the label read through the bore;
