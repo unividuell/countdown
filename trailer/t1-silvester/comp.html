@@ -24,7 +24,8 @@
   const CLIPS = { 'orig-page': 300, 'old-game-1': 120, 'old-game-3': 120, frame: 470, rangeln: 420, stats: 401, 'trophy-spin': 98, 'trophy-engrave': 131, reprise: 300 }
 
   // All 14 games by ID, one round poster per beat, framed on its name band (raster posters: top).
-  // Some show their phase-two poster, in another colour. After the fifth, two beats for the line.
+  // Some show their phase-two poster, in another colour. A beat for a line after the fifth, and
+  // another after the eighth.
   const GAMES = ['copy-blocks', 'deduster', 'echo-locate', 'find-pattern', 'guess-hue', 'match-scale', 'mix-color',
     'paint-ratio', 'place-patch', 'push-luck', 'song-snippet', 'spot-object', 'stack-floor', 'turn-pipes']
   const PHASE_TWO = ['deduster', 'guess-hue', 'mix-color', 'song-snippet', 'turn-pipes']
@@ -36,7 +37,7 @@
   }
   const posters = GAMES.map((id, k) => {
     const key = `${PHASE_TWO.includes(id) ? 'poster2' : 'poster'}-${id}`
-    return { t: T(26) + (k < 5 ? k : k + 2) * BEAT, src: `shots/${key}.png`, cams: [posterCam(key, 1), posterCam(key, 0.9)] }
+    return { t: T(26) + (k < 5 ? k : k < 8 ? k + 1 : k + 2) * BEAT, src: `shots/${key}.png`, cams: [posterCam(key, 1), posterCam(key, 0.9)] }
   })
 
   // Text never lies over a picture: every line stands on a card of its own.
@@ -76,10 +77,12 @@
     // race, a flight through to the calendar, a swipe to the records.
     { t: T(20), clip: 'stats', from: 0, rate: 1, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.5, 1)] },
 
-    // 7 Fourteen games, one poster per beat; after five the line, for two beats.
+    // 7 Fourteen games, one poster per beat; after five a line, three more, its raise, the rest.
     ...posters.slice(0, 5),
-    { t: T(26) + 5 * BEAT, card: say('Viel mehr Abwechslung!') },
-    ...posters.slice(5),
+    { t: T(26) + 5 * BEAT, card: say('Mehr Abwechslung') },
+    ...posters.slice(5, 8),
+    { t: T(26) + 9 * BEAT, card: say('Viel mehr Abwechslung!') },
+    ...posters.slice(8),
 
     // 8 The challenge cup (trophy/, three.js): it turns into place, the label read through the bore;
     // the line; then the winners' names burn in around the top face.
