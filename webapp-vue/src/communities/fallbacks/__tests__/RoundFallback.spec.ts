@@ -25,6 +25,7 @@ const community = (targetAt: string | null): CommunityResponse => ({
   viewerIsAdmin: false,
   pendingCount: 0,
   viewerIdentity: null,
+  hasTrophy: false,
 })
 
 const before: CountdownResponse = {

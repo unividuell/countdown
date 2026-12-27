@@ -84,6 +84,7 @@ describe('create community page', () => {
       viewerIsAdmin: true,
       pendingCount: 0,
       viewerIdentity: null,
+      hasTrophy: false,
     })
     await flushPromises()
     expect(w.find('button[type=submit]').attributes('aria-busy')).toBe('false')

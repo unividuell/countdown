@@ -35,6 +35,7 @@ function community(over: Partial<CommunityResponse> = {}): CommunityResponse {
     viewerIsAdmin: true,
     pendingCount: 3,
     viewerIdentity: null,
+    hasTrophy: false,
     ...over,
   }
 }

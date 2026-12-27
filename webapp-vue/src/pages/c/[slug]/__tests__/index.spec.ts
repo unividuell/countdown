@@ -123,6 +123,7 @@ const community: CommunityResponse = {
   viewerIsAdmin: false,
   pendingCount: 0,
   viewerIdentity: null,
+  hasTrophy: false,
 }
 
 const withEdition: Partial<CommunityResponse> = {
