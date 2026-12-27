@@ -64,7 +64,7 @@ describe('two fingers', () => {
     calls = []
   })
 
-  it('move the trophy by their middle', () => {
+  it('move the view by their middle', () => {
     gestures.move(pointer(1, 10, 0))
     gestures.move(pointer(2, 110, 0))
 
@@ -106,7 +106,7 @@ describe('two fingers', () => {
 })
 
 describe('the mouse', () => {
-  it('moves the trophy with the right button', () => {
+  it('moves the view with the right button', () => {
     gestures.down(pointer(1, 0, 0, 0, 2))
     gestures.move(pointer(1, 7, 3))
     gestures.up(1)
@@ -121,6 +121,42 @@ describe('the mouse', () => {
 
     expect(moved).toEqual({ dx: 0, dy: 0 })
     expect(calls).toEqual([])
+  })
+})
+
+describe('the wheel', () => {
+  const wheel = (deltaX: number, deltaY: number, held = {}) =>
+    gestures.wheel({
+      deltaX,
+      deltaY,
+      ctrlKey: false,
+      metaKey: false,
+      clientX: 3,
+      clientY: 4,
+      ...held,
+    })
+
+  it('moves the view like a page: two fingers on a trackpad', () => {
+    wheel(5, 20)
+
+    expect(moved).toEqual({ dx: -5, dy: -20 })
+    expect(zoom).toBe(1)
+  })
+
+  it('zooms with Ctrl or ⌘, which a trackpad’s pinch reports as well', () => {
+    wheel(0, -10, { ctrlKey: true })
+    expect(zoom).toBeLessThan(1)
+    expect(zoomedAt).toEqual([3, 4])
+
+    wheel(0, 10, { metaKey: true })
+    expect(zoom).toBeCloseTo(1)
+    expect(moved).toEqual({ dx: 0, dy: 0 })
+  })
+
+  it('takes a mouse’s coarse notch in a small step', () => {
+    wheel(0, 120, { ctrlKey: true })
+
+    expect(zoom).toBeLessThan(1.5)
   })
 })
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The trophy in 3D with the member's tag on it. Renders on input only, no animation loop. Who does
-// what with which finger: `gestures.ts`; how the camera follows: `view.ts`.
+// The trophy in 3D, seen from above, with the member's tag on it. Renders on input only, no
+// animation loop. Which finger does what: `gestures.ts`; how the camera follows: `view.ts`.
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   ACESFilmicToneMapping,
@@ -17,7 +17,7 @@ import type { Point } from './field'
 import { createGestures } from './gestures'
 import { buildTrophy } from './model/trophy'
 import { createTagLayer } from './tagLayer'
-import { FOV, moved, onFace, pose, resized, startView, zoomed, type View } from './view'
+import { cameraAt, FOV, moved, onFace, resized, startView, zoomed, type View } from './view'
 
 const props = defineProps<{
   strokes: readonly number[][]
@@ -47,11 +47,12 @@ let layer: ReturnType<typeof createTagLayer> | null = null
 let room: WebGLRenderTarget | null = null
 let view: View = startView(1)
 
-// The room is lit for this angle; it stays with the viewer, as if turning the ring in one's hand.
-const lamp = new PerspectiveCamera()
-lamp.position.set(0, Math.sin(0.6), Math.cos(0.6))
-lamp.lookAt(0, 0, 0)
-const fromLamp = lamp.quaternion.clone().invert()
+// Straight down, outward is up on the screen.
+eye.rotation.x = -Math.PI / 2
+// The room is made to be seen from the side, a little from above: turned along, its lamps light the
+// face. Head-on it mirrors them, so they are dimmed, or the bronze turns to cream.
+scene.environmentRotation.x = 0.6 - Math.PI / 2
+scene.environmentIntensity = 0.28
 
 let frame = 0
 let stale = true
@@ -64,19 +65,13 @@ function render(): void {
     if (stale) layer!.draw(props)
     stale = false
 
-    scene.environmentRotation.setFromQuaternion(eye.quaternion.clone().multiply(fromLamp))
-    // A face seen head-on mirrors the lamps: dimmed, or the bronze turns to cream.
-    scene.environmentIntensity = 1 - 0.72 * Math.cos(view.tilt) ** 4
     renderer!.render(scene, eye)
   })
 }
 
 function look(next: View): void {
   view = next
-  const { position, target, up } = pose(view)
-  eye.position.copy(position)
-  eye.up.copy(up)
-  eye.lookAt(target.x, target.y, target.z)
+  eye.position.copy(cameraAt(view))
   // At once: the next pointer event casts its ray before a frame is drawn.
   eye.updateMatrixWorld()
   render()
@@ -105,7 +100,7 @@ const gestures = createGestures({
   },
   finish: () => emit('finish'),
   discard: () => emit('discard'),
-  move: (dx, dy) => look(moved(view, dx, dy)),
+  move: (dx, dy) => look(moved(view, dx, dy, canvas.value!.clientHeight)),
   zoom: (factor, x, y) => look(zoomed(view, factor, fieldPoint(x, y))),
 })
 
@@ -120,10 +115,6 @@ function onDown(e: PointerEvent): void {
     // Untracked pointer: dragging degrades at the edges, nothing else.
   }
   gestures.down(pointerOf(e))
-}
-
-function onWheel(e: WheelEvent): void {
-  look(zoomed(view, Math.exp(e.deltaY * 0.001), fieldPoint(e.clientX, e.clientY)))
 }
 
 function onHidden(): void {
@@ -227,7 +218,7 @@ watch(
       @pointermove="gestures.move(pointerOf($event))"
       @pointerup="gestures.up($event.pointerId)"
       @pointercancel="gestures.reset()"
-      @wheel.prevent="onWheel"
+      @wheel.prevent="gestures.wheel"
       @contextmenu.prevent
     />
   </div>

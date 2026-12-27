@@ -2,12 +2,17 @@
  * Tells painting from moving by the number of fingers, without a mode to switch:
  *
  *   one finger / left button    → paint
- *   two fingers / right button  → move (turn and tilt); two fingers also zoom
+ *   two fingers / right button  → move the view; two fingers also zoom
+ *   wheel, trackpad             → move; with Ctrl or ⌘, or pinching, zoom
  *
  * The first of two fingers always lands alone for a moment. A second one within SECOND_FINGER_MS
  * discards the stroke begun meanwhile; later it ends the stroke and keeps it.
  */
 export const SECOND_FINGER_MS = 250
+
+/** A pinch on a trackpad reports steps of a few units, a mouse's notch 100 and more. */
+const WHEEL_ZOOM = 0.01
+const MAX_WHEEL_STEP = 25
 
 export interface Pointer {
   id: number
@@ -24,7 +29,7 @@ export interface GestureTarget {
   finish(): void
   discard(): void
   move(dx: number, dy: number): void
-  /** Below 1: closer, towards the point between the fingers. */
+  /** Below 1: closer. The point given stays in place. */
   zoom(factor: number, x: number, y: number): void
 }
 
@@ -93,6 +98,17 @@ export function createGestures(target: GestureTarget) {
         mode = { kind: 'spent' }
       }
       if (down.size === 0) mode = { kind: 'idle' }
+    },
+
+    wheel(
+      e: Pick<WheelEvent, 'deltaX' | 'deltaY' | 'ctrlKey' | 'metaKey' | 'clientX' | 'clientY'>,
+    ) {
+      if (e.ctrlKey || e.metaKey) {
+        const step = Math.max(-MAX_WHEEL_STEP, Math.min(MAX_WHEEL_STEP, e.deltaY))
+        target.zoom(Math.exp(step * WHEEL_ZOOM), e.clientX, e.clientY)
+      } else {
+        target.move(-e.deltaX, -e.deltaY)
+      }
     },
 
     /** The browser took the pointers away (a cancel, a hidden tab): their release may never come. */

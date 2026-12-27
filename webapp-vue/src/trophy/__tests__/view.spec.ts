@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { FOV, moved, onFace, pose, startView, zoomed } from '@/trophy/view'
+import { cameraAt, FOV, moved, onFace, startView, zoomed, type View } from '@/trophy/view'
 
 const down = { x: 0, y: -1, z: 0 }
 
 /** Half of what the camera sees at the orbit's centre, in mm. */
 const halfHeight = (distance: number) => distance * Math.tan((FOV * Math.PI) / 360)
+
+/** What lies on the field that many px right of and below the middle of a screen 800 px high. */
+const under = ({ target, distance }: View, x: number, y: number) => {
+  const unit = (100 * halfHeight(distance)) / 400
+  return [target[0] + x * unit, target[1] - y * unit]
+}
 
 describe('onFace', () => {
   it('turns a ray into field units', () => {
@@ -34,32 +40,30 @@ describe('startView', () => {
     expect(halfHeight(startView(2).distance)).toBeGreaterThan(12.1)
   })
 
-  it('looks straight down, outward is up', () => {
-    const { position, target, up } = pose(startView(0.5))
+  it('has the camera straight above the middle of the field', () => {
+    const view = startView(0.5)
 
-    expect(target.z).toBeCloseTo(-41.9)
-    expect(position.x).toBeCloseTo(target.x)
-    expect(position.z).toBeCloseTo(target.z)
-    expect(position.y).toBeGreaterThan(target.y)
-    expect(up.z).toBeCloseTo(-1)
+    expect(cameraAt(view)).toEqual({ x: 0, y: 18.05 + view.distance, z: -41.9 })
   })
 })
 
 describe('moved', () => {
-  it('stays between straight down and the plane of the face', () => {
-    const start = startView(0.5)
+  it('takes along what lies under the fingers, however close', () => {
+    for (const factor of [0.4, 1, 1.5]) {
+      const before = zoomed(startView(0.5), factor, null)
+      const [x, y] = under(before, 20, 40)
 
-    expect(moved(start, 0, 1e5).tilt).toBe(0)
-    for (const factor of [0.01, 1, 1.5, 100]) {
-      const { position } = pose(moved(zoomed(start, factor, null), 0, -1e5))
-      expect(position.y).toBeGreaterThan(18.05)
+      const [movedX, movedY] = under(moved(before, 30, -25, 800), 50, 15)
+
+      expect(movedX).toBeCloseTo(x!)
+      expect(movedY).toBeCloseTo(y!)
     }
   })
 
-  it('turns sideways', () => {
-    const start = startView(0.5)
+  it('stops over the edge of the trophy', () => {
+    const { target } = moved(startView(0.5), -1e5, 0, 800)
 
-    expect(moved(start, 50, 0).yaw).not.toBe(start.yaw)
+    expect(Math.hypot(target[0], target[1] + 4190)).toBeCloseTo(5300)
   })
 })
 
@@ -71,21 +75,13 @@ describe('zoomed', () => {
     expect(zoomed(start, 1000, null).distance).toBeCloseTo(start.distance * 5)
   })
 
-  it('goes to the point under the fingers', () => {
-    const view = zoomed(start, 0.5, [1600, -400])
+  it('keeps the point under the fingers where it is, closer and further', () => {
+    for (const factor of [0.5, 1.4]) {
+      const [x, y] = under(start, 60, -30)
+      const [zoomedX, zoomedY] = under(zoomed(start, factor, [x!, y!]), 60, -30)
 
-    expect(view.target[0]).toBeCloseTo(800)
-    expect(view.target[1]).toBeCloseTo(-200)
-  })
-
-  it('is back at the middle of the field when zoomed out again', () => {
-    const view = zoomed(zoomed(start, 0.5, [1600, -400]), 2, [-900, 300])
-
-    expect(view.target[0]).toBeCloseTo(0)
-    expect(view.target[1]).toBeCloseTo(0)
-  })
-
-  it('glides to the ring’s axis far out, so the whole trophy fits', () => {
-    expect(pose(zoomed(start, 1000, null)).target).toEqual({ x: 0, y: 0, z: expect.closeTo(0) })
+      expect(zoomedX).toBeCloseTo(x!)
+      expect(zoomedY).toBeCloseTo(y!)
+    }
   })
 })

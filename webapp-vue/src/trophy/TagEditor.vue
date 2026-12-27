@@ -166,8 +166,8 @@ onBeforeUnmount(() => {
         <p v-else class="text-on-surface-variant">
           {{
             withMouse
-              ? 'Links malen, rechts drehen, Mausrad zoomt.'
-              : 'Ein Finger malt, zwei bewegen den Pokal.'
+              ? 'Ziehen malt, Scrollen schiebt, Strg/⌘ + Scrollen zoomt.'
+              : 'Ein Finger malt, zwei schieben und zoomen.'
           }}
         </p>
       </div>

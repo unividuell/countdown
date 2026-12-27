@@ -24,9 +24,9 @@ Maße und 3D-Modell des Pokals: [`assets/trophy/`](../../../assets/trophy/README
 ## Ansätze
 
 1. Flache Malfläche, 3D-Pokal nur als Vorschau. Kein Gestenkonflikt, aber zwei Ansichten.
-2. **Gewählt: direkt auf dem 3D-Pokal malen.** Ein Finger malt, alles mit zwei Fingern bewegt den
-   Pokal. Kein Umschalter. Schräg gesehen wird der Strich ungenauer, deshalb startet die Ansicht
-   senkrecht von oben.
+2. **Gewählt: direkt auf dem 3D-Pokal malen.** Ein Finger malt, zwei Finger schieben und zoomen.
+   Kein Umschalter. Schräg gesehen wird der Strich ungenauer, deshalb geht der Blick immer senkrecht
+   von oben.
 3. Nur flach, ohne 3D. Am billigsten, das Gefühl für Größe und Ort fehlt.
 
 ## Freischaltung
@@ -59,7 +59,7 @@ Scrollen blockieren.
  │          Pokal von oben,             │
  │   das Malfeld füllt die Breite       │
  └──────────────────────────────────────┘
- Ein Finger malt, zwei bewegen den Pokal.
+ Ein Finger malt, zwei schieben und zoomen.
  Rückgängig   Leeren   Ansicht zurücksetzen
 ```
 
@@ -86,9 +86,11 @@ Scrollen blockieren.
 |---|---|
 | ein Finger / linke Maustaste im Feld | malen |
 | ein Finger außerhalb des Feldes | nichts |
-| zwei Finger schieben / rechte Maustaste ziehen | Pokal drehen und kippen |
-| zwei Finger spreizen / Mausrad | zoomen |
+| zwei Finger schieben / rechte Maustaste ziehen / scrollen | Ansicht verschieben |
+| zwei Finger spreizen / Strg oder ⌘ + scrollen | zoomen |
 
+- Immer Draufsicht. Drehen und Kippen gab es zuerst; es störte beim Schieben und brachte beim Malen
+  nichts.
 - Der erste von zwei Fingern landet immer kurz allein. Kommt der zweite innerhalb von 250 ms, wird der
   angefangene Strich verworfen; später wird er behalten und beendet.
 - Nach einer Zwei-Finger-Geste malt der liegengebliebene Finger nicht weiter, erst ein neues Aufsetzen.
@@ -149,7 +151,7 @@ Der Viewer unter `assets/` bleibt unverändert, die Dopplung ist gewollt.
 - Frontend, reine Funktionen: Punkt im Feld, Gestenlogik mit zweitem Finger, Inseln, Stege, enge
   Stellen.
 - `tag.py` mit einem Beispiel-Tag samt „O“.
-- Handprobe am Handy: malen, drehen, zoomen, Ladezeit. Offen bleibt der echte Druck.
+- Handprobe am Handy: malen, schieben, zoomen, Ladezeit. Offen bleibt der echte Druck.
 
 ## Dem Umsetzer überlassen
 
