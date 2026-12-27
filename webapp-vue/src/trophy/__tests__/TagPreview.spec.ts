@@ -16,11 +16,11 @@ describe('TagPreview', () => {
     },
   })
 
-  it('draws every stroke in the pen’s width, in mm, the rim side up', () => {
+  it('draws every stroke as wide as it gets milled, in mm, the rim side up', () => {
     const paths = wrapper.findAll('path')
 
     expect(paths.map((p) => p.attributes('d'))).toEqual(['M0 0L10 -5', 'M-3 2L-3 2'])
-    expect(paths[0]!.attributes('stroke-width')).toBe('2.5')
+    expect(paths[0]!.attributes('stroke-width')).toBe('2')
     expect(paths[0]!.attributes('stroke-linecap')).toBe('round')
   })
 
@@ -31,7 +31,7 @@ describe('TagPreview', () => {
     expect(web!.attributes('stroke-width')).toBe('1.8')
   })
 
-  it('frames the tag, pen width included', () => {
-    expect(wrapper.get('svg').attributes('viewBox')).toBe('-4.25 -6.25 15.5 9.5')
+  it('frames the tag, stroke width included', () => {
+    expect(wrapper.get('svg').attributes('viewBox')).toBe('-4 -6 15 9')
   })
 })

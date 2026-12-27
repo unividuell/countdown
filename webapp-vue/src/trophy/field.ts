@@ -11,7 +11,10 @@
  */
 export type Point = readonly [x: number, y: number]
 
-/** Widths of the pen, of the webs in a stencil, and of the thinnest wall that holds. */
+/** How wide a stroke gets milled, as the words in the bore: what the screen shows. */
+export const GROOVE = 200
+
+/** In the stencil: widths of the slot for a stroke, of the webs, and of the thinnest wall that holds. */
 export const PEN = 250
 export const WEB = 180
 export const NARROW = 100

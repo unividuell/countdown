@@ -2,7 +2,7 @@
 /** A stored tag, flat and small, webs left open as in the stencil. */
 import { computed } from 'vue'
 import type { TagDrawing } from '@/api/types'
-import { PEN, WEB } from './field'
+import { GROOVE, WEB } from './field'
 
 const props = defineProps<{ drawing: TagDrawing }>()
 
@@ -24,7 +24,7 @@ const frame = computed(() => {
   const all = props.drawing.strokes.flat()
   const xs = all.filter((_, i) => i % 2 === 0).map(mm)
   const ys = all.filter((_, i) => i % 2 === 1).map(up)
-  const pen = mm(PEN)
+  const pen = mm(GROOVE)
   const x = Math.min(...xs) - pen / 2
   const y = Math.min(...ys) - pen / 2
   return { x, y, w: Math.max(...xs) + pen / 2 - x, h: Math.max(...ys) + pen / 2 - y }
@@ -44,7 +44,7 @@ const frame = computed(() => {
       v-for="(stroke, i) in props.drawing.strokes"
       :key="i"
       :d="pathOf(stroke)"
-      :stroke-width="mm(PEN)"
+      :stroke-width="mm(GROOVE)"
       fill="none"
       stroke="currentColor"
       stroke-linecap="round"

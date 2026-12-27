@@ -9,7 +9,7 @@ import {
   Vector2,
 } from 'three'
 import { CELL } from './analysis'
-import { FIELD, HALF_ANGLE, PEN, RING_CENTRE, WEB, type Point } from './field'
+import { FIELD, GROOVE, HALF_ANGLE, PEN, RING_CENTRE, WEB, type Point } from './field'
 import { FRESH } from './model/textures'
 import { FACE_Y } from './view'
 
@@ -91,8 +91,8 @@ export function createTagLayer() {
     // All rims first: where strokes cross, none cuts through the other.
     pen.lineCap = pen.lineJoin = 'round'
     for (const [colour, wide] of [
-      [COLOURS.rim, PEN],
-      [FRESH, PEN - 2 * RIM],
+      [COLOURS.rim, GROOVE],
+      [FRESH, GROOVE - 2 * RIM],
     ] as const) {
       pen.strokeStyle = colour
       pen.lineWidth = wide
@@ -104,12 +104,14 @@ export function createTagLayer() {
     pen.lineWidth = WEB
     webs.forEach(trace)
 
-    pen.globalCompositeOperation = 'source-over'
-    pen.fillStyle = NARROW_COLOUR
-    for (const [x, y] of narrow) pen.fillRect(x - CELL / 2, y - CELL / 2, CELL, CELL)
-
-    // The field itself, underneath.
+    // Underneath from here on. The thin wall ends at the slot, which is wider than the stroke shown:
+    // the marks grow by the difference, to meet it.
     pen.globalCompositeOperation = 'destination-over'
+    pen.fillStyle = NARROW_COLOUR
+    const mark = CELL + PEN - GROOVE
+    for (const [x, y] of narrow) pen.fillRect(x - mark / 2, y - mark / 2, mark, mark)
+
+    // The field itself.
     pen.beginPath()
     for (const [x, y] of edge) pen.lineTo(x, y)
     pen.closePath()
