@@ -70,9 +70,15 @@ export function createTagLayer() {
 
   function trace(line: readonly number[]): void {
     pen.beginPath()
+    if (line.length === 2) {
+      // A canvas draws no caps on a line without length: the dot is a disc.
+      pen.arc(line[0]!, line[1]!, pen.lineWidth / 2, 0, 2 * Math.PI)
+      pen.fillStyle = pen.strokeStyle
+      pen.fill()
+      return
+    }
+
     pen.moveTo(line[0]!, line[1]!)
-    // A dot is a line to itself: its round caps draw it.
-    if (line.length === 2) pen.lineTo(line[0]!, line[1]!)
     for (let i = 2; i < line.length; i += 2) pen.lineTo(line[i]!, line[i + 1]!)
     pen.stroke()
   }

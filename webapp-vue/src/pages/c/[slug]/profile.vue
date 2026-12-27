@@ -6,6 +6,7 @@
 import { useTemplateRef } from 'vue'
 import CommunityProfileBlock from '@/profile/CommunityProfileBlock.vue'
 import GlobalProfileBlock from '@/profile/GlobalProfileBlock.vue'
+import TrophyTagBlock from '@/trophy/TrophyTagBlock.vue'
 import { useCommunityContext } from '@/communities/context'
 import { useCommunities } from '@/communities/useCommunities'
 
@@ -42,6 +43,12 @@ function onGlobalSaved(): void {
       :community-name="community.name"
       :sole="!severalCommunities"
       @saved="refreshCommunity"
+    />
+    <!-- Without a membership (a super-admin) there is nothing to hang a tag on. -->
+    <TrophyTagBlock
+      v-if="community.hasTrophy && community.viewerIdentity"
+      :key="community.slug"
+      :slug="community.slug"
     />
     <GlobalProfileBlock v-if="severalCommunities" several-communities @saved="onGlobalSaved" />
   </section>

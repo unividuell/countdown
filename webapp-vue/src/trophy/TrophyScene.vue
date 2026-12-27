@@ -65,8 +65,8 @@ function render(): void {
     stale = false
 
     scene.environmentRotation.setFromQuaternion(eye.quaternion.clone().multiply(fromLamp))
-    // A face seen head-on mirrors the lamps.
-    scene.environmentIntensity = 1 - 0.5 * Math.cos(view.tilt) ** 3
+    // A face seen head-on mirrors the lamps: dimmed, or the bronze turns to cream.
+    scene.environmentIntensity = 1 - 0.72 * Math.cos(view.tilt) ** 4
     renderer!.render(scene, eye)
   })
 }
