@@ -4,11 +4,20 @@ import { ref } from 'vue'
 
 const refresh = vi.fn().mockResolvedValue(undefined)
 const refreshInherited = vi.fn()
+const community = ref({
+  slug: 'team',
+  name: 'Team',
+  hasTrophy: false,
+  viewerIdentity: {} as object | null,
+})
 vi.mock('@/communities/context', () => ({
-  useCommunityContext: () => ({
-    community: { value: { slug: 'team', name: 'Team' } },
-    refresh,
-  }),
+  useCommunityContext: () => ({ community, refresh }),
+}))
+vi.mock('@/trophy/TrophyTagBlock.vue', () => ({
+  default: {
+    template: '<div data-test="trophy-block" :data-slug="slug" />',
+    props: { slug: String },
+  },
 }))
 const active = ref([
   { id: '1', name: 'Team', slug: 'team' },
@@ -40,6 +49,7 @@ vi.mock('@/profile/CommunityProfileBlock.vue', () => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
+  community.value = { slug: 'team', name: 'Team', hasTrophy: false, viewerIdentity: {} }
   active.value = [
     { id: '1', name: 'Team', slug: 'team' },
     { id: '2', name: 'Other', slug: 'other' },
@@ -100,5 +110,23 @@ describe('/c/:slug/profile', () => {
     const w = mount(Page)
     expect(w.get('[data-test="community-block"]').attributes('data-sole')).toBe('true')
     expect(w.find('[data-test="global-block"]').exists()).toBe(false)
+  })
+
+  it('offers the trophy stencil between the two blocks, where there is a trophy', async () => {
+    community.value = { ...community.value, hasTrophy: true }
+    const Page = (await import('@/pages/c/[slug]/profile.vue')).default
+    const w = mount(Page)
+
+    expect(w.get('[data-test="trophy-block"]').attributes('data-slug')).toBe('team')
+    const order = w.findAll('[data-test]').map((e) => e.attributes('data-test'))
+    expect(order).toEqual(['community-block', 'trophy-block', 'global-block'])
+  })
+
+  it('offers none without a trophy, nor to a super-admin who is no member', async () => {
+    const Page = (await import('@/pages/c/[slug]/profile.vue')).default
+    expect(mount(Page).find('[data-test="trophy-block"]').exists()).toBe(false)
+
+    community.value = { ...community.value, hasTrophy: true, viewerIdentity: null }
+    expect(mount(Page).find('[data-test="trophy-block"]').exists()).toBe(false)
   })
 })

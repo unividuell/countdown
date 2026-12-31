@@ -27,6 +27,7 @@ class CommunityController(
     private val memberRepo: CommunityMemberRepository,
     private val users: UserQuery,
     private val identities: MemberIdentityQuery,
+    private val trophy: TrophyProperties,
 ) {
     @PostMapping
     fun create(@AuthenticationPrincipal me: AuthenticatedUser, @RequestBody body: CreateCommunityRequest): ResponseEntity<CommunityResponse> {
@@ -38,6 +39,7 @@ class CommunityController(
                     edition = null,
                     viewerIsAdmin = true, pendingCount = 0,
                     viewerIdentity = identities.of(communityId = requireNotNull(community.id), userId = me.id),
+                    hasTrophy = trophy.isFor(community.slug),
                 ),
             )
     }
@@ -117,8 +119,9 @@ class CommunityController(
         pendingCount: Int,
         userId: UUID,
     ) = community.toResponse(
-        edition = edition?.toResponse(frozen = editions.isFrozen(edition)),
+        edition = edition?.toResponse(frozen = editions.isFrozen(edition), viewerIsAdmin = viewerIsAdmin),
         viewerIsAdmin = viewerIsAdmin, pendingCount = pendingCount,
         viewerIdentity = identities.of(communityId = requireNotNull(community.id), userId = userId),
+        hasTrophy = trophy.isFor(community.slug),
     )
 }

@@ -23,7 +23,12 @@ breakpoints upward (`sm:`/`md:` add, never `md:`-down to fix a desktop layout wr
   hotbar never scrolls, so its slots shrink on a narrow phone (`CopyBlocksBoard`); `paint-ratio`'s tools
   are 32px wide (44 tall) and the row never wraps, the colour picker gives way (`PaintRatioBoard`);
   the drawer's pool links are packed likewise (`NavDrawer`); `song-snippet`'s give-up × is 36px, small
-  on purpose next to the transport it must not be mistaken for (`SongSnippetBoard`).
+  on purpose next to the transport it must not be mistaken for (`SongSnippetBoard`); the
+  carousel dots are 24px wide (44 tall) so they read as one group, and a mis-tap only lands on the
+  neighbouring card (`CardCarousel`); a statistics grid's cells shrink with the players or
+  the rounds, a mis-tap only names the neighbour (`GameWinsCard`, `PointsCalendarCard`); the points
+  history's legend is 28px a row so the lines keep the height, a mis-tap is undone by the next tap
+  (`PlayerLegend`), as are the records' fields (`RecordsCard`).
   A control drawn smaller may meet the floor in a hit test computed in code — `match-scale`'s 32px
   handle catches on 44px (`ScaleField`) — never through invisible elements stretched over it.
 - **What changes round to round goes in a box's headline.** `InfoBox` and `AwardBox` fold, and
@@ -74,6 +79,24 @@ breakpoints upward (`sm:`/`md:` add, never `md:`-down to fix a desktop layout wr
   Dropping the scroll container zeroes `scrollLeft`: read it first, carry it as a `translateX` on
   the content, write it back after. Overlapping animations share one hold — the first reads, the
   last restores. `MemberRow`.
+- **A card carousel is navigated by dots alone: no arrows.** The square cards have no edge room for
+  them. Each card keeps its bottom 44 px free, the dot bar sits over it with
+  `pointer-events-none` and only the buttons take the pointer — else a swipe starting there hits
+  the bar, not the scroller. The carousel owns the `round-bleed`; each item cancels its card's own
+  (`*:mx-0!`), so a slot renders exactly one root. `CardCarousel`; every statistic gets ground, head
+  and free bottom from `StatisticCard`.
+- **A dot that changes turns over, it does not fade.** `flipFrames` in `ui/flipdot/board.ts` is the one
+  dot's flip, shared by the boards and the carousel; what differs is only the look it swaps.
+- **A chart draws from one `progress` (0 to 1) and rests at 1.** `useEntrance` runs it once when the
+  chart comes into view, replays it, skips it under reduced motion and in the background. Lines are
+  laid out once and uncovered by a clip: a frame moves the clip and the line ends, not every path.
+  `LineChart`, `DonutChart`.
+- **Many small marks come in through `useMarksEntrance`, not through a render.** Each has `data-enter`
+  (its place in the queue) and draws itself from the non-inherited `--entered`; only marks in motion
+  are written. One variable on the card cost 6 ms a frame at 300 cells, this 0.5. What moves and what
+  is costly to style (`chart-own`) are two elements. `PointsCalendarCard`, `RecordsCard`.
+- **Player colours on a chart go through `chart-own`.** The profile colour keeps its hue, only the
+  lightness is fitted to the card. Never carry identity by it alone: two players may share a colour.
 
 ### Animation on a phone's main thread
 
@@ -114,7 +137,9 @@ breakpoints upward (`sm:`/`md:` add, never `md:`-down to fix a desktop layout wr
   finger held still at about 500 ms (simulator, iOS 18), so no long press arrives. A field with a
   long press keeps `touch-none` and does not scroll; a drag past a small slop is no click
   (`echolocate/SonarField.vue`). Never scroll by hand (`window.scrollBy` on a drag): scrolling is
-  the browser's, and a fake one never feels native.
+  the browser's, and a fake one never feels native. The one exception is a mouse, which has no
+  swipe: a carousel lets it drag (`pointerType === 'mouse'` only, snapping off while dragging) and
+  leaves touch to the browser (`CardCarousel`).
 - **`mask` does not affect hit-testing; `clip-path` does.** Where the shape decides who gets the
   event, the shape is a clip.
 - **Sibling shapes in one `<clipPath>` are unioned;** `clip-rule="evenodd"` works within a single
@@ -233,6 +258,9 @@ the ancestor chain answers all three. `HueWheel`.
   In the flow it adds to the box it measures, and every resize buys one more row: endless.
   `ui/ramp/RasterPoster.vue`.
 
+- **A selected label changes colour, not weight, where it sizes a track.** Bold is wider: in a grid
+  with content-sized tracks one selected label pushes every cell. `GameWinsCard`.
+
 ### Accessible by construction
 
 - **Read the accessibility tree, not the DOM, when a control's name matters.** A `role="button"`
@@ -246,6 +274,10 @@ the ancestor chain answers all three. `HueWheel`.
   either. `push-luck`'s button flaring as it blows.
 - **Every `<button>` states `cursor-pointer`.** Tailwind v4's preflight resets buttons to
   `cursor: default`; add `disabled:cursor-not-allowed` where it can be disabled.
+
+- **A `role="grid"` is one tab stop.** One cell has `tabindex="0"`: the last
+  selected, kept through a deselect. The arrows move selection and focus together and prevent the
+  default, or a scroller around it moves too. `GameWinsCard`.
 
 ## The reveal cover
 

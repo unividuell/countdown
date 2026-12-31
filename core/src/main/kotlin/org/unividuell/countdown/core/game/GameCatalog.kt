@@ -119,6 +119,9 @@ class GameCatalog(games: List<GameType<*>>, mapper: ObjectMapper) {
 
     fun handle(id: String): GameTypeHandle<*>? = handles[id]
 
+    /** A game dropped from the catalogue keeps its rounds; its id is the only name left. */
+    fun displayNameOf(id: String): String = handles[id]?.displayName ?: id
+
     private companion object {
         /** Captures `P` at construction; without this indirection the map would need a cast. */
         private fun <P : Any> handleFor(type: GameType<P>, mapper: ObjectMapper) =

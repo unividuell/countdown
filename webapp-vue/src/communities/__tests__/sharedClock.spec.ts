@@ -26,6 +26,7 @@ const community: CommunityResponse = {
   viewerIsAdmin: false,
   pendingCount: 0,
   viewerIdentity: null,
+  hasTrophy: false,
 }
 
 // serverNow follows the fake client clock, so every load computes a skew of 0. Without that, an

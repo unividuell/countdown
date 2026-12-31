@@ -19,6 +19,11 @@ Every feature that scopes data to a tenant carries a `community_id`.
 
 - **A non-member gets the same 404 as "community does not exist"** — no information leak.
   A super-admin bypasses both checks.
+- **An admin-only value in a response members get too is `null` for them, set on the server** —
+  hiding it in the UI leaves it in the network tab (`EditionResponse.phaseTwoStartRound`).
+- **A feature for one community is a configured slug, never a slug in the frontend.** The backend
+  answers 404 for every other community and says so in a flag on `CommunityResponse`
+  (`TrophyProperties`, `hasTrophy`). A slug never changes, so it can carry this.
 - **`community_id` scoping rule.** A table holding per-community data carries a non-null FK:
 
   ```sql

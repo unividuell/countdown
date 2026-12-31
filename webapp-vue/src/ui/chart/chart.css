@@ -1,0 +1,31 @@
+/* Chart colour roles. Shared values come from `main.css`'s base tokens; none is written twice.
+   The `on-` roles are the card's own ground used as ink: a label cut out of the mark. */
+@theme {
+  --color-chart-mark: light-dark(var(--color-race-blue-light), var(--color-race-blue));
+  --color-on-chart-mark: var(--color-inverse-surface);
+  --color-chart-mark-selected: light-dark(var(--color-fuchsia-300), var(--color-fuchsia-800));
+  --color-on-chart-mark-selected: var(--color-inverse-surface);
+  /* A cell without a value: barely off the card's ground, so the grid keeps its shape. */
+  --color-chart-empty: color-mix(
+    in oklab,
+    var(--color-inverse-on-surface) 9%,
+    var(--color-inverse-surface)
+  );
+}
+
+/* A player's own colour (`--own`, their profile's) as a mark: the hue stays, the lightness moves
+   just far enough to show on the card's ground, dark in light mode and light in dark mode. */
+@utility chart-own {
+  --chart-own: light-dark(
+    oklch(from var(--own) max(l, 0.62) c h),
+    oklch(from var(--own) min(l, 0.66) c h)
+  );
+}
+
+/* How far a mark has come in (`useMarksEntrance`): scale, fade or move by it. At rest without it.
+   Not inherited, so that a frame restyles the mark alone; a costly look belongs on its child. */
+@property --entered {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}

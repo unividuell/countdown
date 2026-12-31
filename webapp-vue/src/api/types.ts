@@ -47,6 +47,7 @@ export interface EditionResponse {
   label: string | null
   targetAt: string
   targetTimezone: string
+  /** Admins only, so phase two is no spoiler. null = no phase two, or the viewer is no admin. */
   phaseTwoStartRound: number | null
   gamesFromRound: number
   gamesUntilRound: number
@@ -69,6 +70,16 @@ export interface CommunityResponse {
   pendingCount: number
   /** How the viewer appears here; null when they have no membership row in this community. */
   viewerIdentity: IdentityView | null
+  /** This community owns the engraved trophy. */
+  hasTrophy: boolean
+}
+/** A member's tag for the trophy; units and limits: `trophy/field.ts`, `trophy/strokes.ts`. */
+export interface TagDrawing {
+  version: 1
+  /** Centre lines as `x, y, x, y, …`. */
+  strokes: number[][]
+  /** Bridges in the stencil as `x1, y1, x2, y2`. */
+  webs: number[][]
 }
 export interface CommunitySummary {
   id: string
@@ -317,4 +328,30 @@ export interface GameEntry {
   id: string
   displayName: string
   weight: GameWeight
+}
+
+/** How many rounds of the running edition used a game. */
+export interface GameShare {
+  id: string
+  displayName: string
+  rounds: number
+}
+
+/**
+ * Finished rounds, oldest first, and each member's points at the same index (`userId` → points).
+ * `game` is the display name.
+ */
+export interface PointsHistory {
+  rounds: { number: number; awardRule: AwardRule; game: string }[]
+  /** Whoever never scored is absent. */
+  points: Record<string, number[]>
+}
+
+/** One game and each member's personal best in the game's own unit (`userId` → value). */
+export interface GameRecords {
+  id: string
+  displayName: string
+  higherIsBetter: boolean
+  /** Whoever has none is absent. */
+  records: Record<string, number>
 }

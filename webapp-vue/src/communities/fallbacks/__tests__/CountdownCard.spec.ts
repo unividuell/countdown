@@ -91,10 +91,11 @@ describe('CountdownCard', () => {
     expect(classes).not.toContain('rounded-xl')
   })
 
-  it('keeps the vertical padding its boards are placed by, and no horizontal padding', () => {
+  it('keeps the vertical padding its boards are placed by (44px bottom for the carousel dots), and no horizontal padding', () => {
     const classes = mountCard('42').classes()
 
-    expect(classes).toContain('py-4')
+    expect(classes).toContain('pt-4')
+    expect(classes).toContain('pb-11')
     expect(classes.join(' ')).not.toMatch(/(^|\s)(p|px)-\d/)
   })
 
@@ -146,7 +147,8 @@ describe('CountdownCard', () => {
   it('keeps the card free of horizontal padding, so the percentages match the outer width', () => {
     const card = mountCard('58').find('[data-test="countdown-card"]').classes()
     expect(card.filter((c) => /^(px|pl|pr|p)-/.test(c))).toEqual([])
-    expect(card).toContain('py-4')
+    expect(card).toContain('pt-4')
+    expect(card).toContain('pb-11')
   })
 
   it('labels the three time groups', () => {

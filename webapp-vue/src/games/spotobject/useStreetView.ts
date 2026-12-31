@@ -110,6 +110,11 @@ export interface StreetViewDeps {
   resume?: () => SpotDraft | null
   /** The player walked, turned, zoomed or left the panorama: `currentDraft` has changed. */
   onMove?: () => void
+  /**
+   * A press on the full-screen map walked into somewhere new. The board collapses the mini-map on
+   * it: a travel is a fresh start, so the panel opened before going full-screen must not pop back.
+   */
+  onTravel?: () => void
 }
 
 export function useStreetView({
@@ -117,6 +122,7 @@ export function useStreetView({
   locked,
   resume,
   onMove,
+  onTravel,
 }: StreetViewDeps): UseStreetView {
   const error = ref<string | null>(null)
   const ready = ref(false)
@@ -316,6 +322,7 @@ export function useStreetView({
 
     panorama.setPano(pano)
     panorama.setVisible(true)
+    onTravel?.()
   }
 
   /** Whoever lands on a single photo — indoor and user shots are found too — uses this to get out. */

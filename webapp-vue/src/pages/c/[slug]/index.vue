@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useAuth } from '@/auth/useAuth'
 import { castVote, roundAssets, setAdminOverride } from '@/api/rounds'
 import type { RoundResponse } from '@/api/types'
@@ -11,6 +11,8 @@ import MemberRow from '@/members/MemberRow.vue'
 import RoundCard from '@/rounds/RoundCard.vue'
 import RoundFallback from '@/communities/fallbacks/RoundFallback.vue'
 import RoundHistory from '@/rounds/RoundHistory.vue'
+import StatisticsSlot from '@/statistics/StatisticsSlot.vue'
+import { useSharedNow } from '@/ui/sharedClock'
 
 const { community } = useCommunityContext()
 const { members, state, refresh, refreshAfterGuess } = useRoster(community.value.slug)
@@ -32,7 +34,27 @@ const {
   submit,
   skip,
   giveUp,
+  reload,
 } = useRound(community.value.slug)
+
+// `useRound` reloads only after a 409, so a page left open across the target would keep the
+// pre-target round: the countdown card empties and the statistics never take over. So reload past
+// the target until the round is one from behind it; a phone just waking up needs more than one try.
+const HANDOVER_RETRY_MS = 10_000
+const serverNow = useSharedNow()
+let lastTry = 0
+watch(serverNow, (now) => {
+  const targetAt = community.value.edition?.targetAt
+  const current = round.value?.round
+  if (!targetAt || !current || current.number >= 1) return
+  // The round's end as well: a target moved since the page loaded must not reload forever.
+  if (now < Math.max(Date.parse(targetAt), Date.parse(current.end))) return
+  // The client's own clock: the server's may jump as the countdown load corrects it.
+  if (Date.now() - lastTry < HANDOVER_RETRY_MS) return
+
+  lastTry = Date.now()
+  reload().catch((e) => console.error('[round] reload at the target failed', e))
+})
 
 /** This round's assets by name; `undefined` until a round with a game row is here. */
 const assets = computed(() =>
@@ -147,13 +169,33 @@ const settledMembers = computed(() => {
   <RoundFallback v-else :community="community" :members="settledMembers" class="mt-6" />
 
   <!-- The countdown keeps running under a game round, so it stays on the page between the game
-       and the history. -->
-  <RoundFallback
-    v-if="roundState === 'ready' && stage !== 'no-game'"
-    countdown-only
-    :community="community"
-    :members="settledMembers"
-    class="mt-6"
+       and the history, as the first card of a carousel with the statistics. -->
+  <StatisticsSlot
+    v-if="roundState === 'ready' && stage !== 'no-game' && community.edition && round?.round"
+    with-countdown
+    :slug="community.slug"
+    :members="members"
+    :me-id="user?.id"
+    :edition="community.edition"
+    :current-round="round.round.number"
+  >
+    <template #countdown>
+      <RoundFallback countdown-only :community="community" :members="settledMembers" />
+    </template>
+  </StatisticsSlot>
+
+  <!-- After the target there is no game and the poster stands alone; the statistics take the slot
+       below it. Before the game window (round <= 0) there is nothing to count yet. -->
+  <StatisticsSlot
+    v-else-if="
+      roundState === 'ready' && community.edition && round?.round && round.round.number >= 1
+    "
+    :slug="community.slug"
+    :with-countdown="false"
+    :members="members"
+    :me-id="user?.id"
+    :edition="community.edition"
+    :current-round="round.round.number"
   />
 
   <!-- Under the card AND under the fallback: after the event the fallback is what stands here, and

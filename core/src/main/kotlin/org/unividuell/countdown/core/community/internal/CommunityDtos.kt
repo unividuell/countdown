@@ -12,6 +12,7 @@ data class EditionResponse(
     val label: String?,
     val targetAt: Instant,
     val targetTimezone: String,
+    /** Admins only, so phase two is no spoiler. `null` = no phase two, or the viewer is no admin. */
     val phaseTwoStartRound: Int?,
     val gamesFromRound: Int,
     val gamesUntilRound: Int,
@@ -24,6 +25,8 @@ data class CommunityResponse(
     val viewerIsAdmin: Boolean, val pendingCount: Int,
     /** How the viewer appears here; null when they have no membership row in this community. */
     val viewerIdentity: MemberIdentity?,
+    /** This community owns the engraved trophy, see [TrophyProperties]. */
+    val hasTrophy: Boolean,
 )
 data class CommunitySummary(val id: UUID, val name: String, val slug: String)
 data class CreateCommunityRequest(val name: String)
@@ -66,12 +69,12 @@ data class RosterMemberResponse(
     val streak: Int,
 )
 
-fun CommunityEdition.toResponse(frozen: Boolean) = EditionResponse(
+fun CommunityEdition.toResponse(frozen: Boolean, viewerIsAdmin: Boolean) = EditionResponse(
     id = requireNotNull(id),
     label = label,
     targetAt = targetAt,
     targetTimezone = targetTimezone,
-    phaseTwoStartRound = phaseTwoStartRound,
+    phaseTwoStartRound = phaseTwoStartRound.takeIf { viewerIsAdmin },
     gamesFromRound = gamesFromRound,
     gamesUntilRound = gamesUntilRound,
     frozen = frozen,
@@ -81,10 +84,12 @@ fun Community.toResponse(
     viewerIsAdmin: Boolean,
     pendingCount: Int,
     viewerIdentity: MemberIdentity?,
+    hasTrophy: Boolean,
 ) = CommunityResponse(
     id = requireNotNull(id), name = name, slug = slug,
     edition = edition,
     viewerIsAdmin = viewerIsAdmin, pendingCount = pendingCount, viewerIdentity = viewerIdentity,
+    hasTrophy = hasTrophy,
 )
 fun Community.toSummary() = CommunitySummary(id = requireNotNull(id), name = name, slug = slug)
 

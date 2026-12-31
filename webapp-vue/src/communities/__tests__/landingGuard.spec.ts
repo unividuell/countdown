@@ -25,6 +25,7 @@ const team: CommunityResponse = {
   viewerIsAdmin: false,
   pendingCount: 0,
   viewerIdentity: null,
+  hasTrophy: false,
 }
 const nord: CommunityResponse = { ...team, id: 'c2', name: 'Team Nord', slug: 'nord' }
 

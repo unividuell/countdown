@@ -33,6 +33,7 @@ describe('communities api', () => {
       viewerIsAdmin: true,
       pendingCount: 0,
       viewerIdentity: null,
+      hasTrophy: false,
     } satisfies CommunityResponse)
     const c = await createCommunity('Team A')
     expect(apiFetch).toHaveBeenCalledWith('/api/communities', {

@@ -164,6 +164,19 @@ class CommunityControllerTest(@Autowired val mockMvc: MockMvc) {
     }
 
     @Test
+    fun `only the community with the trophy says so`() {
+        for ((slug, hasTrophy) in listOf("team" to false, "huettehuette" to true)) {
+            val c = community(slug)
+            every { access.requireActiveMember(userId = uid, isSuperAdmin = false, slug = slug) } returns c
+            every { query.isAdmin(communityId = c.id!!, userId = uid) } returns false
+            every { editions.active(c.id!!) } returns null
+
+            mockMvc.get("/api/communities/$slug") { with(principalFor()) }
+                .andExpect { status { isOk() }; jsonPath("$.hasTrophy") { value(hasTrophy) } }
+        }
+    }
+
+    @Test
     fun `GET by slug returns viewerIsAdmin false and pendingCount 0 for a non-admin member`() {
         val c = community("team")
         every { access.requireActiveMember(userId = uid, isSuperAdmin = false, slug = "team") } returns c
@@ -253,6 +266,46 @@ class CommunityControllerTest(@Autowired val mockMvc: MockMvc) {
         mockMvc.get("/api/communities/team") { with(principalFor()) }.andExpect {
             status { isOk() }
             jsonPath("$.edition.frozen") { value(false) }
+        }
+    }
+
+    @Test
+    fun `get hides the start of phase two from a plain member`() {
+        val c = community("team")
+        asMember(c)
+        every { editions.active(c.id!!) } returns
+            anEdition(communityId = c.id!!, phaseTwoStartRound = -7, id = UUID.randomUUID())
+
+        mockMvc.get("/api/communities/team") { with(principalFor()) }.andExpect {
+            status { isOk() }
+            jsonPath("$.edition.phaseTwoStartRound") { value(null) }
+        }
+    }
+
+    @Test
+    fun `get shows the start of phase two to an admin`() {
+        val c = community("team")
+        asMember(c, admin = true)
+        every { editions.active(c.id!!) } returns
+            anEdition(communityId = c.id!!, phaseTwoStartRound = -7, id = UUID.randomUUID())
+
+        mockMvc.get("/api/communities/team") { with(principalFor()) }.andExpect {
+            status { isOk() }
+            jsonPath("$.edition.phaseTwoStartRound") { value(-7) }
+        }
+    }
+
+    @Test
+    fun `get shows the start of phase two to a super-admin without a membership`() {
+        val c = community("team")
+        every { access.requireActiveMember(userId = uid, isSuperAdmin = true, slug = "team") } returns c
+        every { memberRepo.countByCommunityIdAndStatus(communityId = c.id!!, status = MemberStatus.PENDING) } returns 0
+        every { editions.active(c.id!!) } returns
+            anEdition(communityId = c.id!!, phaseTwoStartRound = -7, id = UUID.randomUUID())
+
+        mockMvc.get("/api/communities/team") { with(principalFor(superAdmin = true)) }.andExpect {
+            status { isOk() }
+            jsonPath("$.edition.phaseTwoStartRound") { value(-7) }
         }
     }
 
