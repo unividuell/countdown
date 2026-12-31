@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.2.0</version>
+		<version>4.2.1</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>org.unividuell.countdown</groupId>
@@ -28,7 +28,7 @@
 	</scm>
 	<properties>
 		<java.version>25</java.version>
-		<kotlin.version>2.4.21</kotlin.version>
+		<kotlin.version>2.5.0</kotlin.version>
 		<!-- Not in the Boot BOM, so ours to track (see .claude/guidelines/dependency-updates.md). -->
 		<kotlin-logging.version>8.0.7</kotlin-logging.version>
 		<!-- Ours, from core/maven-repo: not on Maven Central (see dependency-updates.md). -->
@@ -259,13 +259,13 @@
 		<dependency>
 			<groupId>io.kotest</groupId>
 			<artifactId>kotest-assertions-core-jvm</artifactId>
-			<version>6.2.7</version>
+			<version>6.3.0</version>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<groupId>io.mockk</groupId>
 			<artifactId>mockk-jvm</artifactId>
-			<version>1.14.12</version>
+			<version>1.14.13</version>
 			<scope>test</scope>
 		</dependency>
 		<dependency>

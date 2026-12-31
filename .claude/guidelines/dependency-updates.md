@@ -104,8 +104,11 @@ pnpm update --latest "!typescript" "!@types/node"   # honour the holdbacks above
   formatting defaults and silently turn the next `pnpm format` into a repo-wide diff.
 - **pnpm itself** is pinned once, in `package.json` `packageManager`; CI and `web.Dockerfile`
   `npm install -g` exactly that, and a local pnpm switches to it inside `webapp-vue/`. No corepack —
-  Node ≥ 25 ships none. Bump with `pnpm self-update <version>` in `webapp-vue/` (rewrites the field
-  and the lockfile's pnpm entry), then `cd ~ && pnpm self-update` for the global one.
+  Node ≥ 25 ships none. pnpm 12 tracks itself as `packageManagerDependencies.pnpm` in the lockfile,
+  so **`pnpm update --latest` already bumps it** — both the `packageManager` field and the lockfile
+  entry — and the local pnpm auto-switches to the new version on the next command. No separate
+  `pnpm self-update` needed for the repo; only `cd ~ && pnpm self-update` if you also want the
+  global one to match.
 - A **happy-dom minor** can add a DOM API, and a capability check that was false in tests is then
   true — the spec silently changes which code path it exercises
   ([frontend-testing.md](frontend-testing.md#happy-dom-limits)).
