@@ -72,9 +72,9 @@ function fitHoles(file, predicted) {
 
 if (want('frame-holes')) {
   // Refits the holes of the recorded frame clip (the frame take ends with this).
-  const holes = JSON.parse((await readFile('shots/frame-dot.js', 'utf8')).replace(/^window\.FRAME_HOLES = /, ''))
+  const holes = JSON.parse((await readFile('frame-dot.js', 'utf8')).replace(/^window\.FRAME_HOLES = /, ''))
   const fitted = holes.map((p, i) => fitHoles(`clips/frame/${String(i).padStart(4, '0')}.jpg`, p))
-  await writeFile('shots/frame-dot.js', `window.FRAME_HOLES = ${JSON.stringify(fitted)}\n`)
+  await writeFile('frame-dot.js', `window.FRAME_HOLES = ${JSON.stringify(fitted)}\n`)
   console.log('frame holes', fitted[0], fitted[32], fitted.at(-1))
 }
 
@@ -92,7 +92,7 @@ if (want('frame')) {
   // Which pair flips when is learnt first: 20 s of the card's dots, no pictures. The seconds' units
   // repeat every 10 s, so a pair that flipped at f and f + 10 s flips again 10 s later; the
   // recording starts so that this flip lands on FLIP. Where the dots sit in each opening frame goes
-  // to shots/frame-dot.js, for the holes the terminal shows through.
+  // to frame-dot.js, for the holes the terminal shows through.
   const [IN, FLIP, OUT, SPEAKER, TAP, SOUND_ON, FRAMES, PERIOD] = [[0, 50], 72, [83, 128], [316, 344], 150, 392, 470, 300]
   const VIEW = [360, 640]
   const { browser, page } = await session('/c/huettehuette/', { height: 640, ...LIGHT })
@@ -181,7 +181,7 @@ if (want('frame')) {
     const predicted = fitted.map(([px, py, pr]) => [(px - r.x) / r.w + 0.5, (py - r.y) / H(r) + 0.5, pr / r.w].map(round))
     return fitHoles(`clips/frame/${String(i).padStart(4, '0')}.jpg`, predicted)
   })
-  await writeFile('shots/frame-dot.js', `window.FRAME_HOLES = ${JSON.stringify(holes)}\n`)
+  await writeFile('frame-dot.js', `window.FRAME_HOLES = ${JSON.stringify(holes)}\n`)
   console.log('frame: pair', pairs[0], 'of', pairs.length, 'holes', holes[0], holes.at(-1))
 }
 
@@ -311,7 +311,7 @@ if (want('posters')) {
     console.log(file)
     await browser.close()
   }
-  // Then: python3 poster-focus.py > shots/posters.js (shape and name band of each).
+  // Then: python3 poster-focus.py > posters.js (shape and name band of each).
 }
 
 if (want('reprise')) {

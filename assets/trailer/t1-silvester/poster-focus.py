@@ -1,7 +1,7 @@
 # Each poster's shape (height / width) and where its white name band sits, as a fraction of its
 # height (null for raster posters). Rows averaged across the width: the band is the brightest
 # stretch, far above the blue around it. A script, not JSON: comp.html runs from file://.
-#   cd t1-silvester && python3 poster-focus.py > shots/posters.js
+#   cd t1-silvester && python3 poster-focus.py > posters.js
 import glob, json, re, subprocess
 
 focus = {}

@@ -1,6 +1,8 @@
 # Trailer
 
-Tooling at the root, one folder per trailer. Media, renders and the login stay local (see .gitignore).
+Tooling at the root, one folder per trailer. Media, renders and the login stay out of git (see .gitignore)
+and out of worktrees: `./media.sh` links them in from the main checkout's gitignored `.local/trailer/`.
+Run it once per fresh worktree. The original's recordings (`orig-*`, `old-game-*`) can't be made again.
 
 ```
 engine/              shared renderer: stage, camera, cards, terminal, themes (Trailer.start)
@@ -12,7 +14,8 @@ analyze.py           python3 analyze.py <audio>  (loudness, tempo)
 tests                node --test engine/ audio.test.mjs lib.test.mjs t1-silvester/
 t1-silvester/        Trailer 1, Silvester: light, farewell to the original
   CONCEPT.md PLAN.md the approved sequence and how it was built
-  comp.html          edit list; terminal-lines.js feeds the terminal shot
+  comp.html          edit list; terminal-lines.js feeds the terminal shot, posters.js and frame-dot.js
+                     the poster crops and frame holes (written by poster-focus.py and motion.mjs)
   capture-original.mjs  production original, once (--force to redo)
   motion.mjs         light app clips — run from this folder: SCALE=6 node motion.mjs <names>
   timeline/          source of the cut-plan artifact (python3 build.py)
