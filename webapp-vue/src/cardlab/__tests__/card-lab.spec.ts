@@ -15,9 +15,16 @@ import { posterList } from '@/communities/fallbacks/poster/posters'
 import { checkLabGate } from '@/gamelab/api'
 
 const params = reactive<Record<string, string>>({ card: 'countdown' })
+const query = reactive<Record<string, string>>({})
+// Replacing the query is what a reload keeps: the mock applies it, as the router would.
+const replace = vi.fn(({ query: next }: { query: Record<string, string> }) => {
+  for (const key of Object.keys(query)) delete query[key]
+  Object.assign(query, next)
+})
 
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ params }),
+  useRoute: () => ({ params, query }),
+  useRouter: () => ({ replace }),
 }))
 
 vi.mock('@/communities/context', () => ({
@@ -52,6 +59,8 @@ async function mountCard(card: string) {
 
 beforeEach(() => {
   vi.mocked(checkLabGate).mockReset().mockResolvedValue(undefined)
+  for (const key of Object.keys(query)) delete query[key]
+  replace.mockClear()
 })
 
 describe('card lab index', () => {
@@ -184,13 +193,13 @@ describe('card lab card page', () => {
         .getComponent(GameSharesCard)
         .props('shares')
         .reduce((sum: number, s: { rounds: number }) => sum + s.rounds, 0)
-    expect(total()).toBe(42)
+    expect(total()).toBe(140)
 
     await w.get('[data-test="card-lab-rounds-5"]').trigger('click')
     expect(total()).toBe(5)
 
-    await w.get('[data-test="card-lab-rounds-140"]').trigger('click')
-    expect(total()).toBe(140)
+    await w.get('[data-test="card-lab-rounds-42"]').trigger('click')
+    expect(total()).toBe(42)
   })
 
   it('shows every statistic the page has', async () => {
@@ -224,11 +233,11 @@ describe('card lab card page', () => {
   it('plays the same number of rounds in the points history', async () => {
     const w = await mountCard('statistics')
     const history = () => w.getComponent(PointsHistoryCard).props('history')
-    expect(history().rounds).toHaveLength(42)
+    expect(history().rounds).toHaveLength(140)
     expect(history().rounds.at(-1)).toMatchObject({ number: -1, awardRule: 'CLOSEST_ONLY' })
 
-    await w.get('[data-test="card-lab-rounds-140"]').trigger('click')
-    expect(history().rounds).toHaveLength(140)
+    await w.get('[data-test="card-lab-rounds-42"]').trigger('click')
+    expect(history().rounds).toHaveLength(42)
   })
 
   it('plays the calendar on the same rounds, up to the target', async () => {
@@ -238,11 +247,37 @@ describe('card lab card page', () => {
         .getComponent(PointsCalendarCard)
         .findAll('[role="gridcell"]')
         .map((c) => c.attributes('data-kind'))
-    expect(kinds()).toHaveLength(42 + 1 + 1)
+    expect(kinds()).toHaveLength(140 + 1 + 1)
 
     await w.get('[data-test="card-lab-left-160"]').trigger('click')
-    expect(kinds()).toHaveLength(42 + 160 + 1)
-    expect(kinds().filter((k) => k === 'finished')).toHaveLength(42)
+    expect(kinds()).toHaveLength(140 + 160 + 1)
+    expect(kinds().filter((k) => k === 'finished')).toHaveLength(140)
+  })
+
+  it('opens on the options the URL carries', async () => {
+    Object.assign(query, { rounds: '42', players: '15', left: '160' })
+    const w = await mountCard('statistics')
+    expect(w.getComponent(PointsHistoryCard).props('history').rounds).toHaveLength(42)
+    expect(w.getComponent(GameWinsCard).props('members')).toHaveLength(15)
+    expect(w.get('[data-test="card-lab-left-160"]').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('writes a choice into the URL, a default as no key', async () => {
+    Object.assign(query, { other: 'kept' })
+    const w = await mountCard('statistics')
+
+    await w.get('[data-test="card-lab-rounds-42"]').trigger('click')
+    expect(replace).toHaveBeenLastCalledWith({ query: { other: 'kept', rounds: '42' } })
+
+    await w.get('[data-test="card-lab-rounds-140"]').trigger('click')
+    expect(replace).toHaveBeenLastCalledWith({ query: { other: 'kept' } })
+  })
+
+  it('reads an option the switches do not offer as the default', async () => {
+    Object.assign(query, { rounds: '7', players: 'x' })
+    const w = await mountCard('statistics')
+    expect(w.getComponent(PointsHistoryCard).props('history').rounds).toHaveLength(140)
+    expect(w.getComponent(GameWinsCard).props('members')).toHaveLength(10)
   })
 
   it('shows the message cards without controls', async () => {

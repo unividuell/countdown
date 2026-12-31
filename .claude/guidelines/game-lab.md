@@ -109,6 +109,8 @@ shell's (light/dark, `ui/colorScheme.ts`, shared `isEditableTarget`): neither la
 - **Settings that hold for any game (phase, ramp) are chosen on the index too** and travel in the
   URL. `gamelab/options.ts` is the one reader and writer for both pages; a round-bound control
   (seed, reset, „forget mine“) stays on the game page.
+- **A control's choice lives in the URL query**, the card lab's sample switches too: a reload
+  keeps it. A default writes no key; a value the control does not offer reads as the default.
 - **No raw guess list.** What a guess did is the game's own result view to show.
 
 ## Product components are fed, not adapted
