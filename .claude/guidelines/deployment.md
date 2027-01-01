@@ -24,6 +24,9 @@ backups, `update.sh`, secret-handling scripts, pgAdmin — lives in
   `${env.GHCR_TOKEN}`) live in the `spring-boot-maven-plugin` config.
 - **Web** `ghcr.io/unividuell/countdown-web` — multi-stage Dockerfile (`node` build → `pnpm build`;
   then `caddy` with `dist/` + Caddyfile baked in). Postgres is the official `postgres:18`.
+- **Its build context is the repo root, so whatever is gitignored for holding secrets or bulk
+  media is dockerignored too** (`.env`, `.local`, `deploy/secrets`, `assets`). CI never has them;
+  a local `docker build .` would ship them into the context.
 - **CI runner: `ubuntu-24.04-arm`** (GitHub-hosted, native arm64 — free for the public repo).
   Buildpacks don't cross-build, so build arm64 on an arm64 runner (not buildx/QEMU).
 - **`pull_request` validates, `push` publishes.** Both workflows trigger on *both* events with
