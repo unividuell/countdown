@@ -45,7 +45,7 @@ li.on{background:light-dark(#f4f0ff,#221c33)}
 <div id="scroll">
 <h2>Abschnitte</h2>
 <ol id="ls"></ol>
-<p class="note">Zeiten sind Musikzeit = Videozeit. Rosa: Textkarte. Lila: Spiele. Blau: App (Tafel, Countdown, Auflösung). Klammern über der Wellenform: Phrasen der Musik, ähnliche tragen denselben Buchstaben (A′ = A, leicht variiert; der Build klingt schon nach B).</p>
+<p class="note">Zeiten sind Musikzeit = Videozeit. Rosa: Textkarte. Lila: Spiele. Blau: App (Tafel, Countdown). Klammern über der Wellenform: Phrasen der Musik, ähnliche tragen denselben Buchstaben (A′ = A, leicht variiert; der Build klingt schon nach B).</p>
 </div>
 </main>
 <script>
@@ -54,19 +54,19 @@ const D=__DATA__;
 // Grid of t2-start/comp.html: bar n at T(n), beat b at Bt(b).
 const T=n=>0.4437+n*1.6,Bt=b=>0.4437+b*0.4;
 const S=[
- {a:0,b:Bt(8),n:'Auftakt: die Tafel erwacht',d:'Caption „unividuell präsentiert“; Punktetafel wacht auf, Mitglieder fliegen ein, Kamera zieht auf',c:'app'},
+ {a:0,b:Bt(8),n:'Auftakt: die Tafel erwacht',d:'Punktetafel wacht auf, Mitglieder fliegen ein, Kamera zieht auf',c:'app'},
  {a:Bt(8),b:Bt(12),n:'„Jeden Tag“',d:'Textkarte, 1 Takt',c:'txt'},
  {a:Bt(12),b:Bt(16),n:'Countdown tickt',d:'Kamera schwenkt über die Countdown-Karte',c:'app'},
  {a:Bt(16),b:Bt(20),n:'„Eine Runde“',d:'Textkarte, 1 Takt',c:'txt'},
- {a:Bt(20),b:Bt(29),n:'Vier Spiele, je 2 Schläge',d:'stack-floor, push-luck, mix-color, turn-pipes (Wasser läuft, 3 Schläge); die Stampfer werden schwerer',c:'acc'},
+ {a:Bt(20),b:Bt(29),n:'Vier Spiele, je 2 Schläge',d:'stack-floor, push-luck, mix-color, turn-pipes (Wasser der Lösung, 3 Schläge); die Stampfer werden schwerer',c:'acc'},
  {a:Bt(29),b:Bt(32),n:'Build: „Ein Versuch“',d:'Textkarte steht auf dem Build, wächst leicht',c:'txt'},
- {a:Bt(32),b:Bt(40),n:'Drop: vier Spiele, je 2 Schläge',d:'Blitz auf den Drop; turn-pipes, guess-hue, paint-ratio, copy-blocks, jedes in Bewegung',c:'acc'},
- {a:Bt(40),b:Bt(48),n:'Auflösung guess-hue',d:'Tipps landen auf dem Ring, dann fällt die Kamera zur Rangliste',c:'app'},
- {a:Bt(48),b:Bt(52),n:'Je 1 Schlag',d:'echo-locate, copy-blocks (Nachbau), stack-floor, push-luck',c:'acc'},
- {a:Bt(52),b:Bt(60),n:'Je ½ Schlag: 16 Bilder',d:'Alle Spiele und die Auflösung im Wechsel, nah dran',c:'acc'},
+ {a:Bt(32),b:Bt(40),n:'Drop: vier Spiele, je 2 Schläge',d:'Blitz auf den Drop; turn-pipes, guess-hue, paint-ratio, copy-blocks',c:'acc'},
+ {a:Bt(40),b:Bt(48),n:'Neu: vier Spiele, je 2 Schläge',d:'deduster, find-pattern, place-patch, match-scale',c:'acc'},
+ {a:Bt(48),b:Bt(52),n:'Je 1 Schlag',d:'echo-locate, song-snippet, spot-object, copy-blocks (Nachbau)',c:'acc'},
+ {a:Bt(52),b:Bt(60),n:'Je ½ Schlag: 16 Bilder',d:'Alle 14 Spiele, dazu turn-pipes und stack-floor noch einmal, nah dran',c:'acc'},
  {a:Bt(60),b:Bt(64),n:'Takt 15 atmet: Mitglieder',d:'Punktetafel mit Avataren, verlangsamt',c:'app'},
  {a:Bt(64),b:Bt(68),n:'Letzter Takt: Countdown',d:'Kamera stößt hart in die Countdown-Karte',c:'app'},
- {a:Bt(68),b:D.dur,n:'Schlussschlag: „daily“',d:'Blitz in die Wortmarke, dann daily.unividuell.org und „Demnächst“',c:'txt'}
+ {a:Bt(68),b:D.dur,n:'Schlussschlag: „daily“',d:'Blitz in die Wortmarke, dann daily.unividuell.org und „Jetzt“',c:'txt'}
 ];
 // Phrases of the track, in bars: alike ones share a letter (bar-wise similarity of chroma and
 // band energy; A′ = A, lightly varied; the build in bar 7 already sounds like B).
