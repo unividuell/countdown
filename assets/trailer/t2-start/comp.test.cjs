@@ -51,6 +51,13 @@ test('stack and dust start after their count-in', () => {
   for (const s of shots.filter((s) => s.clip === 'stack' || s.clip === 'dust')) assert.ok(s.from >= 140, `${s.clip} from ${s.from}`)
 })
 
+test('stack ends before its run fails (frame ~305, then the results)', () => {
+  for (const s of shots.filter((s) => s.clip === 'stack')) {
+    const lastFrame = Math.round(s.from + (s.last - s.first) * (s.rate ?? 1))
+    assert.ok(lastFrame <= 300, `stack at ${beat(s.t)} reaches frame ${lastFrame}`)
+  }
+})
+
 test('no reveal, no caption, no text over the app', () => assert.doesNotMatch(comp, /reveal|caption|präsentiert|Demnächst/))
 
 test('the end card says daily, the address and Jetzt', () => assert.match(comp, /daily<\/div>[\s\S]*daily\.unividuell\.org[\s\S]*Jetzt/))
