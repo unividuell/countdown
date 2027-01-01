@@ -27,10 +27,20 @@ export async function login(page, name = 'Bender') {
   await page.waitForLoadState('networkidle')
 }
 
+// The InfoBox keys (webapp-vue): a box remembers its fold in localStorage `infobox:<key>`, so
+// setting them all before the app boots shows every game folded. Each game has its briefing box
+// (key = game ID) and an AwardBox per phase (ui/AwardBox.vue: award:<game>:p1|p2).
+const GAMES = ['copy-blocks', 'deduster', 'echo-locate', 'find-pattern', 'guess-hue', 'match-scale', 'mix-color',
+  'paint-ratio', 'place-patch', 'push-luck', 'song-snippet', 'spot-object', 'stack-floor', 'turn-pipes']
+export const INFO_BOXES = [...GAMES, 'spot-object-review', ...GAMES.flatMap((g) => [`award:${g}:p1`, `award:${g}:p2`])]
+export const foldScript = () => `for (const k of ${JSON.stringify(INFO_BOXES)}) localStorage.setItem('infobox:' + k, 'true')`
+
 // A fresh page per clip, its clock paused before the app boots, logged in via state.json.
-export async function session(path, { height = 1100, settle = 3000, scale = Number(process.env.SCALE ?? 6), theme = 'dark' } = {}) {
+// fold: every game's info box folded, for recordings the explanation would only clutter.
+export async function session(path, { height = 1100, settle = 3000, scale = Number(process.env.SCALE ?? 6), theme = 'dark', fold = false } = {}) {
   const { browser, context, page } = await open({ scale, state: 'state.json', theme })
   await prepare(context)
+  if (fold) await context.addInitScript(foldScript())
   await page.setViewportSize({ width: 360, height })
   await page.clock.install()
   await page.clock.pauseAt(new Date(Date.now() + 5000))

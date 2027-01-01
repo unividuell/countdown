@@ -1,7 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert'
 import { chromium } from 'playwright-core'
-import { assertNoName } from './lib.mjs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { assertNoName, INFO_BOXES, foldScript } from './lib.mjs'
 
 const page = async (html) => {
   const browser = await chromium.launch({ channel: 'chrome', headless: true })
@@ -49,6 +51,34 @@ test('a name appearing mid-recording aborts it and drops the clip', async () => 
     assert.equal(existsSync(`${dir}/leak`), false)
   } finally {
     delete process.env.CLIPS_DIR
+    await browser.close()
+  }
+})
+
+// Every InfoBox key in the app, so a new game with its own box turns this red: the literal
+// storage-keys, and AwardBox's award:<game-id>:p1|p2 (ui/AwardBox.vue).
+const storageKeys = () => {
+  const root = new URL('../../webapp-vue/src', import.meta.url).pathname
+  const sources = readdirSync(root, { recursive: true }).filter((f) => f.endsWith('.vue')).map((f) => readFileSync(join(root, f), 'utf8'))
+  const literal = sources.flatMap((s) => [...s.matchAll(/(?<!:)storage-key="([^"]+)"/g)].map((m) => m[1]))
+  const awards = sources.flatMap((s) => [...s.matchAll(/<AwardBox[^>]*?\sgame-id="([^"]+)"/g)].flatMap((m) => [`award:${m[1]}:p1`, `award:${m[1]}:p2`]))
+  return [...new Set([...literal, ...awards])]
+}
+
+test('every game keeps its info box folded', () => {
+  assert.deepEqual([...INFO_BOXES].sort(), storageKeys().sort())
+})
+
+test('fold writes the keys before the app boots', async () => {
+  const browser = await chromium.launch({ channel: 'chrome', headless: true })
+  const context = await browser.newContext()
+  await context.addInitScript(foldScript())
+  await context.route('http://fold.test/**', (route) => route.fulfill({ body: '<p>app</p>', contentType: 'text/html' }))
+  const p = await context.newPage()
+  await p.goto('http://fold.test/')
+  try {
+    for (const key of INFO_BOXES) assert.equal(await p.evaluate((k) => localStorage.getItem(`infobox:${k}`), key), 'true')
+  } finally {
     await browser.close()
   }
 })
