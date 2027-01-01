@@ -74,16 +74,14 @@ Zeiten in Musikzeit = Videozeit, Schläge nach `B(b)`. Ein Clip pro Zelle, immer
 | 6 | 29–32 | 12,0–13,2 | Karte „Ein Versuch“ auf dem Build, wächst leicht |
 | 7 | 32–40 | 13,2–16,4 | Drop mit Blitz, je 2 Schläge: `turn-pipes`, `guess-hue`, `paint-ratio`, `copy-blocks` |
 | 8 | 40–48 | 16,4–19,6 | Neu, je 2 Schläge: `deduster`, `find-pattern`, `place-patch`, `match-scale` |
-| 9 | 48–52 | 19,6–21,2 | Je 1 Schlag: `echo-locate`, `song-snippet`, `spot-object`, `copy-blocks` (Nachbau) |
-| 10 | 52–60 | 21,2–24,4 | Je ½ Schlag, 16 Bilder, nah dran: alle 14 Spiele je einmal, dazu `turn-pipes` (Wasser) und `stack-floor` noch einmal; gleiche Spiele nie direkt hintereinander |
-| 11 | 60–64 | 24,4–26,0 | Takt 15 atmet: Punktetafel mit Avataren, verlangsamt |
-| 12 | 64–68 | 26,0–27,6 | Letzter Takt: Kamera stößt hart in die Countdown-Karte |
-| 13 | 68–Ende | 27,6–30,5 | Blitz in die Wortmarke „daily“, dann `daily.unividuell.org` und „Jetzt“ |
+| 9 | 48–64 | 19,6–26,0 | Der Track zieht an („B schnell“): je ½ Schlag, 32 Bilder, nah dran; alle 14 Spiele, jedes mindestens zweimal, `guess-hue` einmal; gleiche Spiele nie direkt hintereinander; `deduster` nur beim Aufdecken der Kacheln, nie das fertige Foto |
+| 10 | 64–68 | 26,0–27,6 | Letzter Takt: Kamera stößt hart in die Countdown-Karte |
+| 11 | 68–Ende | 27,6–30,5 | Blitz in die Wortmarke „daily“, dann `daily.unividuell.org` und „Jetzt“ |
 
 Gegenüber v5: Kapitel 8 war die Auflösung von `guess-hue` (Tipps auf dem Ring, Rangliste) und
-fällt weg, ebenso die Auflösungs-Bilder in Kapitel 10. Kapitel 9 tauscht `stack-floor` und
-`push-luck` gegen `song-snippet` und `spot-object`. Kapitel 10 hat ein `guess-hue`-Bild statt
-zwei. `guess-hue` kommt damit zweimal vor (7 und 10).
+fällt weg. Im Review von v6 entschieden: ab Schlag 48 nur noch halbe Schläge bis zum letzten Takt,
+dafür entfallen die Ein-Schlag-Shots und das Atmen in Takt 15 (Punktetafel). `guess-hue` kommt
+zweimal vor (7 und 9).
 
 ## Ansätze
 

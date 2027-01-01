@@ -27,7 +27,7 @@
   }
 
   // Moving clips: frame count per folder under clips/.
-  const CLIPS = { boot: 200, tick: 150, echo: 150, pipes: 110, water: 150, hue: 130, paint: 120, blocks: 120, build: 110, dust: 260, song: 90,
+  const CLIPS = { boot: 200, tick: 150, echo: 150, pipes: 110, water: 150, hue: 130, paint: 120, blocks: 120, build: 110, dust: 420, song: 90,
     mix: 150, luck: 240, stack: 340, pattern: 110, patch: 110, scale: 110, spot: 110 }
 
   // t = start in seconds; a shot runs until the next one (engine.js says what a shot can be).
@@ -54,37 +54,48 @@
     { t: B(38), clip: 'blocks', from: 4, rate: 2, cams: [cam(0.5, 0.5, 0.74), cam(0.5, 0.46, 0.62)] },
 
     // Four games v5 lacked, two beats each.
-    { t: B(40), clip: 'dust', from: 150, rate: 2.5, cams: [cam(0.5, 0.5, 0.8), cam(0.5, 0.5, 0.66)] },
+    { t: B(40), clip: 'dust', from: 160, rate: 2, cams: [cam(0.5, 0.5, 0.8), cam(0.5, 0.5, 0.66)] },
     { t: B(42), clip: 'pattern', from: 4, rate: 2, cams: [cam(0.5, 0.5, 0.8), cam(0.5, 0.52, 0.62)] },
     { t: B(44), clip: 'patch', from: 6, rate: 2.5, cams: [cam(0.5, 0.4, 0.9), cam(0.5, 0.38, 0.72)] },
     { t: B(46), clip: 'scale', from: 6, rate: 2.5, cams: [cam(0.55, 0.55, 0.9), cam(0.6, 0.55, 0.72)] },
 
-    // One-beat shots.
-    { t: B(48), clip: 'echo', from: 8, rate: 2.4, cams: [cam(0.33, 0.47, 0.52), cam(0.33, 0.43, 0.46)] },
-    { t: B(49), clip: 'song', from: 4, rate: 2, cams: [cam(0.5, 0.7, 0.6), cam(0.5, 0.7, 0.5)] },
-    { t: B(50), clip: 'spot', from: 20, rate: 3, cams: [cam(0.5, 0.45, 0.9), cam(0.5, 0.45, 0.8)] },
-    { t: B(51), clip: 'build', from: 6, rate: 5, cams: [cam(0.5, 0.58, 0.58), cam(0.5, 0.66, 0.46)] },
+    // From beat 48 the track turns fast: half-beat shots to the last bar, every game twice or more,
+    // guess-hue once, the same game never twice in a row.
+    { t: B(48), clip: 'echo', from: 8, rate: 2, cams: [cam(0.5, 0.5, 0.62), cam(0.5, 0.5, 0.54)] },
+    { t: B(48.5), clip: 'stack', from: 180, rate: 2, cams: [cam(0.5, 0.55, 0.42), cam(0.5, 0.55, 0.36)] },
+    { t: B(49), clip: 'song', from: 4, rate: 2, cams: [cam(0.5, 0.72, 0.44), cam(0.5, 0.72, 0.38)] },
+    { t: B(49.5), clip: 'spot', from: 20, rate: 2, cams: [cam(0.5, 0.55, 0.62), cam(0.5, 0.55, 0.54)] },
+    { t: B(50), clip: 'build', from: 20, rate: 2, cams: [cam(0.5, 0.62, 0.5), cam(0.5, 0.64, 0.44)] },
+    { t: B(50.5), clip: 'luck', from: 30, rate: 2, cams: [cam(0.5, 0.5, 0.4), cam(0.5, 0.5, 0.34)] },
+    { t: B(51), clip: 'dust', from: 170, rate: 2, cams: [cam(0.5, 0.5, 0.5), cam(0.5, 0.5, 0.44)] },
+    { t: B(51.5), clip: 'mix', from: 30, rate: 2, cams: [cam(0.5, 0.38, 0.5), cam(0.5, 0.38, 0.44)] },
 
-    // Half-beat shots, two bars: all 14 games, turn-pipes and stack-floor once more.
-    { t: B(52), clip: 'mix', from: 70, rate: 2, cams: [cam(0.5, 0.36, 0.5), cam(0.5, 0.36, 0.44)] },
-    { t: B(52.5), clip: 'hue', from: 70, rate: 2, cams: [cam(0.6, 0.62, 0.5), cam(0.56, 0.6, 0.44)] },
-    { t: B(53), clip: 'pipes', from: 50, rate: 2, cams: [cam(0.56, 0.44, 0.4), cam(0.52, 0.42, 0.34)] },
-    { t: B(53.5), clip: 'paint', from: 60, rate: 3, cams: [cam(0.5, 0.5, 0.4, -6), cam(0.5, 0.5, 0.36, 4)] },
-    { t: B(54), clip: 'dust', from: 196, rate: 2, cams: [cam(0.5, 0.45, 0.6), cam(0.5, 0.45, 0.52)] },
-    { t: B(54.5), clip: 'blocks', from: 70, rate: 2, cams: [cam(0.5, 0.42, 0.56), cam(0.5, 0.4, 0.48)] },
-    { t: B(55), clip: 'luck', from: 200, rate: 2, cams: [cam(0.5, 0.5, 0.36), cam(0.5, 0.5, 0.3)] },
-    { t: B(55.5), clip: 'echo', from: 90, rate: 2, cams: [cam(0.5, 0.5, 0.7), cam(0.5, 0.5, 0.62)] },
-    { t: B(56), clip: 'stack', from: 260, rate: 2, cams: [cam(0.5, 0.52, 0.4), cam(0.5, 0.52, 0.36)] },
-    { t: B(56.5), clip: 'water', from: 70, rate: 1, cams: [cam(0.5, 0.5, 0.5), cam(0.5, 0.5, 0.44)] },
-    { t: B(57), clip: 'pattern', from: 60, rate: 2, cams: [cam(0.5, 0.5, 0.5), cam(0.5, 0.5, 0.44)] },
-    { t: B(57.5), clip: 'song', from: 8, rate: 2, cams: [cam(0.5, 0.75, 0.4), cam(0.5, 0.75, 0.36)] },
-    { t: B(58), clip: 'patch', from: 60, rate: 2, cams: [cam(0.5, 0.35, 0.56), cam(0.5, 0.35, 0.5)] },
-    { t: B(58.5), clip: 'spot', from: 70, rate: 2, cams: [cam(0.5, 0.6, 0.6), cam(0.5, 0.6, 0.54)] },
-    { t: B(59), clip: 'scale', from: 50, rate: 2, cams: [cam(0.62, 0.55, 0.5), cam(0.62, 0.55, 0.44)] },
-    { t: B(59.5), clip: 'stack', from: 300, rate: 2, cams: [cam(0.5, 0.52, 0.34), cam(0.5, 0.52, 0.3)] },
+    { t: B(52), clip: 'pipes', from: 10, rate: 2, cams: [cam(0.5, 0.45, 0.42), cam(0.5, 0.45, 0.36)] },
+    { t: B(52.5), clip: 'pattern', from: 10, rate: 2, cams: [cam(0.5, 0.5, 0.5), cam(0.5, 0.5, 0.44)] },
+    { t: B(53), clip: 'paint', from: 30, rate: 2, cams: [cam(0.5, 0.5, 0.4), cam(0.5, 0.5, 0.36)] },
+    { t: B(53.5), clip: 'patch', from: 20, rate: 2, cams: [cam(0.5, 0.35, 0.56), cam(0.5, 0.35, 0.5)] },
+    { t: B(54), clip: 'scale', from: 20, rate: 2, cams: [cam(0.62, 0.55, 0.5), cam(0.62, 0.55, 0.44)] },
+    { t: B(54.5), clip: 'blocks', from: 40, rate: 2, cams: [cam(0.5, 0.45, 0.56), cam(0.5, 0.43, 0.48)] },
+    { t: B(55), clip: 'echo', from: 90, rate: 2, cams: [cam(0.5, 0.5, 0.62), cam(0.5, 0.5, 0.54)] },
+    { t: B(55.5), clip: 'water', from: 40, rate: 2, cams: [cam(0.5, 0.5, 0.5), cam(0.5, 0.5, 0.44)] },
 
-    // Bar 15 eases off: the avatars, slowed down.
-    { t: B(60), clip: 'boot', from: 40, rate: 1.2, cams: [cam(0.5, 0.2, 0.74), cam(0.5, 0.18, 0.6)] },
+    { t: B(56), clip: 'stack', from: 250, rate: 2, cams: [cam(0.5, 0.55, 0.42), cam(0.5, 0.55, 0.36)] },
+    { t: B(56.5), clip: 'hue', from: 70, rate: 2, cams: [cam(0.6, 0.62, 0.5), cam(0.56, 0.6, 0.44)] },
+    { t: B(57), clip: 'dust', from: 250, rate: 2, cams: [cam(0.5, 0.5, 0.5), cam(0.5, 0.5, 0.44)] },
+    { t: B(57.5), clip: 'song', from: 30, rate: 2, cams: [cam(0.5, 0.72, 0.44), cam(0.5, 0.72, 0.38)] },
+    { t: B(58), clip: 'luck', from: 110, rate: 2, cams: [cam(0.5, 0.5, 0.4), cam(0.5, 0.5, 0.34)] },
+    { t: B(58.5), clip: 'spot', from: 70, rate: 2, cams: [cam(0.5, 0.55, 0.62), cam(0.5, 0.55, 0.54)] },
+    { t: B(59), clip: 'paint', from: 90, rate: 2, cams: [cam(0.5, 0.5, 0.4), cam(0.5, 0.5, 0.36)] },
+    { t: B(59.5), clip: 'mix', from: 110, rate: 2, cams: [cam(0.5, 0.38, 0.5), cam(0.5, 0.38, 0.44)] },
+
+    { t: B(60), clip: 'pattern', from: 70, rate: 2, cams: [cam(0.5, 0.5, 0.5), cam(0.5, 0.5, 0.44)] },
+    { t: B(60.5), clip: 'build', from: 70, rate: 2, cams: [cam(0.5, 0.62, 0.5), cam(0.5, 0.64, 0.44)] },
+    { t: B(61), clip: 'patch', from: 70, rate: 2, cams: [cam(0.5, 0.35, 0.56), cam(0.5, 0.35, 0.5)] },
+    { t: B(61.5), clip: 'stack', from: 310, rate: 2, cams: [cam(0.5, 0.55, 0.42), cam(0.5, 0.55, 0.36)] },
+    { t: B(62), clip: 'scale', from: 70, rate: 2, cams: [cam(0.62, 0.55, 0.5), cam(0.62, 0.55, 0.44)] },
+    { t: B(62.5), clip: 'dust', from: 330, rate: 2, cams: [cam(0.5, 0.5, 0.5), cam(0.5, 0.5, 0.44)] },
+    { t: B(63), clip: 'pipes', from: 60, rate: 2, cams: [cam(0.5, 0.45, 0.42), cam(0.5, 0.45, 0.36)] },
+    { t: B(63.5), clip: 'luck', from: 200, rate: 2, cams: [cam(0.5, 0.5, 0.4), cam(0.5, 0.5, 0.34)] },
 
     // Last bar: the countdown itself, pushed in hard, then a flash into the wordmark on the last hit.
     { t: B(64), clip: 'tick', from: 20, rate: 2, cams: [cam(0.5, 0.5, 0.54), cam(0.5, 0.33, 0.2)], ease: 'in' },

@@ -151,13 +151,20 @@ if (want('build')) {
 
 if (want('dust')) {
   const { browser, page } = await lab('deduster')
-  // START is a held count-in now; the tiles fall once it runs.
+  // START is a held count-in now; then a tile falls on every beat and must be hit before the next,
+  // or the run ends into the photo. Each fallen tile is tapped a few frames after it falls.
   const b = await page.getByRole('button', { name: 'START' }).boundingBox()
+  const field = await page.locator('[data-test="deduster-field"]').boundingBox()
+  const tapped = new Set()
   await record(page, 'dust', {
-    clip: await clipOf(page, '[data-test="deduster-field"]'), frames: 260,
+    clip: [field.x, field.y, field.width, field.height], frames: 420,
     step: async (i) => {
       if (i === 4) { await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down() }
       if (i === 130) await page.mouse.up()
+      if (i <= 130) return
+      const fallen = await page.locator('[data-test="deduster-cell"]').evaluateAll((cells) =>
+        cells.flatMap((c, k) => (c.classList.contains('opacity-0') ? [[k, ...(({ x, y, width, height }) => [x + width / 2, y + height / 2])(c.getBoundingClientRect())]] : [])))
+      for (const [k, x, y] of fallen) if (!tapped.has(k)) { tapped.add(k); await page.mouse.click(x, y) }
     },
   })
   await browser.close()
