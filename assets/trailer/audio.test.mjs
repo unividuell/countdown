@@ -21,3 +21,14 @@ test('an overlay can be raised in dB', () => {
   const a = audioArgs({ music: 'm.mp3', overlays: [{ src: 'g.flac', at: 1, gain: 18 }] }).join(' ')
   assert.match(a, /\[2:a\][^;]*volume=18dB/)
 })
+
+test('the music can be lowered in dB', () => {
+  const a = audioArgs({ music: 'm.mp3', gain: -2 }).join(' ')
+  assert.match(a, /\[1:a\][^;]*volume=-2dB/)
+  assert.match(a, /-map \[a\]/)
+})
+
+test('gain and ducking share the music chain', () => {
+  const a = audioArgs({ music: 'm.mp3', gain: -2, overlays: [{ src: 'g.flac', at: 5, duck: { level: 0.2, down: 0.3, up: 0.6, until: 7 } }] }).join(' ')
+  assert.match(a, /\[1:a\]volume=-2dB,volume='if/)
+})
