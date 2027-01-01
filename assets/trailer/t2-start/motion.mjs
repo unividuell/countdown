@@ -1,8 +1,12 @@
 // Records the moving clips. SCALE=2 for a quick look, default 6 for the cut.
 //   node motion.mjs            -> all clips
 //   node motion.mjs echo hue   -> only these
-import { open, login, BASE, session, lab, clipOf } from '../lib.mjs'
-import { prepare, record } from '../record.mjs'
+import { session as openSession, lab as openLab, clipOf } from '../lib.mjs'
+import { record } from '../record.mjs'
+
+// Every info box folded: text over the app stays out of trailer 2 (CONCEPT.md).
+const session = (path, opts) => openSession(path, { fold: true, ...opts })
+const lab = (game, opts) => openLab(game, { fold: true, ...opts })
 
 const only = process.argv.slice(2)
 const want = (name) => only.length === 0 || only.includes(name)
@@ -24,8 +28,9 @@ if (want('boot')) {
 }
 
 if (want('tick')) {
-  const { browser, page } = await session('/c/huettehuette/', { height: 640, settle: 6000 })
-  await record(page, 'tick', { clip: [0, 240, 360, 350], frames: 150 })
+  // The countdown card sits under the round card now: a tall viewport keeps it on screen.
+  const { browser, page } = await session('/c/huettehuette/', { height: 1400, settle: 6000 })
+  await record(page, 'tick', { clip: await clipOf(page, '[data-test="countdown-card"]', 0, { dy: -8, h: 340 }), frames: 150 })
   await browser.close()
 }
 
@@ -140,9 +145,14 @@ if (want('build')) {
 
 if (want('dust')) {
   const { browser, page } = await lab('deduster')
+  // START is a held count-in now; the tiles fall once it runs.
+  const b = await page.getByRole('button', { name: 'START' }).boundingBox()
   await record(page, 'dust', {
-    clip: [0, 273, 360, 300], frames: 150,
-    step: async (i) => { if (i === 20) await page.getByRole('button', { name: 'START' }).click() },
+    clip: await clipOf(page, '[data-test="deduster-field"]'), frames: 260,
+    step: async (i) => {
+      if (i === 4) { await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down() }
+      if (i === 130) await page.mouse.up()
+    },
   })
   await browser.close()
 }
@@ -152,48 +162,6 @@ if (want('song')) {
   await record(page, 'song', {
     clip: [0, 440, 360, 260], frames: 90,
     step: async (i) => { if (i === 10) await page.getByRole('button', { name: 'Abspielen' }).click() },
-  })
-  await browser.close()
-}
-
-if (want('reveal')) {
-  // The others tip first, each in a context of their own, on one shared seed. Bender's tip is the
-  // last one and happens on camera; the reveal follows it.
-  const seed = 4200 + Math.floor(Math.random() * 1000)
-  const path = `/c/huettehuette/lab/guess-hue?seed=${seed}`
-  const others = { Fry: 14, 'Turanga Leela': 3, 'Prof Farnsworth': 30, amy: 52, Scruffy: 8 }
-  for (const [name, presses] of Object.entries(others)) {
-    const { browser, page } = await open({ scale: 1 })
-    await page.setViewportSize({ width: 360, height: 1100 })
-    await login(page, name)
-    await page.goto(BASE + path)
-    await page.waitForTimeout(2500)
-    await page.locator('[aria-label="Farbton"]').first().focus()
-    for (let k = 0; k < presses; k++) await page.keyboard.press('ArrowRight')
-    const hold = page.getByRole('button', { name: /Tipp bestätigen/ })
-    const box = await hold.boundingBox()
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-    await page.mouse.down()
-    await page.waitForTimeout(3000)
-    await page.mouse.up()
-    await page.waitForTimeout(800)
-    console.log('tipped', name)
-    await browser.close()
-  }
-
-  const { browser, page } = await session(path)
-  const { at, box, centre } = await wheel(page)
-  await record(page, 'reveal', {
-    // From the wheel down: the description above it stays out of the picture.
-    clip: [0, box.y - 12, 360, Number(process.env.REVEAL_H ?? 640)], frames: 360,
-    step: async (i) => {
-      // Turn the ring first: the confirm disc only arms once a hue is chosen.
-      if (i === 3) { await page.mouse.move(...at(-120)); await page.mouse.down() }
-      if (i > 3 && i <= 40) await page.mouse.move(...at(-120 + (i - 3) * 1.4))
-      if (i === 42) await page.mouse.up()
-      if (i === 50) { await page.mouse.move(...centre); await page.mouse.down() }
-      if (i === 125) await page.mouse.up()
-    },
   })
   await browser.close()
 }
@@ -231,12 +199,95 @@ if (want('stack')) {
   const b = await start.boundingBox()
   const at = [b.x + b.width / 2, b.y + b.height / 2]
   await record(page, 'stack', {
-    clip: [0, b.y - 200, 360, 520], frames: 420,
+    // Ends before the run fails into the results.
+    clip: [0, b.y - 200, 360, 520], frames: 340,
     step: async (i) => {
       if (i === 4) { await page.mouse.move(...at); await page.mouse.down() }
       // Three counted beats, then the run starts; release only after it has.
       if (i === 130) await page.mouse.up()
       if (i > 160 && (i - 160) % 24 === 0) await page.mouse.click(at[0], at[1])
+    },
+  })
+  await browser.close()
+}
+
+if (want('pattern')) {
+  // The marker hops across the field, cell by cell, as if searching.
+  // A fixed seed: some draw a board so dark it reads as black on the dark card.
+  const { browser, page } = await lab('find-pattern', { seed: 70290 })
+  const cells = [20, 29, 38, 47, 46, 55, 64, 63, 72, 81]
+  await record(page, 'pattern', {
+    clip: await clipOf(page, 'button[aria-label="Zelle 1"]', 0, { h: 360 }).then(([, y, , h]) => [0, y - 6, 360, h]), frames: 110,
+    step: async (i) => {
+      const k = (i - 6) / 10
+      if (i >= 6 && Number.isInteger(k) && cells[k]) await page.locator(`button[aria-label="Zelle ${cells[k]}"]`).click()
+    },
+  })
+  await browser.close()
+}
+
+if (want('patch')) {
+  // The stamp is dragged across the photo and settles, as if trying spots.
+  const { browser, page } = await lab('place-patch')
+  const f = await page.locator('[data-test="place-patch-field"]').boundingBox()
+  const patch = await page.locator('[data-test="place-patch-slot"]').boundingBox()
+  const at = (q) => [f.x + f.width * (0.3 + 0.4 * q + 0.08 * Math.sin(q * 7)), f.y + f.height * (0.35 + 0.3 * Math.sin(q * 3.2))]
+  await record(page, 'patch', {
+    clip: [0, f.y - 6, 360, patch.y + patch.height - f.y + 18], frames: 110,
+    step: async (i) => {
+      if (i === 6) { await page.mouse.move(...at(0)); await page.mouse.down() }
+      if (i > 6 && i <= 80) await page.mouse.move(...at((i - 6) / 74))
+      if (i === 82) await page.mouse.up()
+    },
+  })
+  await browser.close()
+}
+
+if (want('scale')) {
+  // The own silhouette pulled bigger at its handle, too far, and back.
+  const { browser, page } = await lab('match-scale')
+  const f = await page.locator('[data-test="match-scale-field"]').boundingBox()
+  const h = await page.getByLabel('Größe ändern').boundingBox()
+  const from = [h.x + h.width / 2, h.y + h.height / 2]
+  await record(page, 'scale', {
+    clip: [0, f.y - 8, 360, f.height + 16], frames: 110,
+    step: async (i) => {
+      const s = Math.sin(((i - 6) / 84) * Math.PI * 1.4)
+      if (i === 6) { await page.mouse.move(...from); await page.mouse.down() }
+      if (i > 6 && i <= 90) await page.mouse.move(from[0] + s * 10, from[1] - s * 70)
+      if (i === 92) await page.mouse.up()
+    },
+  })
+  await browser.close()
+}
+
+if (want('spot')) {
+  // Pegman dropped on Europe before the take, so it opens in Street View; then a slow pan. The
+  // context is a touch phone, so Google's controls only answer touch events (CDP), and its tiles
+  // load in real time: the clock runs free until the panorama stands, then pauses again.
+  const { browser, page } = await lab('spot-object', { settle: 2000 })
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+  await page.clock.resume()
+  await page.waitForTimeout(6000)
+  const peg = await page.getByRole('button', { name: /Pegman/ }).boundingBox()
+  const c = [peg.x + peg.width / 2, peg.y + peg.height / 2]
+  await touch('touchStart', ...c)
+  await page.waitForTimeout(400)
+  for (let k = 1; k <= 30; k++) { await touch('touchMove', c[0] + (215 - c[0]) * (k / 30), c[1] + (672 - c[1]) * (k / 30)); await page.waitForTimeout(40) }
+  await page.waitForTimeout(500)
+  await touch('touchEnd')
+  await page.waitForTimeout(8000)
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500)
+  const map = await page.locator('[data-test="spot-map"]').boundingBox()
+  const y = map.y + 330
+  await record(page, 'spot', {
+    clip: [0, map.y, 360, 560], frames: 110,
+    step: async (i) => {
+      if (i === 4) await touch('touchStart', 300, y)
+      if (i > 4 && i <= 100) await touch('touchMove', 300 - (i - 4) * 2.4, y)
+      if (i === 102) await touch('touchEnd')
+      await page.waitForTimeout(60)
     },
   })
   await browser.close()
