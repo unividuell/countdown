@@ -45,7 +45,7 @@ li.on{background:light-dark(#f4f0ff,#221c33)}
 <div id="scroll">
 <h2>Abschnitte</h2>
 <ol id="ls"></ol>
-<p class="note">Zeiten sind Musikzeit = Videozeit. Rosa: Textkarte. Lila: Spiele. Blau: App (Tafel, Countdown). Klammern über der Wellenform: Phrasen der Musik, ähnliche tragen denselben Buchstaben (A′ = A, leicht variiert; der Build klingt schon nach B).</p>
+<p class="note">Zeiten sind Musikzeit = Videozeit. Rosa: Textkarte. Lila: Spiele. Blau: App (Tafel, Countdown). Klammern über der Wellenform: Phrasen der Musik, ähnliche tragen denselben Buchstaben (A′ = A, leicht variiert; der Build klingt schon nach B; „B schnell“ = B im doppelten Tempo).</p>
 </div>
 </main>
 <script>
@@ -68,7 +68,7 @@ const S=[
 ];
 // Phrases of the track, in bars: alike ones share a letter (bar-wise similarity of chroma and
 // band energy; A′ = A, lightly varied; the build in bar 7 already sounds like B).
-const P=[[0,4,'A'],[4,7,'A'],[7,8,'Build'],[8,12,'B'],[12,15,'B'],[15,17,'A′'],[17,19,'Aus']];
+const P=[[0,4,'A'],[4,7,'A'],[7,8,'Build'],[8,12,'B'],[12,16,'B schnell'],[16,17,'A′'],[17,19,'Aus']];
 const M=[[8,'Drop']].map(([n,l],i)=>({t:T(n),n:l,y:i%2?30:14}));
 const col=k=>getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim()||'#888';
 const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+s.toFixed(1).padStart(4,'0').replace('.',',')};
