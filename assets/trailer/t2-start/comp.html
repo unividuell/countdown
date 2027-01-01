@@ -23,26 +23,26 @@
     const second = clamp01((secondsIn - 1.1) / 0.3)
     return `<div class="logo">daily</div>
       <div class="url" style="opacity:${second}">daily.unividuell.org</div>
-      <div class="soon" style="opacity:${second}">Demnächst</div>`
+      <div class="soon" style="opacity:${second}">Jetzt</div>`
   }
 
   // Moving clips: frame count per folder under clips/.
-  const CLIPS = { boot: 200, tick: 150, echo: 150, pipes: 110, water: 75, hue: 130, paint: 120, blocks: 120, build: 110, reveal: 360, mix: 150, luck: 240, stack: 420 }
+  const CLIPS = { boot: 200, tick: 150, echo: 150, pipes: 110, water: 150, hue: 130, paint: 120, blocks: 120, build: 110, dust: 260, song: 90,
+    mix: 150, luck: 240, stack: 340, pattern: 110, patch: 110, scale: 110, spot: 110 }
 
   // t = start in seconds; a shot runs until the next one (engine.js says what a shot can be).
   const timeline = [
     // Groove: one shot or card per bar.
-    { t: 0, clip: 'boot', from: 4, rate: 1.5, cams: [cam(0.5, 0.63, 0.56), cam(0.5, 0.5, 1)], fadeIn: 0.4,
-      caption: 'unividuell präsentiert', captionUntil: 2.9 },
+    { t: 0, clip: 'boot', from: 4, rate: 1.5, cams: [cam(0.5, 0.63, 0.56), cam(0.5, 0.5, 1)], fadeIn: 0.4 },
     { t: B(8), card: '<div class="big">Jeden Tag</div>' },
-    { t: B(12), clip: 'tick', from: 10, cams: [cam(0.3, 0.52, 0.5), cam(0.68, 0.54, 0.44)] },
+    { t: B(12), clip: 'tick', from: 10, cams: [cam(0.3, 0.5, 0.5), cam(0.68, 0.5, 0.44)] },
     { t: B(16), card: '<div class="big">Eine Runde</div>' },
 
-    // Bar 5: the stomps get heavier, the shots halve.
-    { t: B(20), clip: 'stack', from: 170, rate: 2, cams: [cam(0.62, 0.62, 0.62), cam(0.62, 0.6, 0.5)] },
+    // Bar 5: the stomps get heavier, the shots halve. Stack and dust always after their count-in.
+    { t: B(20), clip: 'stack', from: 140, rate: 2, cams: [cam(0.5, 0.62, 0.62), cam(0.5, 0.6, 0.5)] },
     { t: B(22), clip: 'luck', from: 20, rate: 2.5, cams: [cam(0.5, 0.5, 0.72), cam(0.5, 0.5, 0.56)] },
     { t: B(24), clip: 'mix', from: 10, rate: 2, cams: [cam(0.5, 0.4, 0.8), cam(0.5, 0.38, 0.62)] },
-    { t: B(26), clip: 'water', from: 6, rate: 1.25, cams: [cam(0.5, 0.42, 0.62), cam(0.5, 0.375, 0.46)] },
+    { t: B(26), clip: 'water', from: 14, rate: 1.6, cams: [cam(0.5, 0.5, 0.9), cam(0.5, 0.5, 0.7)] },
 
     // The build: the card stands on it, the drop flashes in.
     { t: B(29), card: '<div class="big">Ein Versuch</div>', fadeIn: 0, scale: [1, 1.08] },
@@ -53,37 +53,38 @@
     { t: B(36), clip: 'paint', from: 0, rate: 2, cams: [cam(0.5, 0.5, 0.42), cam(0.5, 0.5, 0.4)] },
     { t: B(38), clip: 'blocks', from: 4, rate: 2, cams: [cam(0.5, 0.5, 0.74), cam(0.5, 0.46, 0.62)] },
 
-    // The reveal: tips land on the ring, then the camera drops to the ranking.
-    { t: B(40), clip: 'reveal', from: 96, rate: 1.1, cams: [cam(0.5, 0.44, 0.86), cam(0.5, 0.31, 0.6)] },
-    { t: B(44), clip: 'reveal', from: 150, rate: 1.1, cams: [cam(0.5, 0.56, 0.8), cam(0.5, 0.68, 0.62)] },
+    // Four games v5 lacked, two beats each.
+    { t: B(40), clip: 'dust', from: 150, rate: 2.5, cams: [cam(0.5, 0.5, 0.8), cam(0.5, 0.5, 0.66)] },
+    { t: B(42), clip: 'pattern', from: 4, rate: 2, cams: [cam(0.5, 0.5, 0.8), cam(0.5, 0.52, 0.62)] },
+    { t: B(44), clip: 'patch', from: 6, rate: 2.5, cams: [cam(0.5, 0.4, 0.9), cam(0.5, 0.38, 0.72)] },
+    { t: B(46), clip: 'scale', from: 6, rate: 2.5, cams: [cam(0.55, 0.55, 0.9), cam(0.6, 0.55, 0.72)] },
 
     // One-beat shots.
     { t: B(48), clip: 'echo', from: 8, rate: 2.4, cams: [cam(0.33, 0.47, 0.52), cam(0.33, 0.43, 0.46)] },
-    { t: B(49), clip: 'build', from: 6, rate: 5, cams: [cam(0.5, 0.58, 0.58), cam(0.5, 0.66, 0.46)] },
-    { t: B(50), clip: 'stack', from: 260, rate: 2, cams: [cam(0.6, 0.56, 0.5), cam(0.6, 0.56, 0.44)] },
-    { t: B(51), clip: 'luck', from: 140, rate: 2, cams: [cam(0.5, 0.5, 0.5), cam(0.5, 0.5, 0.42)] },
+    { t: B(49), clip: 'song', from: 4, rate: 2, cams: [cam(0.5, 0.7, 0.6), cam(0.5, 0.7, 0.5)] },
+    { t: B(50), clip: 'spot', from: 20, rate: 3, cams: [cam(0.5, 0.45, 0.9), cam(0.5, 0.45, 0.8)] },
+    { t: B(51), clip: 'build', from: 6, rate: 5, cams: [cam(0.5, 0.58, 0.58), cam(0.5, 0.66, 0.46)] },
 
-    // Half-beat shots, two bars.
+    // Half-beat shots, two bars: all 14 games, turn-pipes and stack-floor once more.
     { t: B(52), clip: 'mix', from: 70, rate: 2, cams: [cam(0.5, 0.36, 0.5), cam(0.5, 0.36, 0.44)] },
     { t: B(52.5), clip: 'hue', from: 70, rate: 2, cams: [cam(0.6, 0.62, 0.5), cam(0.56, 0.6, 0.44)] },
     { t: B(53), clip: 'pipes', from: 50, rate: 2, cams: [cam(0.56, 0.44, 0.4), cam(0.52, 0.42, 0.34)] },
     { t: B(53.5), clip: 'paint', from: 60, rate: 3, cams: [cam(0.5, 0.5, 0.4, -6), cam(0.5, 0.5, 0.36, 4)] },
-    { t: B(54), clip: 'reveal', from: 140, rate: 2, cams: [cam(0.22, 0.2, 0.4), cam(0.2, 0.19, 0.36)] },
+    { t: B(54), clip: 'dust', from: 196, rate: 2, cams: [cam(0.5, 0.45, 0.6), cam(0.5, 0.45, 0.52)] },
     { t: B(54.5), clip: 'blocks', from: 70, rate: 2, cams: [cam(0.5, 0.42, 0.56), cam(0.5, 0.4, 0.48)] },
     { t: B(55), clip: 'luck', from: 200, rate: 2, cams: [cam(0.5, 0.5, 0.36), cam(0.5, 0.5, 0.3)] },
-    { t: B(55.5), clip: 'echo', from: 90, rate: 2, cams: [cam(0.7, 0.6, 0.44), cam(0.7, 0.62, 0.4)] },
-
-    { t: B(56), clip: 'stack', from: 330, rate: 2, cams: [cam(0.6, 0.52, 0.4), cam(0.6, 0.52, 0.36)] },
-    { t: B(56.5), clip: 'water', from: 20, rate: 1, cams: [cam(0.5, 0.375, 0.4), cam(0.5, 0.375, 0.36)] },
-    { t: B(57), clip: 'build', from: 60, rate: 3, cams: [cam(0.5, 0.66, 0.44), cam(0.5, 0.66, 0.4)] },
-    { t: B(57.5), clip: 'mix', from: 120, rate: 2, cams: [cam(0.5, 0.36, 0.36), cam(0.5, 0.36, 0.32)] },
-    { t: B(58), clip: 'hue', from: 30, rate: 2, cams: [cam(0.66, 0.36, 0.4), cam(0.7, 0.36, 0.36)] },
-    { t: B(58.5), clip: 'reveal', from: 200, rate: 2, cams: [cam(0.5, 0.7, 0.6), cam(0.5, 0.72, 0.52)] },
-    { t: B(59), clip: 'pipes', from: 80, rate: 2, cams: [cam(0.62, 0.3, 0.32), cam(0.62, 0.3, 0.28)] },
-    { t: B(59.5), clip: 'paint', from: 100, rate: 2, cams: [cam(0.5, 0.5, 0.3, 14), cam(0.5, 0.5, 0.26, 20)] },
+    { t: B(55.5), clip: 'echo', from: 90, rate: 2, cams: [cam(0.5, 0.5, 0.7), cam(0.5, 0.5, 0.62)] },
+    { t: B(56), clip: 'stack', from: 260, rate: 2, cams: [cam(0.5, 0.52, 0.4), cam(0.5, 0.52, 0.36)] },
+    { t: B(56.5), clip: 'water', from: 70, rate: 1, cams: [cam(0.5, 0.5, 0.5), cam(0.5, 0.5, 0.44)] },
+    { t: B(57), clip: 'pattern', from: 60, rate: 2, cams: [cam(0.5, 0.5, 0.5), cam(0.5, 0.5, 0.44)] },
+    { t: B(57.5), clip: 'song', from: 8, rate: 2, cams: [cam(0.5, 0.75, 0.4), cam(0.5, 0.75, 0.36)] },
+    { t: B(58), clip: 'patch', from: 60, rate: 2, cams: [cam(0.5, 0.35, 0.56), cam(0.5, 0.35, 0.5)] },
+    { t: B(58.5), clip: 'spot', from: 70, rate: 2, cams: [cam(0.5, 0.6, 0.6), cam(0.5, 0.6, 0.54)] },
+    { t: B(59), clip: 'scale', from: 50, rate: 2, cams: [cam(0.62, 0.55, 0.5), cam(0.62, 0.55, 0.44)] },
+    { t: B(59.5), clip: 'stack', from: 300, rate: 2, cams: [cam(0.5, 0.52, 0.34), cam(0.5, 0.52, 0.3)] },
 
     // Bar 15 eases off: the avatars, slowed down.
-    { t: B(60), clip: 'boot', from: 40, rate: 1.2, cams: [cam(0.5, 0.5, 0.74), cam(0.5, 0.44, 0.6)] },
+    { t: B(60), clip: 'boot', from: 40, rate: 1.2, cams: [cam(0.5, 0.2, 0.74), cam(0.5, 0.18, 0.6)] },
 
     // Last bar: the countdown itself, pushed in hard, then a flash into the wordmark on the last hit.
     { t: B(64), clip: 'tick', from: 20, rate: 2, cams: [cam(0.5, 0.5, 0.54), cam(0.5, 0.33, 0.2)], ease: 'in' },
@@ -91,5 +92,5 @@
     { t: B(68), card: logoCard, flash: 0.5 },
   ]
 
-  Trailer.start({ fps: 30, end: END, music: 'music/percussion-647807.mp3', clips: CLIPS, timeline })
+  Trailer.start({ fps: 30, end: END, music: { music: 'music/percussion-647807.mp3', gain: -2 }, clips: CLIPS, timeline })
 </script>
