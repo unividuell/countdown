@@ -279,6 +279,8 @@ if (want('spot')) {
   await touch('touchEnd')
   await page.waitForTimeout(8000)
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500)
+  // The search term (top centre) blurred: reviewed as a spoiler.
+  await page.addStyleTag({ content: '[data-test="spot-actions"] > .grow { filter: blur(7px) }' })
   const map = await page.locator('[data-test="spot-map"]').boundingBox()
   const y = map.y + 330
   await record(page, 'spot', {
