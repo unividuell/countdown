@@ -38,7 +38,9 @@ Erscheinungszeitpunkt: TBD, entweder 24 h vor dem Start oder zum Start. Die Schl
 - Der Ton übersteuert (True Peak über −1 dBFS).
 
 Erlaubt: alles, was man beim Spielen sieht, auch Rückmeldung während des Spiels (Punktestand,
-Treffermarken, Wasser am Ziel, Platzen). Verboten ist nur die Auswertung nach der Runde. Bei
+Treffermarken, Wasser am Ziel, Platzen). Verboten ist nur die Auswertung nach der Runde. Ausnahme
+(im Review entschieden): das Wasser der Lösung durch ein zufälliges Labor-Brett von `turn-pipes`,
+nur das Brett, ohne Tabelle. Bei
 `spot-object` darf der gesuchte Begriff (oben Mitte) unscharf gemacht werden; Entscheidung im
 Review.
 
@@ -68,7 +70,7 @@ Zeiten in Musikzeit = Videozeit, Schläge nach `B(b)`. Ein Clip pro Zelle, immer
 | 2 | 8–12 | 3,6–5,2 | Karte „Jeden Tag“ |
 | 3 | 12–16 | 5,2–6,8 | Countdown tickt, Kamera schwenkt über die Countdown-Karte |
 | 4 | 16–20 | 6,8–8,4 | Karte „Eine Runde“ |
-| 5 | 20–29 | 8,4–12,0 | Je 2 Schläge: `stack-floor`, `push-luck`, `mix-color`, `turn-pipes` (Wasser läuft, 3 Schläge) |
+| 5 | 20–29 | 8,4–12,0 | Je 2 Schläge: `stack-floor`, `push-luck`, `mix-color`, `turn-pipes` (Wasser der Lösung läuft, 3 Schläge) |
 | 6 | 29–32 | 12,0–13,2 | Karte „Ein Versuch“ auf dem Build, wächst leicht |
 | 7 | 32–40 | 13,2–16,4 | Drop mit Blitz, je 2 Schläge: `turn-pipes`, `guess-hue`, `paint-ratio`, `copy-blocks` |
 | 8 | 40–48 | 16,4–19,6 | Neu, je 2 Schläge: `deduster`, `find-pattern`, `place-patch`, `match-scale` |

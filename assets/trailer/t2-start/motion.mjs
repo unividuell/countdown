@@ -63,16 +63,22 @@ if (want('pipes')) {
 }
 
 if (want('water')) {
-  // Holding the button hands the board in: does the water run?
+  // The solution's water through every pipe (reviewed exception: a random lab board spoils
+  // nothing). Handed in off camera; in the results, the own name again lets go of the tip and the
+  // solution fills the board. Only the board is in the picture, not the table under it.
   const { browser, page } = await lab('turn-pipes')
   const hold = page.getByRole('button', { name: /Wasser marsch/ })
   const box = await hold.boundingBox()
+  const clip = await clipOf(page, 'button[aria-label="Kachel 1"]', 0, { h: 360 }).then(([, y, , hh]) => [0, y, 360, hh])
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.clock.runFor(3000)
+  await page.mouse.up()
+  for (let k = 0; k < 20; k++) { await page.clock.runFor(500); await page.waitForTimeout(100) }
+  const me = page.getByRole('button', { name: 'Bender' }).first()
   await record(page, 'water', {
-    clip: await clipOf(page, 'button[aria-label="Kachel 1"]', 0, { h: 480 }).then(([, y, , hh]) => [0, y, 360, hh]), frames: 75,
-    step: async (i) => {
-      if (i === 3) { await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down() }
-      if (i === 70) await page.mouse.up()
-    },
+    clip, frames: 150,
+    step: async (i) => { if (i === 4) await me.click() },
   })
   await browser.close()
 }
