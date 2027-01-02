@@ -4,34 +4,51 @@ import { useRoute, useRouter } from 'vue-router'
 import { getInviteName, joinByToken } from '@/api/communities'
 import { ApiError } from '@/api/client'
 import { useAuth } from '@/auth/useAuth'
+import { useLogin } from '@/auth/useLogin'
 import { stashPostLoginRedirect } from '@/auth/postLoginRedirect'
+import { useCommunities } from '@/communities/useCommunities'
 import { communityPath } from '@/communities/routes'
+import ActionButton from '@/ui/ActionButton.vue'
 
 // Public so an invited stranger sees WHO is inviting before GitHub asks them anything.
 definePage({ meta: { public: true } })
 
 const route = useRoute('/join/[token]')
 const router = useRouter()
-const { status, loginWithGitHub } = useAuth()
-const state = ref<'loading' | 'invited' | 'pending' | 'error'>('loading')
+const { status } = useAuth()
+const { leaving, login } = useLogin()
+const { refresh: refreshCommunities } = useCommunities()
+const state = ref<'loading' | 'invited' | 'error'>('loading')
 const name = ref('')
 const message = ref('')
 
+/** Only the server's answer to a removed member names the community; any other 403 does not. */
+function removedFrom(e: ApiError): string | null {
+  const body = e.body as { communityName?: string } | undefined
+  return e.status === 403 ? (body?.communityName ?? null) : null
+}
+
 function explain(e: unknown): string {
-  return e instanceof ApiError && e.status === 410
-    ? 'Dieser Einladungslink ist abgelaufen.'
-    : 'Dieser Einladungslink ist ungültig.'
+  if (e instanceof ApiError) {
+    const community = removedFrom(e)
+    if (community !== null) {
+      return `Du wurdest aus „${community}“ entfernt. Nur ein Spielleiter kann dich wieder zulassen.`
+    }
+    if (e.status === 410) return 'Dieser Einladungslink ist abgelaufen.'
+    if (e.status === 404) return 'Dieser Einladungslink ist ungültig.'
+  }
+  return 'Der Beitritt hat nicht geklappt. Bitte lade die Seite neu.'
 }
 
 async function accept(): Promise<void> {
   try {
     const r = await joinByToken(route.params.token)
-    if (r.status === 'ALREADY_ACTIVE') {
-      await router.replace(communityPath(r.slug))
-      return
-    }
-    state.value = 'pending'
-    message.value = `Antrag für „${r.name}“ gestellt — warte auf Bestätigung durch einen Spielleiter.`
+
+    // The list was loaded before this join. Stale, it takes a member of two communities for a
+    // member of one, and the profile page would save to the wrong scope.
+    refreshCommunities().catch((e) => console.error('could not reload the community list', e))
+
+    await router.replace(communityPath(r.slug))
   } catch (e) {
     state.value = 'error'
     message.value = explain(e)
@@ -53,7 +70,7 @@ onMounted(async () => {
 function signIn(): void {
   // The route is public now, so the auth guard no longer stashes the destination for us.
   stashPostLoginRedirect(route.fullPath)
-  loginWithGitHub()
+  login()
 }
 </script>
 
@@ -65,16 +82,11 @@ function signIn(): void {
 
     <template v-else-if="state === 'invited'">
       <p class="mb-6 text-base">Du bist zu „{{ name }}“ eingeladen.</p>
-      <button
-        data-test="join-accept"
-        class="rounded bg-inverse-surface px-4 py-2 text-inverse-on-surface hover:bg-inverse-surface/80"
-        @click="signIn"
-      >
+      <ActionButton filled data-test="join-accept" class="min-h-11" :busy="leaving" @click="signIn">
         Beitreten
-      </button>
+      </ActionButton>
     </template>
 
-    <p v-else-if="state === 'pending'" class="text-sm">{{ message }}</p>
     <p v-else class="text-sm text-error">{{ message }}</p>
   </section>
 </template>

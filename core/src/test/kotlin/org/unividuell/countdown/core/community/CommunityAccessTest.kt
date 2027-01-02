@@ -32,9 +32,20 @@ class CommunityAccessTest(
     @Test
     fun `active non-admin can read but not admin`() {
         val cid = communityService.create(user("admin").id!!, "Team").id!!
-        val pid = user("p").id!!; membership.accept(membership.generateInvite(cid).token, pid); membership.approve(cid, pid)
+        val pid = user("p").id!!; membership.accept(membership.generateInvite(cid).token, pid)
         access.requireActiveMember(pid, false, "team").slug shouldBe "team"
         shouldThrow<NotAdminException> { access.requireAdmin(pid, false, "team") }
+    }
+
+    @Test
+    fun `a removed member is a stranger again`() {
+        val cid = communityService.create(creatorUserId = user("admin").id!!, rawName = "Team").id!!
+        val pid = user("p").id!!
+        membership.accept(token = membership.generateInvite(cid).token, userId = pid)
+        membership.remove(communityId = cid, userId = pid)
+        shouldThrow<CommunityAccessDeniedException> {
+            access.requireActiveMember(userId = pid, isSuperAdmin = false, slug = "team")
+        }
     }
 
     @Test

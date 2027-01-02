@@ -42,9 +42,10 @@ class CommunityQueryServiceTest(
     }
 
     @Test
-    fun `pending member is not active`() {
+    fun `removed member is not active`() {
         val adminId = user("admin").id!!; val cid = communityService.create(adminId, "Team").id!!
         val pid = user("p").id!!; membership.accept(membership.generateInvite(cid).token, pid)
+        membership.remove(communityId = cid, userId = pid)
         membershipQuery.isActiveMember(cid, pid) shouldBe false
         membershipQuery.activeCommunitiesOf(pid) shouldHaveSize 0
     }

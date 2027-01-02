@@ -2,10 +2,11 @@ package org.unividuell.countdown.core.community.internal
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.unividuell.countdown.core.community.MemberStatus
 import tools.jackson.databind.ObjectMapper
 import java.util.UUID
 
-/** The caller's own tag for the trophy. Refuses without a membership row, like [MemberProfileService]. */
+/** The caller's own tag for the trophy. Refuses without an active membership, like [MemberProfileService]. */
 @Service
 class TrophyTagService(
     private val members: CommunityMemberRepository,
@@ -32,6 +33,7 @@ class TrophyTagService(
     }
 
     private fun memberId(communityId: UUID, userId: UUID): UUID =
-        members.findByCommunityIdAndUserId(communityId = communityId, userId = userId)?.id
+        members.findByCommunityIdAndUserId(communityId = communityId, userId = userId)
+            ?.takeIf { it.status == MemberStatus.ACTIVE }?.id
             ?: throw CommunityAccessDeniedException()
 }

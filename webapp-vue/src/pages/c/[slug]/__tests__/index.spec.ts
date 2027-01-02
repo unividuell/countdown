@@ -121,7 +121,6 @@ const community: CommunityResponse = {
   slug: 'team',
   edition: null,
   viewerIsAdmin: false,
-  pendingCount: 0,
   viewerIdentity: null,
   hasTrophy: false,
 }

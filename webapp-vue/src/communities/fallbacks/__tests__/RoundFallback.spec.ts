@@ -23,7 +23,6 @@ const community = (targetAt: string | null): CommunityResponse => ({
           frozen: false,
         },
   viewerIsAdmin: false,
-  pendingCount: 0,
   viewerIdentity: null,
   hasTrophy: false,
 })

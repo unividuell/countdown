@@ -6,3 +6,7 @@
 core
 docs
 backups
+.env
+.local
+deploy/secrets
+assets

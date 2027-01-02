@@ -4,9 +4,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.util.UriComponentsBuilder
-import org.unividuell.countdown.core.community.MemberStatus
 import org.unividuell.countdown.core.iam.AuthenticatedUser
-import org.unividuell.countdown.core.iam.UserQuery
 import org.unividuell.countdown.core.iam.isSuperAdmin
 import java.util.UUID
 
@@ -15,8 +13,7 @@ import java.util.UUID
 class MemberController(
     private val membership: MembershipService,
     private val access: CommunityAccess,
-    private val memberRepo: CommunityMemberRepository,
-    private val userQuery: UserQuery,
+    private val memberList: MemberListService,
     private val roster: RosterService,
 ) {
     @GetMapping("/{slug}/invite")
@@ -55,29 +52,14 @@ class MemberController(
 
     @PostMapping("/join/{token}")
     fun join(@AuthenticationPrincipal me: AuthenticatedUser, @PathVariable token: String): AcceptResponse {
-        val r = membership.accept(token, me.id)
-        val status = when (r) {
-            is AcceptResult.JoinedPending -> "JOINED_PENDING"
-            is AcceptResult.AlreadyPending -> "ALREADY_PENDING"
-            is AcceptResult.AlreadyActive -> "ALREADY_ACTIVE"
-        }
-        return AcceptResponse(status, r.community.name, r.community.slug)
+        val community = membership.accept(token = token, userId = me.id)
+        return AcceptResponse(name = community.name, slug = community.slug)
     }
 
     @GetMapping("/{slug}/members")
     fun members(@AuthenticationPrincipal me: AuthenticatedUser, @PathVariable slug: String): List<MemberResponse> {
         val c = access.requireAdmin(me.id, me.isSuperAdmin, slug)
-        val members = memberRepo.findByCommunityId(c.id!!)
-        val usersById = userQuery.findAllById(members.map { it.userId }.distinct()).associateBy { it.id }
-        return members.map {
-            MemberResponse(
-                userId = it.userId,
-                // A membership whose user row is gone stays visible rather than vanishing.
-                username = usersById[it.userId]?.username ?: "?",
-                status = it.status.name,
-                isAdmin = it.isAdmin,
-            )
-        }
+        return memberList.of(c.id!!)
     }
 
     @GetMapping("/{slug}/roster")
@@ -86,9 +68,9 @@ class MemberController(
         return roster.of(c.id!!, me.id)
     }
 
-    @PostMapping("/{slug}/members/{userId}/approve")
-    fun approve(@AuthenticationPrincipal me: AuthenticatedUser, @PathVariable slug: String, @PathVariable userId: UUID): ResponseEntity<Void> {
-        val c = access.requireAdmin(me.id, me.isSuperAdmin, slug); membership.approve(c.id!!, userId)
+    @PostMapping("/{slug}/members/{userId}/readmit")
+    fun readmit(@AuthenticationPrincipal me: AuthenticatedUser, @PathVariable slug: String, @PathVariable userId: UUID): ResponseEntity<Void> {
+        val c = access.requireAdmin(me.id, me.isSuperAdmin, slug); membership.readmit(communityId = c.id!!, userId = userId)
         return ResponseEntity.noContent().build()
     }
 

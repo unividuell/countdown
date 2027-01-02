@@ -18,6 +18,9 @@ class InviteNotFoundException(message: String = "Invalid invite") : RuntimeExcep
 /** Invite token exists but has expired → 410. */
 class InviteExpiredException(message: String = "Invite expired") : RuntimeException(message)
 
+/** An admin removed the caller, so no invite lets them in → 403. */
+class RemovedFromCommunityException(val communityName: String) : RuntimeException("Removed from this community")
+
 /** Caller is not cleared to create communities → 403. */
 class CommunityCreationNotAllowedException(message: String = "Not allowed to create communities") : RuntimeException(message)
 

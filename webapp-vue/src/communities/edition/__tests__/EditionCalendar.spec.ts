@@ -71,7 +71,17 @@ describe('EditionCalendar', () => {
     await wrapper.get('[data-round="-7"]').trigger('click')
 
     expect(wrapper.get('[data-test="edition-detail"]').text()).toBe(
-      'Runde -7 · Sa., 12. Dez. 18:00 · Phase 2',
+      'Runde -7 · Sa., 12. Dez. 18:00 · Phase 2 · 2 Punkte',
+    )
+  })
+
+  it('names no points for a day without a game', async () => {
+    const wrapper = mountCalendar()
+
+    await wrapper.get('[data-round="-34"]').trigger('click')
+
+    expect(wrapper.get('[data-test="edition-detail"]').text()).toBe(
+      'Runde -34 · So., 15. Nov. 18:00 · kein Spiel',
     )
   })
 
@@ -92,7 +102,7 @@ describe('EditionCalendar', () => {
     await wrapper.setProps({ cells: moved })
 
     expect(wrapper.get('[data-test="edition-detail"]').text()).toBe(
-      'Runde -7 · Sa., 12. Dez. 18:00 · Phase 1',
+      'Runde -7 · Sa., 12. Dez. 18:00 · Phase 1 · 1 Punkt',
     )
   })
 

@@ -1,0 +1,103 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>trailer 1 – silvester</title>
+<link rel="stylesheet" href="../engine/engine.css" />
+<script src="../engine/engine.js"></script>
+<script src="../engine/terminal.js"></script>
+<script src="terminal-lines.js"></script>
+
+<script src="posters.js"></script>
+<script src="frame-dot.js"></script>
+<style>
+  /* A sentence on its own card: smaller than .big, normal case. */
+  #card .say { font-weight: 700; font-size: 80px; line-height: 1.15; text-align: center; padding: 0 90px; }
+</style>
+
+<script>
+  // Music: Pixabay 146972 "Nature Report", used whole. 110.04 BPM, measured at the attacks:
+  // bar n starts at T(n); phrases of 4 bars; bar 10 is the drop. Sections follow CONCEPT.md.
+  const T = (n) => 0.05 + n * 2.1812
+  const BEAT = 0.5453
+  const END = 96.05
+
+  // Frame counts per folder under clips/.
+  const CLIPS = { 'orig-page': 300, 'old-game-1': 120, 'old-game-3': 120, frame: 470, rangeln: 420, stats: 401, 'trophy-spin': 98, 'trophy-engrave': 131, reprise: 300 }
+
+  // All 14 games by ID, one round poster per beat, framed on its name band (raster posters: top).
+  // Some show their phase-two poster, in another colour. A beat for a line after the fifth, and
+  // another after the eighth.
+  const GAMES = ['copy-blocks', 'deduster', 'echo-locate', 'find-pattern', 'guess-hue', 'match-scale', 'mix-color',
+    'paint-ratio', 'place-patch', 'push-luck', 'song-snippet', 'spot-object', 'stack-floor', 'turn-pipes']
+  const PHASE_TWO = ['deduster', 'guess-hue', 'mix-color', 'song-snippet', 'turn-pipes']
+  const posterCam = (key, w) => {
+    // Visible height as a fraction of the poster at width fraction w, on a 9:16 stage.
+    const h = ((16 / 9) * w) / POSTERS[key].aspect
+    const y = Math.min(1 - h / 2, Math.max(h / 2, POSTERS[key].band ?? 0))
+    return cam(0.5, y, w)
+  }
+  const posters = GAMES.map((id, k) => {
+    const key = `${PHASE_TWO.includes(id) ? 'poster2' : 'poster'}-${id}`
+    return { t: T(26) + (k < 5 ? k : k < 8 ? k + 1 : k + 2) * BEAT, src: `shots/${key}.png`, cams: [posterCam(key, 1), posterCam(key, 0.9)] }
+  })
+
+  // Text never lies over a picture: every line stands on a card of its own.
+  const big = (text) => `<div class="big">${text}</div>`
+  const say = (text) => `<div class="say">${text}</div>`
+
+  // The frame take's dots are drawn a fraction of a px off the DOM its camera aimed at; that deep
+  // the opening holes sat at 0.67 of the width. Each frame looks at the holes' centre instead,
+  // zoomed in just enough that no edge shows; on the pull out to the page (clip 83–128) it eases
+  // back to the take's own framing.
+  const frameCam = (k) => {
+    const pull = Math.min(1, Math.max(0, (k - 83) / 45))
+    const off = (FRAME_HOLES[Math.min(k, FRAME_HOLES.length - 1)][0][0] - 0.5) * (1 - pull * pull * (3 - 2 * pull))
+    return cam(0.5 + off, 0.5, 1 - 2 * Math.abs(off))
+  }
+
+  const timeline = [
+    // 1–2 Farewell, sepia, one cut on each of the intro's six hits (two groups of three, bars 2–4
+    // and 6–8). Up to the first: a camera move over the original's first screen, from white.
+    { t: 0, clip: 'orig-page', from: 0, rate: 0.5, grade: 'sepia', cams: [cam(0.5, 0.5, 1), cam(0.5, 0.36, 0.78)], fadeIn: 1.5 },
+    { t: T(2), card: big('2024 — 2026'), grade: 'sepia', scale: [1, 1.05] },
+    { t: T(3), clip: 'old-game-3', from: 8, rate: 1.1, grade: 'sepia', cams: [cam(0.5, 0.48, 1), cam(0.5, 0.45, 0.9)] },
+    // Two bars for the wheel: hit 3 to hit 4.
+    { t: T(4), clip: 'old-game-1', from: 0, rate: 0.9, grade: 'sepia', cams: [cam(0.5, 0.42, 1), cam(0.5, 0.58, 0.92)] },
+    { t: T(6), card: say('Drei tolle &amp; spannende Ausgaben'), grade: 'sepia', scale: [1, 1.04] },
+    // 3 Hit 5 to the drop and on: the terminal on black. Firebase goes, RIP, the prompt waits (it
+    // should pass for the end); on the drop ssh, and docker compose starts the own stack.
+    { t: T(7), terminal: window.TERMINAL_LINES },
+
+    // 4 The new frame as one camera move (motion.mjs): it opens deep inside a dot of the countdown
+    // card, a hole far bigger than the picture with the terminal behind; out until its rim cuts the
+    // picture, on to the column, whose holes close; one dot flips, the camera pulls out to the page
+    // and rests, then goes in to the sound switch, on at its beat.
+    { t: T(13), clip: 'frame', from: 0, rate: 1, holes: { at: FRAME_HOLES, flip: 2.1 }, cams: frameCam },
+
+    // 5 The statistics carousel as one take of the page (motion.mjs), its moves on beats: the points
+    // race, a flight through to the calendar, a swipe to the records.
+    { t: T(20), clip: 'stats', from: 0, rate: 1, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.5, 1)] },
+
+    // 7 Fourteen games, one poster per beat; after five a line, three more, its raise, the rest.
+    ...posters.slice(0, 5),
+    { t: T(26) + 5 * BEAT, card: say('Mehr Abwechslung') },
+    ...posters.slice(5, 8),
+    { t: T(26) + 9 * BEAT, card: say('Viel mehr Abwechslung!') },
+    ...posters.slice(8),
+
+    // 8 The challenge cup (trophy/, three.js): it turns into place, the label read through the bore;
+    // the line; then the winners' names burn in around the top face.
+    { t: T(30), clip: 'trophy-spin', from: 0, rate: 1, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.5, 1)] },
+    { t: T(30) + 6 * BEAT, card: say('Gewinner für die Ewigkeit') },
+    { t: T(30) + 8 * BEAT, clip: 'trophy-engrave', from: 0, rate: 1, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.5, 1)] },
+
+    // 9 A full member row, Fry turns the wheel, hits and overtakes everyone.
+    { t: T(34), clip: 'rangeln', from: 30, rate: 1.1, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.42, 0.88)] },
+
+    // 11 Reprise, on the last gongs: the line, then the community page comes up again and runs out
+    // with the music, fading to white.
+    { t: T(38), card: say('Wir sehen uns 2027'), scale: [1, 1.04] },
+    { t: T(39), clip: 'reprise', from: 0, rate: 0.92, fadeOut: 2, cams: [cam(0.5, 0.5, 1), cam(0.5, 0.45, 0.9)] },
+  ]
+
+  Trailer.start({ fps: 30, end: END, theme: 'light', clips: CLIPS, timeline, music: 'music/nature-report-146972.mp3' })
+</script>

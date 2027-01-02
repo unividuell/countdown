@@ -10,6 +10,7 @@ import { MAX_SECONDS, prepareWav } from '@/audio/intake'
 import SoundOffNotice from '@/ui/SoundOffNotice.vue'
 import UploadQueueRows from '@/ui/UploadQueueRows.vue'
 import { usePlayback } from '@/ui/usePlayback'
+import { useKeyedAction } from '@/ui/useAction'
 import { useUploadQueue } from '@/ui/useUploadQueue'
 
 const props = defineProps<{ base: string }>()
@@ -121,16 +122,16 @@ function toggle(id: string): void {
   playback.restart()
 }
 
+const { isBusy, error: deleteError, run } = useKeyedAction(() => 'Löschen fehlgeschlagen.')
+
 async function remove(id: string): Promise<void> {
   if (!window.confirm('Diese Datei endgültig löschen?')) return
   error.value = null
   if (playingId.value === id) stop()
-  try {
+  await run(id, async () => {
     await deleteClip(props.base, id)
     await load()
-  } catch {
-    error.value = 'Löschen fehlgeschlagen.'
-  }
+  })
 }
 
 onMounted(() => {
@@ -173,7 +174,7 @@ defineExpose({ enqueue })
 
     <UploadQueueRows :rows="queue" />
 
-    <p v-if="error" class="mb-3 text-sm text-error">{{ error }}</p>
+    <p v-if="error ?? deleteError" class="mb-3 text-sm text-error">{{ error ?? deleteError }}</p>
     <SoundOffNotice class="mb-3" />
 
     <ul class="divide-y divide-outline">
@@ -214,11 +215,19 @@ defineExpose({ enqueue })
 
         <button
           data-test="delete"
+          :disabled="isBusy(clip.id)"
+          :aria-busy="isBusy(clip.id)"
           aria-label="Datei löschen"
-          class="grid size-11 shrink-0 cursor-pointer place-items-center text-on-surface-variant"
+          class="grid size-11 shrink-0 cursor-pointer place-items-center disabled:cursor-not-allowed text-on-surface-variant"
           @click="remove(clip.id)"
         >
-          <IconX class="size-4" aria-hidden="true" />
+          <IconSpinner
+            v-if="isBusy(clip.id)"
+            data-test="spinner"
+            class="size-4 motion-safe:animate-spin motion-reduce:animate-[spin_2.4s_linear_infinite]"
+            aria-hidden="true"
+          />
+          <IconX v-else class="size-4" aria-hidden="true" />
         </button>
 
         <!-- Lies on the row's bottom edge, over the divider, so the row keeps its height. -->

@@ -24,7 +24,6 @@ function community(over: Partial<CommunityResponse> = {}): CommunityResponse {
     slug: 'team',
     edition: null,
     viewerIsAdmin: false,
-    pendingCount: 0,
     viewerIdentity: null,
     hasTrophy: false,
     ...over,
@@ -259,7 +258,7 @@ describe('community route data guard', () => {
     let abortNextTeamNav = false
     router.beforeResolve((to) => (abortNextTeamNav && to.path === '/c/team/' ? false : true))
 
-    get.mockResolvedValueOnce(community({ pendingCount: 99 })) // the aborted fetch's stale payload
+    get.mockResolvedValueOnce(community({ name: 'Veraltet' })) // the aborted fetch's stale payload
     abortNextTeamNav = true
     const aborted = await router.push('/c/team/')
     abortNextTeamNav = false
@@ -270,7 +269,7 @@ describe('community route data guard', () => {
 
     // Simulate Task 3's second publishCommunity call site (the shell's refresh())
     // publishing fresher 'team' data out of band, i.e. NOT through this guard.
-    publishCommunity(community({ pendingCount: 0 }))
+    publishCommunity(community({ name: 'Frisch' }))
 
     // A later, unrelated navigation to the same slug takes the "already ready"
     // shortcut (no fetch) — the earlier aborted fetch's stale pending must not
@@ -279,7 +278,7 @@ describe('community route data guard', () => {
     expect(get).toHaveBeenCalledTimes(3)
     expect(communityRoute.value).toEqual({
       kind: 'ready',
-      community: community({ pendingCount: 0 }),
+      community: community({ name: 'Frisch' }),
     })
   })
 

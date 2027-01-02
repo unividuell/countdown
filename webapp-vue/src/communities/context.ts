@@ -19,7 +19,6 @@ export interface ActiveCommunity {
   targetTimezone: string
   editionLabel: string | null
   viewerIsAdmin: boolean
-  pendingCount: number
   /** How the viewer appears HERE; null when there is no community-bound identity. */
   viewerIdentity: IdentityView | null
 }

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trailer 2 – Schnittplan</title>
+<meta name="claude:search" content="Schnittplan für einen Ankündigungs-Trailer: die Wellenform des Musiktitels mit eingezeichneten Abschnitten, Schlagmarken und Taktraster. Die Musik lässt sich mit mitlaufendem Abspielkopf abspielen. Sieht aus wie eine Zeitleiste in einem Schnittprogramm.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16171a);--ink:light-dark(#18181b,#ececee);--mute:light-dark(#6b6b72,#9a9aa3);--bar:#2f3033;--line:light-dark(#e4e4e7,#2c2d31);--wave:light-dark(#b9bac0,#55575e);--acc:#7c3aed;--app:#0ea5e9;--txt:#e11d74}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,'Segoe UI',Roboto,'Helvetica Neue','Noto Sans',Arial,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
+header{background:var(--bar);color:#f4f4f5;padding:14px 20px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font-size:clamp(22px,4vw,34px);font-weight:300;line-height:1.05}
+header span{color:#a1a1aa;font-size:14px}
+main{flex:1;min-height:0;width:100%;max-width:1240px;margin:0 auto;padding:20px 16px 0;display:flex;flex-direction:column}
+#scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:40px;border-top:1px solid var(--line)}
+#tl{position:relative;user-select:none;cursor:pointer}
+svg{display:block;width:100%}
+.ctl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0 6px;font-size:14px;color:var(--mute)}
+.ctl label,.ctl button{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font:inherit;cursor:pointer}
+.ctl input{display:none}
+#now{font-variant-numeric:tabular-nums;color:var(--ink);font-size:16px}
+h2{font-size:20px;margin:16px 0 8px;font-weight:600}
+ol{list-style:none;margin:0;padding:0}
+li{scroll-margin:8px;display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 14px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+li time{font-variant-numeric:tabular-nums;color:var(--mute)}
+li b{font-weight:600}
+li p{margin:2px 0 0;color:var(--mute);grid-column:2}
+li.on{background:light-dark(#f4f0ff,#221c33)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;vertical-align:baseline}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+</style>
+</head>
+<body>
+<header><h1>Trailer 2 · Start</h1><span>Percussion · 150 BPM · Takt 1,6 s · Drop 0:13,2 · dunkel</span></header>
+<main>
+<div id="tl"><svg id="sv" role="img" aria-label="Wellenform mit Abschnitten"></svg></div>
+<div class="ctl">
+<button id="pp" type="button">Abspielen</button>
+<span id="now">0:00,0</span>
+<span>Klick in die Wellenform oder auf einen Abschnitt springt dorthin.</span>
+</div>
+<div id="scroll">
+<h2>Abschnitte</h2>
+<ol id="ls"></ol>
+<p class="note">Zeiten sind Musikzeit = Videozeit. Rosa: Textkarte. Lila: Spiele. Blau: App (Tafel, Countdown). Klammern über der Wellenform: Phrasen der Musik, ähnliche tragen denselben Buchstaben (A′ = A, leicht variiert; der Build klingt schon nach B; „B schnell“ = B im doppelten Tempo).</p>
+</div>
+</main>
+<script>
+{
+const D=__DATA__;
+// Grid of t2-start/comp.html: bar n at T(n), beat b at Bt(b).
+const T=n=>0.4437+n*1.6,Bt=b=>0.4437+b*0.4;
+const S=[
+ {a:0,b:Bt(8),n:'Auftakt: die Tafel erwacht',d:'Punktetafel wacht auf, Mitglieder fliegen ein, Kamera zieht auf',c:'app'},
+ {a:Bt(8),b:Bt(12),n:'„Jeden Tag“',d:'Textkarte, 1 Takt',c:'txt'},
+ {a:Bt(12),b:Bt(16),n:'Countdown tickt',d:'Kamera schwenkt über die Countdown-Karte',c:'app'},
+ {a:Bt(16),b:Bt(20),n:'„Eine Runde“',d:'Textkarte, 1 Takt',c:'txt'},
+ {a:Bt(20),b:Bt(29),n:'Vier Spiele, je 2 Schläge',d:'stack-floor, push-luck, mix-color, turn-pipes (Wasser der Lösung, 3 Schläge); die Stampfer werden schwerer',c:'acc'},
+ {a:Bt(29),b:Bt(32),n:'Build: „Ein Versuch“',d:'Textkarte steht auf dem Build, wächst leicht',c:'txt'},
+ {a:Bt(32),b:Bt(40),n:'Drop: vier Spiele, je 2 Schläge',d:'Blitz auf den Drop; turn-pipes, guess-hue, paint-ratio, copy-blocks',c:'acc'},
+ {a:Bt(40),b:Bt(48),n:'Neu: vier Spiele, je 2 Schläge',d:'deduster, find-pattern, place-patch, match-scale',c:'acc'},
+ {a:Bt(48),b:Bt(64),n:'B schnell: je ½ Schlag, 32 Bilder',d:'Alle 14 Spiele, jedes mindestens zweimal, guess-hue einmal, nah dran; deduster beim Aufdecken',c:'acc'},
+ {a:Bt(64),b:Bt(68),n:'Letzter Takt: Countdown',d:'Kamera stößt hart in die Countdown-Karte',c:'app'},
+ {a:Bt(68),b:D.dur,n:'Schlussschlag: „daily“',d:'Blitz in die Wortmarke, dann daily.unividuell.org und „Jetzt“',c:'txt'}
+];
+// Phrases of the track, in bars: alike ones share a letter (bar-wise similarity of chroma and
+// band energy; A′ = A, lightly varied; the build in bar 7 already sounds like B).
+const P=[[0,4,'A'],[4,7,'A'],[7,8,'Build'],[8,12,'B'],[12,16,'B schnell'],[16,17,'A′'],[17,19,'Aus']];
+const M=[[8,'Drop']].map(([n,l],i)=>({t:T(n),n:l,y:i%2?30:14}));
+const col=k=>getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim()||'#888';
+const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+s.toFixed(1).padStart(4,'0').replace('.',',')};
+const sv=document.getElementById('sv'),tl=document.getElementById('tl'),ls=document.getElementById('ls');
+const au=new Audio('percussion.mp3');let cur=0,on=-1;
+const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ls.innerHTML=S.map((s,i)=>`<li data-i="${i}"><time>${fmt(s.a)}–${fmt(s.b)}</time> <div>${i+1} · <span class="sw" style="background:var(--${s.c==='term'?'bar':s.c})"></span><b>${esc(s.n)}</b></div><p>${esc(s.d)}</p></li>`).join('');
+function draw(){
+ const W=sv.clientWidth,H=W<600?262:292,top=94,wh=H-top-34,mid=top+wh/2,X=t=>t/D.dur*W;
+ sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.style.height=H+'px';
+ let g='';
+ S.forEach((s,i)=>{const c=s.c==='term'?col('bar'):col(s.c);g+=`<rect x="${X(s.a)}" y="${top}" width="${X(s.b)-X(s.a)}" height="${wh}" fill="${c}" opacity=".13"/><rect x="${X(s.a)}" y="${H-30}" width="${Math.max(1,X(s.b)-X(s.a)-1)}" height="6" fill="${c}"/><text x="${X(s.a)+3}" y="${top+14}" font-size="12" font-weight="600" fill="${col('mute')}">${i+1}</text>`});
+ for(let t=T(0);t<D.dur;t+=1.6)g+=`<line x1="${X(t)}" x2="${X(t)}" y1="${top}" y2="${top+wh}" stroke="${col('line')}" stroke-width="1"/>`;
+ const n=D.peaks.length,bw=W/n;let p='';
+ D.peaks.forEach((v,i)=>{const h=Math.max(1,v*wh*.46);p+=`M${(i*bw).toFixed(1)} ${(mid-h).toFixed(1)}v${(2*h).toFixed(1)}`});
+ g+=`<path d="${p}" stroke="${col('wave')}" stroke-width="${Math.max(1,bw*.7)}"/>`;
+ P.forEach(([a,b,l])=>{const x1=X(T(a))+2,x2=Math.min(W,X(T(b)))-2,y=top-10,big=l.length<3;g+=`<path d="M${x1} ${y+6}V${y}H${x2}V${y+6}" fill="none" stroke="${col(big?'ink':'mute')}" stroke-width="${big?1.5:1}"/><rect x="${(x1+x2)/2-(big?9:15)}" y="${y-19}" width="${big?18:30}" height="18" rx="3" fill="${col('bg')}"/><text x="${(x1+x2)/2}" y="${y-5}" font-size="${big?14:11}" font-weight="${big?700:400}" text-anchor="middle" fill="${col(big?'ink':'mute')}">${l}</text>`});
+ M.forEach(m=>{const x=X(m.t),y=m.y;g+=`<line x1="${x}" x2="${x}" y1="${y+4}" y2="${top+wh}" stroke="${col('txt')}" stroke-width="1.5"/><text x="${x+4}" y="${y}" font-size="13" fill="${col('txt')}" text-anchor="${x>W*.8?'end':'start'}" dx="${x>W*.8?-8:0}">${m.n}</text>`});
+ for(let t=0;t<D.dur-1;t+=5)g+=`<text x="${X(t)+2}" y="${H-6}" font-size="12" fill="${col('mute')}">${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}</text>`;
+ g+=`<line id="ph" x1="${X(cur)}" x2="${X(cur)}" y1="${top-6}" y2="${top+wh+6}" stroke="${col('ink')}" stroke-width="2"/>`;
+ sv.innerHTML=g;
+}
+function seek(t){cur=Math.max(0,Math.min(D.dur,t));au.currentTime=cur;tick()}
+function tick(){
+ const ph=document.getElementById('ph');if(ph){const x=cur/D.dur*sv.clientWidth;ph.setAttribute('x1',x);ph.setAttribute('x2',x)}
+ document.getElementById('now').textContent=fmt(cur);
+ const k=S.findIndex(s=>cur>=s.a&&cur<s.b);S.forEach((s,i)=>ls.children[i].classList.toggle('on',i===k));
+ if(k!==on){on=k;if(k>=0&&!au.paused)ls.children[k].scrollIntoView({block:'nearest',behavior:'smooth'})}
+}
+tl.addEventListener('click',e=>{const r=sv.getBoundingClientRect();seek((e.clientX-r.left)/r.width*D.dur)});
+ls.addEventListener('click',e=>{const li=e.target.closest('li');if(li)seek(S[+li.dataset.i].a)});
+const pp=document.getElementById('pp');
+au.addEventListener('ended',()=>{pp.textContent='Abspielen'});
+pp.addEventListener('click',()=>{if(au.paused){au.play().catch(()=>{});pp.textContent='Pause'}else{au.pause();pp.textContent='Abspielen'}});
+(function loop(){if(!au.paused){cur=au.currentTime;tick()}requestAnimationFrame(loop)})();
+const ro=new ResizeObserver(draw);ro.observe(sv);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+draw();tick();
+}
+</script>
+</body>
+</html>

@@ -3,6 +3,7 @@ package org.unividuell.countdown.core.community.internal
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.unividuell.countdown.core.community.MemberIdentity
+import org.unividuell.countdown.core.community.MemberStatus
 import org.unividuell.countdown.core.iam.ProfileFields
 import org.unividuell.countdown.core.iam.UserQuery
 import java.util.UUID
@@ -10,7 +11,7 @@ import java.util.UUID
 /**
  * The caller's own appearance inside one community.
  *
- * Every path targets the caller's OWN membership row and refuses when there is none. A super-admin
+ * Every path targets the caller's OWN membership row and refuses without an active one. A super-admin
  * passes the access gate without belonging, and an UPDATE that matches no row would otherwise
  * answer 200 while changing nothing.
  */
@@ -58,6 +59,7 @@ class MemberProfileService(
 
     private fun requireRow(communityId: UUID, userId: UUID) =
         members.findByCommunityIdAndUserId(communityId = communityId, userId = userId)
+            ?.takeIf { it.status == MemberStatus.ACTIVE }
             ?: throw CommunityAccessDeniedException()
 
     private fun response(displayName: String?, bgColorHex: String?, userId: UUID) =

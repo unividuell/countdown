@@ -82,7 +82,6 @@ describe('App main header', () => {
       targetTimezone: 'Europe/Berlin',
       editionLabel: null,
       viewerIsAdmin: false,
-      pendingCount: 0,
       viewerIdentity: null,
     }
     const w = mount(App, { global: { stubs } })
@@ -99,7 +98,6 @@ describe('App main header', () => {
       targetTimezone: 'Europe/Berlin',
       editionLabel: null,
       viewerIsAdmin: false,
-      pendingCount: 0,
       viewerIdentity: null,
     }
     const w = mount(App, { global: { stubs } })
@@ -115,7 +113,6 @@ describe('App main header', () => {
       targetTimezone: 'Europe/Berlin',
       editionLabel: 'Hüttenwochenende',
       viewerIsAdmin: false,
-      pendingCount: 0,
       viewerIdentity: null,
     }
     const w = mount(App, { global: { stubs } })
@@ -137,7 +134,6 @@ describe('App main header', () => {
       targetTimezone: 'Europe/Berlin',
       editionLabel: null,
       viewerIsAdmin: false,
-      pendingCount: 0,
       viewerIdentity: null,
     }
     const w = mount(App, { global: { stubs } })
@@ -264,7 +260,6 @@ describe('App main header', () => {
       targetTimezone: 'Europe/Berlin',
       editionLabel: null,
       viewerIsAdmin: false,
-      pendingCount: 0,
       viewerIdentity: null,
     }
     const w = mount(App, { global: { stubs } })
@@ -297,7 +292,6 @@ describe('App main header', () => {
       targetTimezone: 'Europe/Berlin',
       editionLabel: null,
       viewerIsAdmin: false,
-      pendingCount: 0,
       viewerIdentity: null,
     }
     const w = mount(App, { global: { stubs } })
@@ -328,7 +322,6 @@ describe('App main header', () => {
       targetTimezone: 'Europe/Berlin',
       editionLabel: null,
       viewerIsAdmin: false,
-      pendingCount: 0,
       viewerIdentity: null,
     }
     const cells = mount(App, { global: { stubs } })

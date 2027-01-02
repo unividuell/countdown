@@ -88,4 +88,18 @@ describe('editionCells', () => {
 
     expect(none.find((c) => c.round === 0)!.kind).toBe('phase-one')
   })
+
+  // Same numbers as `AwardTest` on the JVM.
+  it('stakes one point in phase one and a growing stake from 2 in phase two', () => {
+    expect(byRound(-30).points).toBe(1)
+    expect(byRound(-8).points).toBe(1)
+    expect(byRound(-7).points).toBe(2)
+    expect(byRound(-6).points).toBe(3)
+    expect(byRound(0).points).toBe(9)
+  })
+
+  it('stakes nothing where no game is played', () => {
+    expect(byRound(-31).points).toBeNull()
+    expect(byRound(1).points).toBeNull()
+  })
 })

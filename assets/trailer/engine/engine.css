@@ -1,0 +1,54 @@
+/* Stage of the trailer engine: 1080x1920 layers, bottom to top in engine.js. */
+/* The app's own stack (Tailwind's default sans): SF Pro on Mac and iPhone. */
+:root { --app-font: -apple-system, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif; }
+
+html, body { margin: 0; background: #000; }
+#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+.layer { position: absolute; inset: 0; overflow: hidden; }
+.layer img { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+
+/* Fake depth of field: the blurred copy shows only towards the top and bottom edge. */
+#soft { -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 34%, transparent 66%, #000 100%); }
+#soft img { filter: blur(18px); }
+
+#fill img { filter: blur(70px) brightness(0.55); }
+
+#grade { background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.62) 100%); }
+
+#card { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #000;
+  font-family: var(--app-font); color: #fff; text-align: center; }
+#card .big { font-weight: 800; font-size: 104px; letter-spacing: 0.1em; margin-right: -0.1em; text-transform: uppercase; }
+#card .small { font-weight: 500; font-size: 38px; letter-spacing: 0.42em; margin-right: -0.42em; text-transform: uppercase; opacity: 0.85; }
+
+#caption { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 250px; box-sizing: border-box;
+  font-family: var(--app-font); color: #fff; font-weight: 500; font-size: 38px;
+  letter-spacing: 0.42em; text-transform: uppercase; text-shadow: 0 0 24px #000, 0 0 8px #000; }
+
+#black, #white { opacity: 0; }
+#black { background: #000; }
+#white { background: #fff; }
+
+/* Terminal shot: black in either theme, the break under the hood. */
+#term { display: none; background: #000; color: #a1a1aa; padding: 64px; box-sizing: border-box;
+  font: 28px/1.5 ui-monospace, 'SF Mono', Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+#term .cmd { color: #fff; font-weight: 600; }
+#term .ok { color: #22c55e; }
+#term .svc { color: #22d3ee; }
+/* apt's progress label, green block. */
+#term .apt { background: #22c55e; color: #000; }
+
+/* A shot whose material is still missing: plainly marked, never mistaken for the real thing. */
+#card .placeholder { border: 6px dashed currentColor; border-radius: 24px; padding: 60px 70px;
+  font-weight: 600; font-size: 56px; opacity: 0.6; }
+
+/* Light theme: white stage and cards, dark ink, fades to white. */
+#stage[data-theme='light'] { background: #fff; }
+#stage[data-theme='light'] #card { background: #fff; color: #18181b; }
+#stage[data-theme='light'] #caption { color: #18181b; text-shadow: 0 0 24px #fff, 0 0 8px #fff; }
+#stage[data-theme='light'] #grade { background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.22) 100%); }
+#stage[data-theme='light'] #fill img { filter: blur(70px) brightness(1.08); }
+#stage[data-theme='light'] #black { background: #fff; }
+
+/* Sepia grade: the farewell to the original, picture and cards alike. */
+#stage[data-grade='sepia'] #fill, #stage[data-grade='sepia'] #sharp, #stage[data-grade='sepia'] #soft,
+#stage[data-grade='sepia'] #card { filter: sepia(0.85) saturate(0.9) contrast(0.95) brightness(1.02); }

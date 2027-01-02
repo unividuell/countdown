@@ -17,6 +17,8 @@ export interface GridCell {
   round: number
   start: DateTime
   kind: CellKind
+  /** What a winning guess earns; null without a game. */
+  points: number | null
   today: boolean
   freezesHere: boolean
 }
@@ -78,12 +80,22 @@ export function editionCells(e: EditionShape, now: DateTime): GridCell[] {
     return 'phase-one'
   }
 
+  // Mirrors Kotlin's `awardFor`: 1 in phase one, then 2, 3, 4 … from the phase-two start on.
+  const pointsOf = (m: number, kind: CellKind): number | null => {
+    if (kind === 'phase-one') return 1
+    if (kind === 'phase-two') return m - e.phaseTwoStartRound! + 2
+    return null
+  }
+
   const cells: GridCell[] = []
   for (let m = first; m <= 1; m++) {
+    const kind = kindOf(m)
+
     cells.push({
       round: m,
       start: roundStart(e.targetAt, e.zone, m),
-      kind: kindOf(m),
+      kind,
+      points: pointsOf(m, kind),
       today: m === current,
       freezesHere: m === e.gamesFromRound - 1,
     })

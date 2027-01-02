@@ -257,6 +257,24 @@ describe('AudioPool', () => {
       expect(w.findAll('[data-test="clip-row"]')).toHaveLength(1)
     })
 
+    it('holds only the button of the clip being deleted, and says when it fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      let fail!: (e: unknown) => void
+      vi.spyOn(api, 'deleteClip').mockReturnValue(new Promise((_, reject) => (fail = reject)))
+      vi.spyOn(window, 'confirm').mockReturnValue(true)
+      const w = await mounted()
+      const [first, second] = w.findAll('[data-test="delete"]')
+
+      await first!.trigger('click')
+      expect(first!.attributes('disabled')).toBeDefined()
+      expect(second!.attributes('disabled')).toBeUndefined()
+
+      fail(new Error('boom'))
+      await flushPromises()
+      expect(first!.attributes('disabled')).toBeUndefined()
+      expect(w.text()).toContain('Löschen fehlgeschlagen.')
+    })
+
     it('deleting the clip that is playing stops it first', async () => {
       const remove = vi.spyOn(api, 'deleteClip').mockResolvedValue(undefined as never)
       vi.spyOn(window, 'confirm').mockReturnValue(true)

@@ -16,6 +16,8 @@ import type {
 } from 'vue-router'
 import type {
   _ExtractParamParserType,
+  _ExtractQueryParserParams,
+  _ExtractQueryParserParamsRaw,
 } from 'vue-router/experimental'
 
 declare module 'vue-router' {
@@ -60,7 +62,6 @@ declare module 'vue-router/auto-routes' {
       | '/c/[slug]/lab/[game]/'
       | '/c/[slug]/members'
       | '/c/[slug]/profile'
-      | '/c/[slug]/requests'
       | '/c/[slug]/settings'
     >,
     '/c/[slug]/': RouteRecordInfo<
@@ -129,13 +130,6 @@ declare module 'vue-router/auto-routes' {
     '/c/[slug]/profile': RouteRecordInfo<
       '/c/[slug]/profile',
       '/c/:slug/profile',
-      { slug: ParamValue<true> },
-      { slug: ParamValue<false> },
-      | never
-    >,
-    '/c/[slug]/requests': RouteRecordInfo<
-      '/c/[slug]/requests',
-      '/c/:slug/requests',
       { slug: ParamValue<true> },
       { slug: ParamValue<false> },
       | never
@@ -285,7 +279,6 @@ declare module 'vue-router/auto-routes' {
         | '/c/[slug]/lab/[game]/'
         | '/c/[slug]/members'
         | '/c/[slug]/profile'
-        | '/c/[slug]/requests'
         | '/c/[slug]/settings'
       views:
         | 'default'
@@ -367,14 +360,6 @@ declare module 'vue-router/auto-routes' {
     'src/pages/c/[slug]/profile.vue': {
       routes:
         | '/c/[slug]/profile'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/c/[slug]/requests.vue': {
-      routes:
-        | '/c/[slug]/requests'
       views:
         | never
       pathParamNames:

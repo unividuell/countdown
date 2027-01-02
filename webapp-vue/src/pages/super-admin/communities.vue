@@ -73,10 +73,10 @@ onMounted(async () => {
               </td>
               <td class="py-1 pr-4">
                 <span
-                  v-if="m.status === 'PENDING'"
+                  v-if="m.status === 'REMOVED'"
                   class="rounded bg-amber-100 px-1.5 text-xs text-amber-800"
                 >
-                  ausstehend
+                  entfernt
                 </span>
                 <span v-else>aktiv</span>
               </td>
