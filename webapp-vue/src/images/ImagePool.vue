@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import IconSpinner from '~icons/lucide/loader-circle'
 import IconX from '~icons/lucide/x'
 import { deleteImage, listImages, originalUrl, thumbUrl, type ImageResponse } from '@/api/images'
 import { uploadFile } from '@/api/upload'
 import UploadQueueRows from '@/ui/UploadQueueRows.vue'
+import { useKeyedAction } from '@/ui/useAction'
 import { useUploadQueue } from '@/ui/useUploadQueue'
 
 const props = defineProps<{ base: string }>()
@@ -51,15 +53,15 @@ function onPick(event: Event): void {
   input.value = ''
 }
 
+const { isBusy, error: deleteError, run } = useKeyedAction(() => 'Löschen fehlgeschlagen.')
+
 async function remove(id: string): Promise<void> {
   if (!window.confirm('Dieses Bild endgültig löschen?')) return
   error.value = null
-  try {
+  await run(id, async () => {
     await deleteImage(props.base, id)
     await load()
-  } catch {
-    error.value = 'Löschen fehlgeschlagen.'
-  }
+  })
 }
 
 onMounted(() => {
@@ -103,7 +105,7 @@ defineExpose({ enqueue })
 
     <UploadQueueRows :rows="queue" />
 
-    <p v-if="error" class="mb-3 text-sm text-error">{{ error }}</p>
+    <p v-if="error ?? deleteError" class="mb-3 text-sm text-error">{{ error ?? deleteError }}</p>
 
     <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
       <li v-for="image in images" :key="image.id" class="relative space-y-1">
@@ -129,14 +131,22 @@ defineExpose({ enqueue })
         -->
         <button
           data-test="delete"
+          :disabled="isBusy(image.id)"
+          :aria-busy="isBusy(image.id)"
           aria-label="Bild löschen"
-          class="absolute top-0 right-0 z-10 grid size-11 -translate-y-1/4 translate-x-1/4 cursor-pointer place-items-center"
+          class="absolute top-0 right-0 z-10 grid size-11 -translate-y-1/4 translate-x-1/4 cursor-pointer place-items-center disabled:cursor-not-allowed"
           @click="remove(image.id)"
         >
           <span
             class="grid size-7 place-items-center rounded-full border border-outline bg-surface-container-lowest text-on-surface-variant shadow-sm"
           >
-            <IconX class="size-4" aria-hidden="true" />
+            <IconSpinner
+              v-if="isBusy(image.id)"
+              data-test="spinner"
+              class="size-4 motion-safe:animate-spin motion-reduce:animate-[spin_2.4s_linear_infinite]"
+              aria-hidden="true"
+            />
+            <IconX v-else class="size-4" aria-hidden="true" />
           </span>
         </button>
 

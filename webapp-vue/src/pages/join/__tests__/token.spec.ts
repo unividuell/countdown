@@ -112,4 +112,13 @@ describe('join page — signed out', () => {
     await flushPromises()
     expect(w.text()).toMatch(/ungültig/i)
   })
+
+  it('spins while the browser leaves for the login', async () => {
+    vi.spyOn(api, 'getInviteName').mockResolvedValue({ name: 'Team' })
+    const w = mount(await page())
+    await flushPromises()
+
+    await w.get('[data-test=join-accept]').trigger('click')
+    expect(w.get('[data-test=join-accept]').attributes('aria-busy')).toBe('true')
+  })
 })

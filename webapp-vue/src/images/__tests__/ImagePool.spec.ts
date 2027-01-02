@@ -116,6 +116,19 @@ describe('ImagePool', () => {
     expect(w.get('[data-test="quota"]').text()).toContain('11 von 150')
   })
 
+  it('holds the button while its image is being deleted', async () => {
+    vi.spyOn(api, 'listImages').mockResolvedValue(listResponse)
+    vi.spyOn(api, 'deleteImage').mockReturnValue(new Promise(() => {}))
+    window.confirm ??= () => false
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const w = mount(ImagePool, { props: { base: '/api/communities/alpha/images' } })
+    await flushPromises()
+
+    await w.get('[data-test="delete"]').trigger('click')
+    expect(w.get('[data-test="delete"]').attributes('disabled')).toBeDefined()
+    expect(w.get('[data-test="delete"]').find('[data-test="spinner"]').exists()).toBe(true)
+  })
+
   it('shows a message when the initial listing fails to load', async () => {
     vi.spyOn(api, 'listImages').mockRejectedValue(new Error('boom'))
 

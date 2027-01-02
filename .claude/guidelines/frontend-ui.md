@@ -281,7 +281,11 @@ the ancestor chain answers all three. `HueWheel`.
 - **Every `<button>` states `cursor-pointer`.** Tailwind v4's preflight resets buttons to
   `cursor: default`; add `disabled:cursor-not-allowed` where it can be disabled.
 - **A button that calls the server is an `ActionButton` fed by `useAction`**, in a list by
-  `useKeyedAction`: spinner, double-click guard and cursor come with it. `members.vue`.
+  `useKeyedAction`: spinner, double-click guard and cursor come with it. `members.vue`. `filled` for
+  a page's one main action. A button of another shape (a menu row, a round ×) keeps its look and
+  takes the composable alone. `NavDrawer`, `ImagePool`.
+- **A spinner that ends by leaving the page is reset on `pageshow`:** coming back, the browser may
+  restore the page as it was left. `useLogin`.
 
 - **A `role="grid"` is one tab stop.** One cell has `tabindex="0"`: the last
   selected, kept through a deselect. The arrows move selection and focus together and prevent the
