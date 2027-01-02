@@ -32,7 +32,7 @@ describe('super-admin community overview', () => {
             userId: 'u2',
             username: 'Bob',
             githubLogin: 'bob',
-            status: 'PENDING',
+            status: 'REMOVED',
             isAdmin: false,
             joinedAt: '2026-03-02T00:00:00Z',
           },
@@ -51,7 +51,7 @@ describe('super-admin community overview', () => {
     expect(w.findAll('[data-test=admin-badge]')).toHaveLength(1)
     expect(members[0]!.text()).toContain('Alice')
     expect(members[0]!.text()).toContain('02.03.2026') // formatted in the community's zone
-    expect(members[1]!.text()).toContain('ausstehend')
+    expect(members[1]!.text()).toContain('entfernt')
     expect(w.find('a[href="/c/team/settings"]').exists()).toBe(true)
   })
 

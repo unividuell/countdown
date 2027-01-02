@@ -233,41 +233,6 @@ describe('NavDrawer mechanics', () => {
     expect(toggle.attributes('aria-label')).toBe('Menü schließen')
   })
 
-  it('mentions open requests in the toggle name while the dot shows', async () => {
-    activeCommunity.value = {
-      slug: 'team',
-      name: 'Team',
-      targetAt: null,
-      targetTimezone: 'UTC',
-      editionLabel: null,
-      viewerIsAdmin: true,
-      pendingCount: 2,
-      viewerIdentity: null,
-    }
-    const w = render()
-    await nextTick()
-    expect(w.find('[data-test=pending-dot]').exists()).toBe(true)
-    expect(w.get('[data-test=nav-toggle]').attributes('aria-label')).toBe(
-      'Menü öffnen, offene Anfragen',
-    )
-  })
-
-  it('shows no dot for a non-admin, however many requests are pending', async () => {
-    activeCommunity.value = {
-      slug: 'team',
-      name: 'Team',
-      targetAt: null,
-      targetTimezone: 'UTC',
-      editionLabel: null,
-      viewerIsAdmin: false,
-      pendingCount: 7,
-      viewerIdentity: null,
-    }
-    const w = render()
-    await nextTick()
-    expect(w.find('[data-test=pending-dot]').exists()).toBe(false)
-  })
-
   it('spins the avatar by the drawer travel, and unwinds it exactly on close', async () => {
     setViewportWidth(375) // min(320, 0.85 * 375 = 318.75 -> 319)
     const w = render()
@@ -658,7 +623,7 @@ const THREE = [
   community('3', 'Chalet', 'chalet'),
 ]
 
-function asAdminOf(slug: string, name: string, pendingCount = 0) {
+function asAdminOf(slug: string, name: string) {
   activeCommunity.value = {
     slug,
     name,
@@ -666,7 +631,6 @@ function asAdminOf(slug: string, name: string, pendingCount = 0) {
     targetTimezone: 'UTC',
     editionLabel: null,
     viewerIsAdmin: true,
-    pendingCount,
     viewerIdentity: null,
   }
 }
@@ -689,7 +653,6 @@ describe('NavDrawer content', () => {
       targetTimezone: 'UTC',
       editionLabel: null,
       viewerIsAdmin: false,
-      pendingCount: 0,
       viewerIdentity: null,
     }
     const w = await opened()
@@ -731,30 +694,21 @@ describe('NavDrawer content', () => {
     ).toBe('/communities/new')
   })
 
-  it('shows the admin block under the community name, with the pending count', async () => {
-    asAdminOf('team', 'Team Süd', 3)
+  it('shows the admin block under the community name', async () => {
+    asAdminOf('team', 'Team Süd')
     const w = await opened()
     expect(w.get('[data-test=admin-heading]').text()).toBe('Team Süd')
-    expect(w.get('[data-test=pending-count]').text()).toBe('3')
     expect(w.findAll('[data-test=nav-scroll] a').map((a) => a.attributes('href'))).toEqual([
       communityPath('team', 'images'),
       communityPath('team', 'audio'),
-      communityPath('team', 'requests'),
       communityPath('team', 'members'),
       communityPath('team', 'settings'),
     ])
   })
 
-  it('hides the count when nothing is pending, but keeps the entry', async () => {
-    asAdminOf('team', 'Team Süd', 0)
-    const w = await opened()
-    expect(w.find('[data-test=pending-count]').exists()).toBe(false)
-    expect(w.find('[data-test=admin-heading]').exists()).toBe(true)
-  })
-
   it('separates the admin block from the community block above it, when there is one', async () => {
     vi.mocked(api.listCommunities).mockResolvedValue(THREE)
-    asAdminOf('berg', 'Berghütte', 1)
+    asAdminOf('berg', 'Berghütte')
     const w = await opened()
     expect(w.findAll('[data-test=admin-divider]')).toHaveLength(1)
   })
@@ -767,7 +721,7 @@ describe('NavDrawer content', () => {
     // block can no longer be the first thing in the drawer and the divider always separates two
     // real blocks.
     vi.mocked(api.listCommunities).mockResolvedValue([community('1', 'Team Süd', 'team')])
-    asAdminOf('team', 'Team Süd', 0)
+    asAdminOf('team', 'Team Süd')
     const w = await opened()
     expect(w.findAll('[data-test=current-community]')).toHaveLength(1)
     expect(w.findAll('[data-test=admin-divider]')).toHaveLength(1)
@@ -781,7 +735,6 @@ describe('NavDrawer content', () => {
       targetTimezone: 'UTC',
       editionLabel: null,
       viewerIsAdmin: false,
-      pendingCount: 0,
       viewerIdentity: null,
     }
     expect((await opened()).find('[data-test=admin-heading]').exists()).toBe(false)
@@ -797,7 +750,6 @@ describe('NavDrawer content', () => {
       targetTimezone: 'UTC',
       editionLabel: null,
       viewerIsAdmin: false,
-      pendingCount: 0,
       viewerIdentity: null,
     }
     expect((await opened()).get('[data-test=community-images]').attributes('href')).toBe(
@@ -813,7 +765,6 @@ describe('NavDrawer content', () => {
       targetTimezone: 'UTC',
       editionLabel: null,
       viewerIsAdmin: false,
-      pendingCount: 0,
       viewerIdentity: null,
     }
     const w = await opened()
@@ -833,7 +784,6 @@ describe('NavDrawer content', () => {
       targetTimezone: 'UTC',
       editionLabel: null,
       viewerIsAdmin: false,
-      pendingCount: 0,
       viewerIdentity: null,
     }
     const w = await opened()
@@ -893,7 +843,7 @@ describe('NavDrawer content', () => {
     // cannot reproduce the collapse — it pins the class contract that prevents it instead, so a
     // row added later without shrink-0 fails here rather than on somebody's phone.
     vi.mocked(api.listCommunities).mockResolvedValue(THREE)
-    asAdminOf('berg', 'Berghütte', 1)
+    asAdminOf('berg', 'Berghütte')
     const w = await opened()
     const rows = w.findAll('[data-test=nav-drawer] .h-11')
     expect(rows.length).toBeGreaterThan(0)
@@ -946,7 +896,6 @@ describe('NavDrawer content', () => {
       targetTimezone: 'Europe/Berlin',
       editionLabel: null,
       viewerIsAdmin: false,
-      pendingCount: 0,
       viewerIdentity: null,
     }
     const w = render()
@@ -1026,7 +975,6 @@ describe('NavDrawer content', () => {
       targetTimezone: 'Europe/Berlin',
       editionLabel: null,
       viewerIsAdmin: false,
-      pendingCount: 0,
       viewerIdentity: {
         username: 'Zwerg',
         avatar: { shortName: 'ZWRG', bgColorHex: '#8e44ad' },

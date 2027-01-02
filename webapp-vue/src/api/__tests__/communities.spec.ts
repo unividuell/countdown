@@ -31,7 +31,6 @@ describe('communities api', () => {
       slug: 'team-a',
       edition: null,
       viewerIsAdmin: true,
-      pendingCount: 0,
       viewerIdentity: null,
       hasTrophy: false,
     } satisfies CommunityResponse)
@@ -50,13 +49,12 @@ describe('communities api', () => {
 
   it('joins by token', async () => {
     apiFetch.mockResolvedValue({
-      status: 'JOINED_PENDING',
       name: 'A',
       slug: 'a',
     } satisfies AcceptResponse)
     const r = await joinByToken('tok')
     expect(apiFetch).toHaveBeenCalledWith('/api/communities/join/tok', { method: 'POST' })
-    expect(r.status).toBe('JOINED_PENDING')
+    expect(r.slug).toBe('a')
   })
 
   it('gets the current invite (or null on 204)', async () => {

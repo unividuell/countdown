@@ -16,7 +16,6 @@ vi.mock('@/communities/context', () => ({
         slug: 'team',
         edition: null,
         viewerIsAdmin: true,
-        pendingCount: 0,
       },
     },
     refresh: vi.fn(),
@@ -27,14 +26,14 @@ describe('members admin page', () => {
   it('lists only ACTIVE members and removes one', async () => {
     const list = vi.spyOn(api, 'listMembers').mockResolvedValue([
       { userId: 'u1', username: 'Alice', status: 'ACTIVE', isAdmin: false },
-      { userId: 'u2', username: 'Bob', status: 'PENDING', isAdmin: false },
+      { userId: 'u2', username: 'Bob', status: 'REMOVED', isAdmin: false },
     ])
     const remove = vi.spyOn(api, 'removeMember').mockResolvedValue(undefined as never)
     const Members = (await import('@/pages/c/[slug]/members.vue')).default
     const w = mount(Members)
     await flushPromises()
     expect(w.text()).toContain('Alice')
-    expect(w.text()).not.toContain('Bob') // PENDING not shown
+    expect(w.text()).not.toContain('Bob') // REMOVED not shown
     list.mockResolvedValue([])
     await w.find('[data-test=remove]').trigger('click')
     await flushPromises()

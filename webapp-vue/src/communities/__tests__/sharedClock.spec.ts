@@ -24,7 +24,6 @@ const community: CommunityResponse = {
     frozen: false,
   },
   viewerIsAdmin: false,
-  pendingCount: 0,
   viewerIdentity: null,
   hasTrophy: false,
 }

@@ -153,14 +153,7 @@ const dialogClasses = computed(() => [
   open.value ? 'scale-100 opacity-100' : 'scale-95 opacity-0',
 ])
 
-const showDot = computed(
-  () =>
-    Boolean(activeCommunity.value?.viewerIsAdmin) && (activeCommunity.value?.pendingCount ?? 0) > 0,
-)
-const toggleLabel = computed(() => {
-  const base = open.value ? 'Menü schließen' : 'Menü öffnen'
-  return showDot.value ? `${base}, offene Anfragen` : base
-})
+const toggleLabel = computed(() => (open.value ? 'Menü schließen' : 'Menü öffnen'))
 
 /**
  * The active community always gets a row, even before `listCommunities` resolves or if it comes
@@ -415,12 +408,6 @@ onKeyStroke('Tab', (e) => {
       :style="{ transform: `rotate(${spin}deg)` }"
     >
       <Avatar v-bind="toggleAvatar" size="sm" />
-      <span
-        v-if="showDot"
-        data-test="pending-dot"
-        aria-hidden="true"
-        class="absolute -top-0.5 -right-0.5 size-2 rounded-full border border-surface bg-primary"
-      />
     </span>
   </button>
 
@@ -531,15 +518,6 @@ onKeyStroke('Tab', (e) => {
             >
               {{ admin.name }}
             </div>
-            <RouterLink :to="communityPath(admin.slug, 'requests')" :class="LINK">
-              Anfragen
-              <span
-                v-if="admin.pendingCount > 0"
-                data-test="pending-count"
-                class="ml-auto rounded-full bg-primary px-1.5 text-xs text-on-primary"
-                >{{ admin.pendingCount }}</span
-              >
-            </RouterLink>
             <RouterLink :to="communityPath(admin.slug, 'members')" :class="LINK"
               >Mitglieder</RouterLink
             >

@@ -34,7 +34,6 @@ function community(e: EditionResponse | null): CommunityResponse {
     slug: 'hh',
     edition: e,
     viewerIsAdmin: true,
-    pendingCount: 0,
     viewerIdentity: null,
     hasTrophy: false,
   }

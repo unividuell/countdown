@@ -82,7 +82,6 @@ describe('create community page', () => {
       slug: 'team-a',
       edition: null,
       viewerIsAdmin: true,
-      pendingCount: 0,
       viewerIdentity: null,
       hasTrophy: false,
     })

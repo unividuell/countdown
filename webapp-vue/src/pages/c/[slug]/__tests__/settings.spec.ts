@@ -37,7 +37,6 @@ function useCommunity(e: EditionResponse | null) {
     name: 'Team',
     edition: e,
     viewerIsAdmin: true,
-    pendingCount: 0,
     viewerIdentity: null,
     hasTrophy: false,
   })

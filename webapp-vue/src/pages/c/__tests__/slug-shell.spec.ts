@@ -33,7 +33,6 @@ function community(over: Partial<CommunityResponse> = {}): CommunityResponse {
     slug: 'team',
     edition: null,
     viewerIsAdmin: true,
-    pendingCount: 3,
     viewerIdentity: null,
     hasTrophy: false,
     ...over,
@@ -93,12 +92,12 @@ describe('community shell', () => {
   it('republishes into the header when a child refreshes the context', async () => {
     communityRoute.value = { kind: 'ready', community: community() }
     const w = await mountShell()
-    vi.spyOn(api, 'getCommunity').mockResolvedValue(community({ pendingCount: 0 }))
+    vi.spyOn(api, 'getCommunity').mockResolvedValue(community({ name: 'Umbenannt' }))
     await w.find('[data-test=do-refresh]').trigger('click')
     await flushPromises()
-    // Publishing only on the initial resolve would leave a stale pending dot behind
-    // after an admin clears the requests.
-    expect(activeCommunity.value?.pendingCount).toBe(0)
+    // Publishing only on the initial resolve would leave the old name in the header
+    // after an admin renames the community.
+    expect(activeCommunity.value?.name).toBe('Umbenannt')
   })
 
   it('does not fetch on its own — the guard owns that', async () => {

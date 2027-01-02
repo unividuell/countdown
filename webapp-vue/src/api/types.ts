@@ -67,7 +67,6 @@ export interface CommunityResponse {
   /** The running edition; null while the community has no date yet. */
   edition: EditionResponse | null
   viewerIsAdmin: boolean
-  pendingCount: number
   /** How the viewer appears here; null when they have no membership row in this community. */
   viewerIdentity: IdentityView | null
   /** This community owns the engraved trophy. */
@@ -89,7 +88,7 @@ export interface CommunitySummary {
 export interface MemberResponse {
   userId: string
   username: string
-  status: 'PENDING' | 'ACTIVE'
+  status: 'ACTIVE' | 'REMOVED'
   isAdmin: boolean
 }
 
@@ -121,7 +120,6 @@ export interface InviteResponse {
   expiresAt: string
 }
 export interface AcceptResponse {
-  status: 'JOINED_PENDING' | 'ALREADY_PENDING' | 'ALREADY_ACTIVE'
   name: string
   slug: string
 }
@@ -154,7 +152,7 @@ export interface SuperAdminMember {
   userId: string
   username: string
   githubLogin: string
-  status: 'PENDING' | 'ACTIVE'
+  status: 'ACTIVE' | 'REMOVED'
   isAdmin: boolean
   joinedAt: string | null
 }
