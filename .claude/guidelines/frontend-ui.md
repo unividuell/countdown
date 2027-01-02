@@ -236,8 +236,9 @@ the ancestor chain answers all three. `HueWheel`.
   guard in `app-header.spec.ts`.
 - **`<main>` owns the side gutter; a page's column sets width and rhythm only:**
   `mx-auto max-w-* py-8`, nothing sideways (`page-gutter.spec.ts`).
-- **A column holding `round-bleed` cards caps its width from `sm` only** (`mx-auto sm:max-w-*`): a
-  narrower cap centres it below `sm`, and the band stops short of the edge (`page-gutter.spec.ts`).
+- **Pages with cards set no width of their own;** the shell caps the column for all of them, and from
+  `sm` only (`c/[slug].vue`): a cap below `sm` centres it, and a `round-bleed` band stops short of the
+  edge (`page-gutter.spec.ts`).
 - **`aspect-ratio` is a floor for content in the flow, not a cap.** A square box grows taller
   when an in-flow child needs it; `absolute` children keep it square. Any `overflow` but
   `visible` on the box or its flex child turns that off and scrolls instead.

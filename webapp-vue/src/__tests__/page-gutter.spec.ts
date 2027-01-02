@@ -29,11 +29,11 @@ describe('page columns', () => {
     for (const column of columns) expect(column).not.toMatch(/(^|\s)px-\d/)
   })
 
-  // A card bleeds by the gutter alone. A column capped below `sm` is centred with wider margins,
-  // e.g. 448px in a 600px window, and the band would stop short of the edge.
+  // The shell (`c/[slug].vue`) caps the column, from `sm` on. A second cap in a page makes its cards
+  // narrower than the next page's, and below `sm` stops their bleed short of the edge.
   it.each(
     Object.entries(sources).filter(([, source]) => /<(SectionCard|RoundSurface)/.test(source)),
-  )('%s caps a column with cards only from sm on', (_, source) => {
-    expect(source).not.toMatch(/class="mx-auto max-w-/)
+  )('%s leaves the width of its cards to the shell', (_, source) => {
+    expect(source).not.toMatch(/class="mx-auto (sm:)?max-w-/)
   })
 })
