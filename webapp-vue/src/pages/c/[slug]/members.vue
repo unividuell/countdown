@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useClipboard } from '@vueuse/core'
 import {
   demoteMember,
+  generateInvite,
+  getInvite,
   listMembers,
   promoteMember,
   readmitMember,
   removeMember,
+  revokeInvite,
 } from '@/api/communities'
 import type { MemberResponse } from '@/api/types'
 import { useCommunityContext } from '@/communities/context'
@@ -17,6 +21,8 @@ const { community } = useCommunityContext()
 const slug = community.value.slug
 const all = ref<MemberResponse[]>([])
 const error = ref<string | null>(null)
+const inviteUrl = ref<string | null>(null)
+const { copy, copied } = useClipboard()
 const active = computed(() => all.value.filter((m) => m.status === 'ACTIVE'))
 const removed = computed(() => all.value.filter((m) => m.status === 'REMOVED'))
 
@@ -38,11 +44,54 @@ async function run(fn: () => Promise<void>): Promise<void> {
   }
 }
 onMounted(load)
+
+function fullUrl(path: string): string {
+  return `${window.location.origin}${path}`
+}
+
+onMounted(async () => {
+  const inv = await getInvite(slug)
+  inviteUrl.value = inv ? fullUrl(inv.url) : null
+})
+
+async function regenerate(): Promise<void> {
+  const r = await generateInvite(slug)
+  inviteUrl.value = fullUrl(r.url)
+}
+async function revoke(): Promise<void> {
+  await revokeInvite(slug)
+  inviteUrl.value = null
+}
 </script>
 
 <template>
   <section class="mx-auto max-w-lg py-8">
     <h1 class="mb-4 text-xl font-semibold">Mitglieder</h1>
+
+    <section class="mb-6 border-b pb-6">
+      <h2 class="mb-2 font-medium">Einladungslink</h2>
+      <template v-if="inviteUrl">
+        <p class="break-all text-sm">
+          <code>{{ inviteUrl }}</code>
+        </p>
+        <div class="mt-2 flex flex-wrap gap-2 text-sm">
+          <button :class="BUTTON" @click="copy(inviteUrl)">
+            {{ copied ? 'Kopiert!' : 'Kopieren' }}
+          </button>
+          <button :class="BUTTON" @click="regenerate">Neu generieren</button>
+          <button data-test="revoke-invite" :class="`${BUTTON} text-error`" @click="revoke">
+            Widerrufen
+          </button>
+        </div>
+      </template>
+      <template v-else>
+        <p class="mb-2 text-sm text-on-surface-variant">Kein aktiver Einladungslink.</p>
+        <button data-test="generate-invite" :class="`${BUTTON} text-sm`" @click="regenerate">
+          Einladungslink erzeugen
+        </button>
+      </template>
+    </section>
+
     <p v-if="error" class="mb-3 text-sm text-error">{{ error }}</p>
 
     <ul>

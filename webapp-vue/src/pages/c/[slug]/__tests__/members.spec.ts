@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
-import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import * as api from '@/api/communities'
-import * as gamesApi from '@/api/games'
 import { ApiError } from '@/api/client'
 import type { MemberResponse } from '@/api/types'
 
@@ -57,6 +56,7 @@ describe('members admin page', () => {
 
   async function mounted(members: MemberResponse[]) {
     const list = vi.spyOn(api, 'listMembers').mockResolvedValue(members)
+    vi.spyOn(api, 'getInvite').mockResolvedValue(null)
     const Members = (await import('@/pages/c/[slug]/members.vue')).default
     const w = mount(Members)
     await flushPromises()
@@ -110,7 +110,7 @@ describe('members admin page', () => {
 
   it('has no removed section while nobody was removed', async () => {
     const { w } = await mounted([amy, bob])
-    expect(w.findAll('h2')).toHaveLength(0)
+    expect(w.text()).not.toContain('Entfernt')
   })
 
   it('says that a community needs an admin', async () => {
@@ -122,36 +122,48 @@ describe('members admin page', () => {
   })
 })
 
-describe('settings page', () => {
+describe('members page — invite link', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-    vi.spyOn(gamesApi, 'listGames').mockResolvedValue([])
+    vi.spyOn(api, 'listMembers').mockResolvedValue([])
   })
+
+  afterEach(() => vi.restoreAllMocks())
+
+  async function mounted() {
+    const Members = (await import('@/pages/c/[slug]/members.vue')).default
+    const w = mount(Members)
+    await flushPromises()
+
+    return w
+  }
+
   it('shows the current invite link and can revoke it', async () => {
     vi.spyOn(api, 'getInvite').mockResolvedValue({
       url: '/join/tok',
       expiresAt: '2030-01-01T00:00:00Z',
     })
     const revoke = vi.spyOn(api, 'revokeInvite').mockResolvedValue(undefined as never)
-    const Settings = (await import('@/pages/c/[slug]/settings.vue')).default
-    const w = mount(Settings, { global: { stubs: { RouterLink: RouterLinkStub } } })
-    await flushPromises()
+    const w = await mounted()
     expect(w.text()).toContain('/join/tok')
-    await w.find('[data-test=revoke-invite]').trigger('click')
+
+    await w.get('[data-test=revoke-invite]').trigger('click')
     await flushPromises()
+
     expect(revoke).toHaveBeenCalledWith('team')
+    expect(w.text()).not.toContain('/join/tok')
   })
+
   it('generates an invite link and shows it', async () => {
     vi.spyOn(api, 'getInvite').mockResolvedValue(null)
     vi.spyOn(api, 'generateInvite').mockResolvedValue({
       url: '/join/tok123',
       expiresAt: '2030-01-01T00:00:00Z',
     })
-    const Settings = (await import('@/pages/c/[slug]/settings.vue')).default
-    const w = mount(Settings, { global: { stubs: { RouterLink: RouterLinkStub } } })
+    const w = await mounted()
+
+    await w.get('[data-test=generate-invite]').trigger('click')
     await flushPromises()
-    await w.find('[data-test=generate-invite]').trigger('click')
-    await flushPromises()
+
     expect(w.text()).toContain('/join/tok123')
   })
 })

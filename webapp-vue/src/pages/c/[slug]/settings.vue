@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { DateTime } from 'luxon'
-import { useClipboard } from '@vueuse/core'
-import {
-  updateCommunity,
-  generateInvite,
-  getInvite,
-  revokeInvite,
-  archiveEdition,
-} from '@/api/communities'
+import { updateCommunity, archiveEdition } from '@/api/communities'
 import { listGames, saveGameWeights } from '@/api/games'
 import type { GameEntry, GameWeight } from '@/api/types'
 import GameWeights from '@/communities/GameWeights.vue'
@@ -28,10 +21,8 @@ useAdminGuard()
 const { community, refresh } = useCommunityContext()
 const slug = community.value.slug
 const name = ref('')
-const inviteUrl = ref<string | null>(null)
 const error = ref<string | null>(null)
 const archiveError = ref<string | null>(null)
-const { copy, copied } = useClipboard()
 
 const games = ref<GameEntry[]>([])
 const weights = ref<Record<string, GameWeight>>({})
@@ -74,21 +65,12 @@ const frozenNote = computed(() => {
   return `Ziel und Zeitzone sind ${at <= DateTime.now() ? 'seit' : 'ab'} ${when} fest.`
 })
 
-function fullUrl(path: string): string {
-  return `${window.location.origin}${path}`
-}
-
 // The name field follows the context, e.g. after a refresh.
 watch(
   () => community.value.name,
   (n) => (name.value = n),
   { immediate: true },
 )
-
-onMounted(async () => {
-  const inv = await getInvite(slug)
-  inviteUrl.value = inv ? fullUrl(inv.url) : null
-})
 
 onMounted(async () => {
   const list = await listGames(slug)
@@ -134,14 +116,6 @@ async function archive(): Promise<void> {
   } catch {
     archiveError.value = 'Beenden fehlgeschlagen.'
   }
-}
-async function regenerate(): Promise<void> {
-  const r = await generateInvite(slug)
-  inviteUrl.value = fullUrl(r.url)
-}
-async function revoke(): Promise<void> {
-  await revokeInvite(slug)
-  inviteUrl.value = null
 }
 </script>
 
@@ -207,46 +181,6 @@ async function revoke(): Promise<void> {
           class="inline-block rounded border px-3 py-1.5 hover:bg-surface-container-highest"
           >Edition erzeugen</RouterLink
         >
-      </div>
-    </div>
-
-    <div class="mt-6 border-t pt-4">
-      <h2 class="mb-2 font-medium">Einladungslink</h2>
-      <div v-if="inviteUrl" class="space-y-2">
-        <p class="break-all text-sm">
-          <code>{{ inviteUrl }}</code>
-        </p>
-        <div class="flex gap-2">
-          <button
-            class="rounded border px-2 py-1 text-sm hover:bg-surface-container-highest"
-            @click="copy(inviteUrl ?? '')"
-          >
-            {{ copied ? 'Kopiert!' : 'Kopieren' }}
-          </button>
-          <button
-            class="rounded border px-2 py-1 text-sm hover:bg-surface-container-highest"
-            @click="regenerate"
-          >
-            Neu generieren
-          </button>
-          <button
-            data-test="revoke-invite"
-            class="rounded border px-2 py-1 text-sm text-error hover:bg-surface-container-highest"
-            @click="revoke"
-          >
-            Widerrufen
-          </button>
-        </div>
-      </div>
-      <div v-else>
-        <p class="mb-2 text-sm text-on-surface-variant">Kein aktiver Einladungslink.</p>
-        <button
-          data-test="generate-invite"
-          class="rounded border px-3 py-1.5 hover:bg-surface-container-highest"
-          @click="regenerate"
-        >
-          Einladungslink erzeugen
-        </button>
       </div>
     </div>
   </section>

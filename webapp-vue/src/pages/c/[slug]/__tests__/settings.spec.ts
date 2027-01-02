@@ -70,7 +70,6 @@ async function mountSettings() {
 describe('settings — name', () => {
   beforeEach(() => {
     useCommunity(null)
-    vi.spyOn(api, 'getInvite').mockResolvedValue(null)
     vi.spyOn(api, 'updateCommunity').mockResolvedValue({} as CommunityResponse)
   })
 
@@ -119,7 +118,6 @@ describe('settings — edition', () => {
     // The calendar draws one cell per round from today; a 2099 start would be ~27k cells.
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2099-12-01T12:00:00Z'))
-    vi.spyOn(api, 'getInvite').mockResolvedValue(null)
   })
 
   afterEach(() => {
@@ -188,7 +186,6 @@ describe('settings — end edition', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2099-12-01T12:00:00Z'))
-    vi.spyOn(api, 'getInvite').mockResolvedValue(null)
     vi.spyOn(api, 'archiveEdition').mockResolvedValue({} as CommunityResponse)
     refresh.mockClear()
   })
@@ -248,7 +245,6 @@ describe('settings — end edition', () => {
 describe('settings — games', () => {
   beforeEach(() => {
     useCommunity(null)
-    vi.spyOn(api, 'getInvite').mockResolvedValue(null)
     vi.spyOn(api, 'updateCommunity').mockResolvedValue({} as CommunityResponse)
   })
 
