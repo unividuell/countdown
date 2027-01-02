@@ -7,7 +7,8 @@ import org.springframework.data.relational.core.mapping.Table
 import java.time.Instant
 import java.util.UUID
 
-enum class MemberStatus { PENDING, ACTIVE }
+/** [REMOVED] keeps the row: it is the block that stops the invite link. Leaving deletes the row. */
+enum class MemberStatus { ACTIVE, REMOVED }
 
 @Table(schema = "community", name = "community_members")
 data class CommunityMember(

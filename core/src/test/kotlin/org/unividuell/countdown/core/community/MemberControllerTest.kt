@@ -3,7 +3,6 @@ package org.unividuell.countdown.core.community
 import com.ninjasquad.springmockk.MockkBean
 import io.mockk.every
 import io.mockk.justRun
-import io.mockk.verify
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -15,7 +14,6 @@ import org.unividuell.countdown.core.TEST_USER_ID
 import org.unividuell.countdown.core.TestcontainersConfiguration
 import org.unividuell.countdown.core.community.internal.*
 import org.unividuell.countdown.core.iam.User
-import org.unividuell.countdown.core.iam.UserQuery
 import org.unividuell.countdown.core.principalFor
 import java.time.Instant
 import java.util.UUID
@@ -26,8 +24,7 @@ import java.util.UUID
 class MemberControllerTest(@Autowired val mockMvc: MockMvc) {
     @MockkBean lateinit var membership: MembershipService
     @MockkBean lateinit var access: CommunityAccess
-    @MockkBean lateinit var memberRepo: CommunityMemberRepository
-    @MockkBean lateinit var userQuery: UserQuery
+    @MockkBean lateinit var memberList: MemberListService
     @MockkBean lateinit var roster: RosterService
 
     private val uid = TEST_USER_ID
@@ -50,46 +47,41 @@ class MemberControllerTest(@Autowired val mockMvc: MockMvc) {
     }
 
     @Test
-    fun `accept returns the community + status`() {
-        every { membership.accept("tok", uid) } returns AcceptResult.JoinedPending(community("team"))
+    fun `accept returns the community to go to`() {
+        every { membership.accept("tok", uid) } returns community("team")
         mockMvc.post("/api/communities/join/tok") { with(principalFor()); with(withCsrfToken()) }
-            .andExpect { status { isOk() }; jsonPath("$.status") { value("JOINED_PENDING") }; jsonPath("$.slug") { value("team") } }
+            .andExpect { status { isOk() }; jsonPath("$.status") { doesNotExist() }; jsonPath("$.name") { value("Team") }; jsonPath("$.slug") { value("team") } }
     }
 
     @Test
-    fun `GET members lists enriched member data`() {
-        val alice = UUID.randomUUID()
-        val bob = UUID.randomUUID()
+    fun `accept by a removed member returns 403 and names the community`() {
+        every { membership.accept(token = "tok", userId = uid) } throws RemovedFromCommunityException("Team")
+        mockMvc.post("/api/communities/join/tok") { with(principalFor()); with(withCsrfToken()) }
+            .andExpect { status { isForbidden() }; jsonPath("$.communityName") { value("Team") } }
+    }
+
+    @Test
+    fun `GET members names the account behind each member, without the e-mail`() {
         val c = community("team")
-        every { access.requireAdmin(uid, false, "team") } returns c
-        every { memberRepo.findByCommunityId(c.id!!) } returns listOf(
-            CommunityMember(communityId = c.id!!, userId = alice, status = MemberStatus.ACTIVE, isAdmin = false),
-            CommunityMember(communityId = c.id!!, userId = bob, status = MemberStatus.ACTIVE, isAdmin = false),
+        val alice = User(
+            id = UUID.randomUUID(), subject = "2", githubLogin = "alice", displayName = "Ally", email = "a@example.org",
         )
-        every { userQuery.findAllById(any()) } returns listOf(
-            User(id = alice, subject = "2", githubLogin = "alice"),
-            User(id = bob, subject = "3", githubLogin = "bob"),
+        every { access.requireAdmin(userId = uid, isSuperAdmin = false, slug = "team") } returns c
+        every { memberList.of(c.id!!) } returns listOf(
+            MemberResponse(
+                userId = alice.id!!,
+                identity = MemberIdentityResolver.resolve(user = alice, displayName = null, bgColorHex = null),
+                githubLogin = alice.githubLogin, githubName = null, provider = alice.provider,
+                status = "ACTIVE", isAdmin = false, joinedAt = Instant.parse("2027-01-02T00:00:00Z"),
+            ),
         )
         mockMvc.get("/api/communities/team/members") { with(principalFor()) }
             .andExpect {
                 status { isOk() }
-                jsonPath("$[0].username") { value("alice") }
-                jsonPath("$[1].username") { value("bob") }
+                jsonPath("$[0].identity.username") { value("Ally") }
+                jsonPath("$[0].githubLogin") { value("alice") }
+                jsonPath("$[0].email") { doesNotExist() }
             }
-        verify(exactly = 1) { userQuery.findAllById(any()) }
-    }
-
-    @Test
-    fun `GET members keeps a member whose user row is gone`() {
-        val memberId = UUID.randomUUID()
-        val c = community("team")
-        every { access.requireAdmin(uid, false, "team") } returns c
-        every { memberRepo.findByCommunityId(c.id!!) } returns listOf(
-            CommunityMember(communityId = c.id!!, userId = memberId, status = MemberStatus.ACTIVE, isAdmin = false)
-        )
-        every { userQuery.findAllById(any()) } returns emptyList()
-        mockMvc.get("/api/communities/team/members") { with(principalFor()) }
-            .andExpect { status { isOk() }; jsonPath("$[0].username") { value("?") } }
     }
 
     @Test
@@ -101,12 +93,12 @@ class MemberControllerTest(@Autowired val mockMvc: MockMvc) {
     }
 
     @Test
-    fun `approve returns 204`() {
+    fun `readmit returns 204`() {
         val memberId = UUID.randomUUID()
         val c = community("team")
         every { access.requireAdmin(uid, false, "team") } returns c
-        justRun { membership.approve(c.id!!, memberId) }
-        mockMvc.post("/api/communities/team/members/$memberId/approve") { with(principalFor()); with(withCsrfToken()) }
+        justRun { membership.readmit(communityId = c.id!!, userId = memberId) }
+        mockMvc.post("/api/communities/team/members/$memberId/readmit") { with(principalFor()); with(withCsrfToken()) }
             .andExpect { status { isNoContent() } }
     }
 

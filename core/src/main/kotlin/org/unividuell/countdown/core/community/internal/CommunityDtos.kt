@@ -22,7 +22,7 @@ data class CommunityResponse(
     val id: UUID, val name: String, val slug: String,
     /** `null` until an admin has set the run up. */
     val edition: EditionResponse?,
-    val viewerIsAdmin: Boolean, val pendingCount: Int,
+    val viewerIsAdmin: Boolean,
     /** How the viewer appears here; null when they have no membership row in this community. */
     val viewerIdentity: MemberIdentity?,
     /** This community owns the engraved trophy, see [TrophyProperties]. */
@@ -50,10 +50,13 @@ data class InviteResponse(val url: String, val expiresAt: Instant)
 /** What an anonymous visitor may learn from an invite link: who is inviting. Nothing else. */
 data class InvitePeekResponse(val name: String)
 data class SelectionRequest(val communityId: UUID)
+/** What an admin sees of a member: enough to tell a stranger, and deliberately not the e-mail. */
 data class MemberResponse(
-    val userId: UUID, val username: String, val status: String, val isAdmin: Boolean,
+    val userId: UUID, val identity: MemberIdentity,
+    val githubLogin: String, val githubName: String?, val provider: String,
+    val status: String, val isAdmin: Boolean, val joinedAt: Instant?,
 )
-data class AcceptResponse(val status: String, val name: String, val slug: String)
+data class AcceptResponse(val name: String, val slug: String)
 
 data class LivePointsResponse(val points: Int, val provisional: Boolean)
 
@@ -82,13 +85,12 @@ fun CommunityEdition.toResponse(frozen: Boolean, viewerIsAdmin: Boolean) = Editi
 fun Community.toResponse(
     edition: EditionResponse?,
     viewerIsAdmin: Boolean,
-    pendingCount: Int,
     viewerIdentity: MemberIdentity?,
     hasTrophy: Boolean,
 ) = CommunityResponse(
     id = requireNotNull(id), name = name, slug = slug,
     edition = edition,
-    viewerIsAdmin = viewerIsAdmin, pendingCount = pendingCount, viewerIdentity = viewerIdentity,
+    viewerIsAdmin = viewerIsAdmin, viewerIdentity = viewerIdentity,
     hasTrophy = hasTrophy,
 )
 fun Community.toSummary() = CommunitySummary(id = requireNotNull(id), name = name, slug = slug)

@@ -35,17 +35,6 @@ class CommunityMemberRepositoryTest(
     }
 
     @Test
-    fun `counts pending members`() {
-        val adminId = users.save(User(subject = System.nanoTime().toString(), githubLogin = "a")).id!!
-        val cid = communities.save(Community(name = "Team", slug = "team-pc", createdBy = adminId)).id!!
-        members.save(CommunityMember(communityId = cid, userId = adminId, status = MemberStatus.ACTIVE, isAdmin = true))
-        val pid = users.save(User(subject = System.nanoTime().toString(), githubLogin = "p")).id!!
-        members.save(CommunityMember(communityId = cid, userId = pid, status = MemberStatus.PENDING))
-        members.countByCommunityIdAndStatus(cid, MemberStatus.PENDING) shouldBe 1
-        members.countByCommunityIdAndStatus(cid, MemberStatus.ACTIVE) shouldBe 1
-    }
-
-    @Test
     fun `carries the per-community name and colour, both optional`() {
         val uid = users.save(User(subject = System.nanoTime().toString(), githubLogin = "u-profile")).id!!
         val cid = communities.save(Community(name = "Team", slug = "team-profile", createdBy = uid)).id!!

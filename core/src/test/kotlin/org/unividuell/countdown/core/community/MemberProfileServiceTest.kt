@@ -67,6 +67,16 @@ class MemberProfileServiceTest {
     }
 
     @Test
+    fun `a removed member is refused like a stranger`() {
+        every { members.findByCommunityIdAndUserId(communityId = cid, userId = uid) } returns
+            row.copy(status = MemberStatus.REMOVED)
+
+        shouldThrow<CommunityAccessDeniedException> {
+            service.put(communityId = cid, userId = uid, displayName = "Zwerg", bgColorHex = null)
+        }
+    }
+
+    @Test
     fun `a name beyond the limit is refused`() {
         every { members.findByCommunityIdAndUserId(communityId = cid, userId = uid) } returns row
 

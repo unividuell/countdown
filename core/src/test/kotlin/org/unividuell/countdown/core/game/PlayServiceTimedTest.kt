@@ -116,7 +116,7 @@ class PlayServiceTimedTest(
 
     /**
      * A second ACTIVE member, added directly through the repository: shorter than the
-     * generate-invite / accept / approve round trip and this is a fixture, not the thing under test.
+     * generate-invite / accept round trip and this is a fixture, not the thing under test.
      */
     private fun aMember(community: Community, login: String): UUID {
         val userId = aUser(login)

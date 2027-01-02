@@ -24,18 +24,41 @@ class MembershipServiceAdminTest(
     private fun user(login: String) = users.save(User(subject = System.nanoTime().toString(), githubLogin = login))
 
     @Test
-    fun `approve flips PENDING to ACTIVE`() {
-        val adminId = user("admin").id!!; val cid = communityService.create(adminId, "Team").id!!
-        val joinerId = user("joiner").id!!
-        service.accept(service.generateInvite(cid).token, joinerId)
-        service.approve(cid, joinerId)
-        members.findByCommunityIdAndUserId(cid, joinerId)!!.status shouldBe MemberStatus.ACTIVE
+    fun `remove blocks and drops admin, readmit restores a plain member with their profile`() {
+        val cid = communityService.create(creatorUserId = user("admin").id!!, rawName = "Team").id!!
+        val pid = user("player").id!!
+        service.accept(token = service.generateInvite(cid).token, userId = pid)
+        service.promote(communityId = cid, userId = pid)
+        val row = members.findByCommunityIdAndUserId(communityId = cid, userId = pid)!!
+        members.save(row.copy(displayName = "Zwerg"))
+
+        service.remove(communityId = cid, userId = pid)
+        val removed = members.findByCommunityIdAndUserId(communityId = cid, userId = pid)!!
+        removed.status shouldBe MemberStatus.REMOVED
+        removed.isAdmin shouldBe false
+
+        service.readmit(communityId = cid, userId = pid)
+        val back = members.findByCommunityIdAndUserId(communityId = cid, userId = pid)!!
+        back.status shouldBe MemberStatus.ACTIVE
+        back.isAdmin shouldBe false
+        back.displayName shouldBe "Zwerg"
+    }
+
+    @Test
+    fun `a removed member can neither be promoted nor leave the block behind`() {
+        val cid = communityService.create(creatorUserId = user("admin").id!!, rawName = "Team").id!!
+        val pid = user("player").id!!
+        service.accept(token = service.generateInvite(cid).token, userId = pid)
+        service.remove(communityId = cid, userId = pid)
+        shouldThrow<IllegalArgumentException> { service.promote(communityId = cid, userId = pid) }
+        shouldThrow<IllegalArgumentException> { service.leave(communityId = cid, userId = pid) }
+        members.findByCommunityIdAndUserId(communityId = cid, userId = pid)!!.status shouldBe MemberStatus.REMOVED
     }
 
     @Test
     fun `promote and demote toggle is_admin`() {
         val adminId = user("admin").id!!; val cid = communityService.create(adminId, "Team").id!!
-        val pid = user("player").id!!; service.accept(service.generateInvite(cid).token, pid); service.approve(cid, pid)
+        val pid = user("player").id!!; service.accept(service.generateInvite(cid).token, pid)
         service.promote(cid, pid)
         members.findByCommunityIdAndUserId(cid, pid)!!.isAdmin shouldBe true
         service.demote(cid, pid)

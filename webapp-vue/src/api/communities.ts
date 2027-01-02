@@ -54,8 +54,8 @@ export const listMembers = (slug: string) =>
   apiFetch<MemberResponse[]>(`/api/communities/${slug}/members`)
 export const getRoster = (slug: string) =>
   apiFetch<RosterMemberResponse[]>(`/api/communities/${slug}/roster`)
-export const approveMember = (slug: string, userId: string) =>
-  apiFetch<void>(`/api/communities/${slug}/members/${userId}/approve`, { method: 'POST' })
+export const readmitMember = (slug: string, userId: string) =>
+  apiFetch<void>(`/api/communities/${slug}/members/${userId}/readmit`, { method: 'POST' })
 export const promoteMember = (slug: string, userId: string) =>
   apiFetch<void>(`/api/communities/${slug}/members/${userId}/promote`, { method: 'POST' })
 export const demoteMember = (slug: string, userId: string) =>

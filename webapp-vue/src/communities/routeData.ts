@@ -29,7 +29,6 @@ export function publishCommunity(c: CommunityResponse): void {
     targetTimezone: c.edition?.targetTimezone ?? 'Europe/Berlin',
     editionLabel: c.edition?.label ?? null,
     viewerIsAdmin: c.viewerIsAdmin,
-    pendingCount: c.pendingCount,
     viewerIdentity: c.viewerIdentity,
   }
 }

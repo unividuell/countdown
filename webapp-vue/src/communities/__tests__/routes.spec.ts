@@ -8,7 +8,6 @@ describe('communityPath', () => {
 
   it('builds each sub-page without a trailing slash', () => {
     expect(communityPath('team', 'members')).toBe('/c/team/members')
-    expect(communityPath('team', 'requests')).toBe('/c/team/requests')
     expect(communityPath('team', 'settings')).toBe('/c/team/settings')
   })
 

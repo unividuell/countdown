@@ -33,7 +33,6 @@ class CommunityControllerTest(@Autowired val mockMvc: MockMvc) {
     @MockkBean lateinit var communityQuery: org.unividuell.countdown.core.community.CommunityQuery
     @MockkBean lateinit var access: CommunityAccess
     @MockkBean lateinit var selection: SelectionService
-    @MockkBean lateinit var memberRepo: CommunityMemberRepository
     @MockkBean lateinit var users: org.unividuell.countdown.core.iam.UserQuery
     @MockkBean lateinit var identities: MemberIdentityQuery
 
@@ -150,16 +149,14 @@ class CommunityControllerTest(@Autowired val mockMvc: MockMvc) {
     }
 
     @Test
-    fun `GET by slug returns viewerIsAdmin and pendingCount for an admin`() {
+    fun `GET by slug returns viewerIsAdmin for an admin`() {
         val c = community("team")
         every { access.requireActiveMember(userId = uid, isSuperAdmin = false, slug = "team") } returns c
         every { query.isAdmin(communityId = c.id!!, userId = uid) } returns true
-        every { memberRepo.countByCommunityIdAndStatus(communityId = c.id!!, status = MemberStatus.PENDING) } returns 3
         every { editions.active(c.id!!) } returns anEdition(communityId = c.id!!, id = UUID.randomUUID())
         mockMvc.get("/api/communities/team") { with(principalFor()) }.andExpect {
             status { isOk() }
             jsonPath("$.viewerIsAdmin") { value(true) }
-            jsonPath("$.pendingCount") { value(3) }
         }
     }
 
@@ -177,7 +174,7 @@ class CommunityControllerTest(@Autowired val mockMvc: MockMvc) {
     }
 
     @Test
-    fun `GET by slug returns viewerIsAdmin false and pendingCount 0 for a non-admin member`() {
+    fun `GET by slug returns viewerIsAdmin false for a non-admin member`() {
         val c = community("team")
         every { access.requireActiveMember(userId = uid, isSuperAdmin = false, slug = "team") } returns c
         every { query.isAdmin(communityId = c.id!!, userId = uid) } returns false
@@ -185,7 +182,6 @@ class CommunityControllerTest(@Autowired val mockMvc: MockMvc) {
         mockMvc.get("/api/communities/team") { with(principalFor()) }.andExpect {
             status { isOk() }
             jsonPath("$.viewerIsAdmin") { value(false) }
-            jsonPath("$.pendingCount") { value(0) }
         }
     }
 
@@ -193,7 +189,6 @@ class CommunityControllerTest(@Autowired val mockMvc: MockMvc) {
     fun `GET by slug returns viewerIsAdmin true for a super-admin`() {
         val c = community("team")
         every { access.requireActiveMember(userId = uid, isSuperAdmin = true, slug = "team") } returns c
-        every { memberRepo.countByCommunityIdAndStatus(communityId = c.id!!, status = MemberStatus.PENDING) } returns 0
         every { editions.active(c.id!!) } returns anEdition(communityId = c.id!!, id = UUID.randomUUID())
         mockMvc.get("/api/communities/team") { with(principalFor(superAdmin = true)) }.andExpect {
             status { isOk() }
@@ -204,12 +199,10 @@ class CommunityControllerTest(@Autowired val mockMvc: MockMvc) {
     private fun asMember(c: Community, admin: Boolean = false) {
         every { access.requireActiveMember(userId = uid, isSuperAdmin = false, slug = c.slug) } returns c
         every { query.isAdmin(communityId = c.id!!, userId = uid) } returns admin
-        every { memberRepo.countByCommunityIdAndStatus(communityId = c.id!!, status = MemberStatus.PENDING) } returns 0
     }
 
     private fun asAdmin(c: Community) {
         every { access.requireAdmin(userId = uid, isSuperAdmin = false, slug = c.slug) } returns c
-        every { memberRepo.countByCommunityIdAndStatus(communityId = c.id!!, status = MemberStatus.PENDING) } returns 0
     }
 
     private val editionJson = """
@@ -299,7 +292,6 @@ class CommunityControllerTest(@Autowired val mockMvc: MockMvc) {
     fun `get shows the start of phase two to a super-admin without a membership`() {
         val c = community("team")
         every { access.requireActiveMember(userId = uid, isSuperAdmin = true, slug = "team") } returns c
-        every { memberRepo.countByCommunityIdAndStatus(communityId = c.id!!, status = MemberStatus.PENDING) } returns 0
         every { editions.active(c.id!!) } returns
             anEdition(communityId = c.id!!, phaseTwoStartRound = -7, id = UUID.randomUUID())
 
@@ -471,7 +463,6 @@ class CommunityControllerTest(@Autowired val mockMvc: MockMvc) {
     fun `a super-admin who is not a member has no identity here`() {
         val c = community("team")
         every { access.requireActiveMember(userId = uid, isSuperAdmin = true, slug = "team") } returns c
-        every { memberRepo.countByCommunityIdAndStatus(communityId = c.id!!, status = MemberStatus.PENDING) } returns 0
         every { editions.active(c.id!!) } returns anEdition(communityId = c.id!!, id = UUID.randomUUID())
         every { identities.of(communityId = any(), userId = TEST_USER_ID) } returns null
 
