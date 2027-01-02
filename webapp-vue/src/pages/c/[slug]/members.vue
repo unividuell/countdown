@@ -27,6 +27,11 @@ const active = computed(() => all.value.filter((m) => m.status === 'ACTIVE'))
 const removed = computed(() => all.value.filter((m) => m.status === 'REMOVED'))
 
 const BUTTON = 'min-h-11 cursor-pointer rounded border px-3'
+/** Lines part sections only, never the rows within one. */
+const SECTION = 'mt-10 border-t pt-6'
+const HEADING = 'mb-3 font-medium'
+/** The account on the left, its buttons stacked on the right. */
+const ROW = 'flex items-start gap-3 text-sm'
 
 async function load(): Promise<void> {
   all.value = await listMembers(slug)
@@ -68,8 +73,8 @@ async function revoke(): Promise<void> {
   <section class="mx-auto max-w-lg py-8">
     <h1 class="mb-4 text-xl font-semibold">Mitglieder</h1>
 
-    <section class="mb-6 border-b pb-6">
-      <h2 class="mb-2 font-medium">Einladungslink</h2>
+    <section>
+      <h2 :class="HEADING">Einladungslink</h2>
       <template v-if="inviteUrl">
         <p class="break-all text-sm">
           <code>{{ inviteUrl }}</code>
@@ -92,54 +97,52 @@ async function revoke(): Promise<void> {
       </template>
     </section>
 
-    <p v-if="error" class="mb-3 text-sm text-error">{{ error }}</p>
+    <section :class="SECTION">
+      <h2 :class="HEADING">Aktiv</h2>
+      <p v-if="error" class="mb-3 text-sm text-error">{{ error }}</p>
 
-    <ul>
-      <li v-for="m in active" :key="m.userId" data-test="member" class="border-b py-3 text-sm">
-        <MemberAccount :member="m" />
+      <ul class="space-y-6">
+        <li v-for="m in active" :key="m.userId" data-test="member" :class="ROW">
+          <MemberAccount :member="m" class="min-w-0 flex-1" />
 
-        <div class="mt-2 flex flex-wrap gap-2">
-          <button
-            v-if="!m.isAdmin"
-            :class="BUTTON"
-            @click="run(() => promoteMember(slug, m.userId))"
-          >
-            Zu Admin
-          </button>
-          <button v-else :class="BUTTON" @click="run(() => demoteMember(slug, m.userId))">
-            Admin entz.
-          </button>
-          <button
-            data-test="remove"
-            :class="`${BUTTON} text-error`"
-            @click="run(() => removeMember(slug, m.userId))"
-          >
-            Entfernen
-          </button>
-        </div>
-      </li>
-    </ul>
+          <div class="flex w-28 shrink-0 flex-col gap-2">
+            <button
+              v-if="!m.isAdmin"
+              :class="BUTTON"
+              @click="run(() => promoteMember(slug, m.userId))"
+            >
+              Zu Admin
+            </button>
+            <button v-else :class="BUTTON" @click="run(() => demoteMember(slug, m.userId))">
+              Admin entz.
+            </button>
+            <button
+              data-test="remove"
+              :class="`${BUTTON} text-error`"
+              @click="run(() => removeMember(slug, m.userId))"
+            >
+              Entfernen
+            </button>
+          </div>
+        </li>
+      </ul>
+    </section>
 
-    <template v-if="removed.length">
-      <h2 class="mt-8 mb-2 text-lg font-semibold">Entfernt</h2>
-      <ul>
-        <li
-          v-for="m in removed"
-          :key="m.userId"
-          data-test="removed-member"
-          class="border-b py-3 text-sm"
-        >
-          <MemberAccount :member="m" />
+    <section v-if="removed.length" :class="SECTION">
+      <h2 :class="HEADING">Entfernt</h2>
+      <ul class="space-y-6">
+        <li v-for="m in removed" :key="m.userId" data-test="removed-member" :class="ROW">
+          <MemberAccount :member="m" class="min-w-0 flex-1" />
 
           <button
             data-test="readmit"
-            :class="`${BUTTON} mt-2`"
+            :class="`${BUTTON} shrink-0`"
             @click="run(() => readmitMember(slug, m.userId))"
           >
             Wieder zulassen
           </button>
         </li>
       </ul>
-    </template>
+    </section>
   </section>
 </template>

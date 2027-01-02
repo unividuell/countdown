@@ -108,6 +108,11 @@ describe('members admin page', () => {
     expect(w.findAll('[data-test=member]')).toHaveLength(2)
   })
 
+  it('heads every section', async () => {
+    const { w } = await mounted([amy, eve])
+    expect(w.findAll('h2').map((h) => h.text())).toEqual(['Einladungslink', 'Aktiv', 'Entfernt'])
+  })
+
   it('has no removed section while nobody was removed', async () => {
     const { w } = await mounted([amy, bob])
     expect(w.text()).not.toContain('Entfernt')
