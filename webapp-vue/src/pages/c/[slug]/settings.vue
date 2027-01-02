@@ -123,7 +123,7 @@ const LINK =
 </script>
 
 <template>
-  <section class="mx-auto max-w-md space-y-6 py-8">
+  <section class="mx-auto sm:max-w-md space-y-6 py-8">
     <h1 class="text-xl font-semibold">Einstellungen</h1>
     <SectionCard title="Spielgemeinschaft">
       <form class="space-y-3" @submit.prevent="save">

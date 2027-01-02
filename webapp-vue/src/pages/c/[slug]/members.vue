@@ -80,7 +80,7 @@ function revoke(): Promise<void> {
 </script>
 
 <template>
-  <section class="mx-auto max-w-lg space-y-6 py-8">
+  <section class="mx-auto sm:max-w-lg space-y-6 py-8">
     <h1 class="text-xl font-semibold">Mitglieder</h1>
 
     <SectionCard title="Einladungslink">

@@ -158,7 +158,7 @@ const input =
 </script>
 
 <template>
-  <section class="mx-auto max-w-md py-8">
+  <section class="mx-auto sm:max-w-md py-8">
     <h1 class="mb-1 text-xl font-semibold">Edition</h1>
     <p data-test="preview" class="mb-4 text-sm text-on-surface-variant">{{ preview }}</p>
 

@@ -25,7 +25,15 @@ describe('page columns', () => {
   })
 
   it.each(Object.entries(sources))('%s leaves the side gutter to <main>', (_, source) => {
-    const columns = [...source.matchAll(/class="(mx-auto max-w-[^"]*)"/g)].map((m) => m[1]!)
+    const columns = [...source.matchAll(/class="(mx-auto (?:sm:)?max-w-[^"]*)"/g)].map((m) => m[1]!)
     for (const column of columns) expect(column).not.toMatch(/(^|\s)px-\d/)
+  })
+
+  // A card bleeds by the gutter alone. A column capped below `sm` is centred with wider margins,
+  // e.g. 448px in a 600px window, and the band would stop short of the edge.
+  it.each(
+    Object.entries(sources).filter(([, source]) => /<(SectionCard|RoundSurface)/.test(source)),
+  )('%s caps a column with cards only from sm on', (_, source) => {
+    expect(source).not.toMatch(/class="mx-auto max-w-/)
   })
 })
