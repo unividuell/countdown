@@ -8,6 +8,7 @@ import { useAdminGuard } from '@/communities/useAdminGuard'
 import { communityPath } from '@/communities/routes'
 import { saveErrorMessage } from '@/profile/saveError'
 import EditionCalendar from '@/communities/edition/EditionCalendar.vue'
+import RoundSurface from '@/ui/RoundSurface.vue'
 import IconX from '~icons/lucide/x'
 import {
   MAX_CALENDAR_ROUNDS,
@@ -170,143 +171,147 @@ const input =
     <h1 class="mb-1 text-xl font-semibold">Edition</h1>
     <p data-test="preview" class="mb-4 text-sm text-on-surface-variant">{{ preview }}</p>
 
-    <form class="space-y-3" @submit.prevent="save">
-      <label class="block text-sm"
-        >Bezeichnung (optional)<input
-          v-model="label"
-          data-test="label"
-          :class="input"
-          :placeholder="communityName"
-          maxlength="50"
-      /></label>
-
-      <div class="grid grid-cols-2 gap-3">
+    <RoundSurface>
+      <form class="space-y-3" @submit.prevent="save">
         <label class="block text-sm"
-          >Ziel-Datum<input
-            v-model="date"
-            data-test="date"
-            type="date"
+          >Bezeichnung (optional)<input
+            v-model="label"
+            data-test="label"
+            :class="input"
+            :placeholder="communityName"
+            maxlength="50"
+        /></label>
+
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block text-sm"
+            >Ziel-Datum<input
+              v-model="date"
+              data-test="date"
+              type="date"
+              :class="input"
+              :disabled="existing?.frozen"
+              required
+          /></label>
+          <label class="block text-sm"
+            >Uhrzeit<input
+              v-model="time"
+              data-test="time"
+              type="time"
+              :class="input"
+              :disabled="existing?.frozen"
+              required
+          /></label>
+        </div>
+        <p class="text-xs text-on-surface-variant">Darauf läuft der Countdown zu.</p>
+
+        <label class="block text-sm"
+          >Zeitzone<select
+            v-model="zone"
+            data-test="zone"
             :class="input"
             :disabled="existing?.frozen"
-            required
-        /></label>
-        <label class="block text-sm"
-          >Uhrzeit<input
-            v-model="time"
-            data-test="time"
-            type="time"
-            :class="input"
-            :disabled="existing?.frozen"
-            required
-        /></label>
-      </div>
-      <p class="text-xs text-on-surface-variant">Darauf läuft der Countdown zu.</p>
-
-      <label class="block text-sm"
-        >Zeitzone<select
-          v-model="zone"
-          data-test="zone"
-          :class="input"
-          :disabled="existing?.frozen"
+          >
+            <option v-for="z in zones" :key="z" :value="z">{{ z }}</option>
+          </select></label
         >
-          <option v-for="z in zones" :key="z" :value="z">{{ z }}</option>
-        </select></label
-      >
 
-      <p v-if="existing?.frozen" data-test="frozen-note" class="text-xs text-on-surface-variant">
-        Ziel und Zeitzone sind seit {{ freezeAt }} fest – die Runde zum Spielstart kann schon
-        angekündigt sein.
-      </p>
+        <p v-if="existing?.frozen" data-test="frozen-note" class="text-xs text-on-surface-variant">
+          Ziel und Zeitzone sind seit {{ freezeAt }} fest – die Runde zum Spielstart kann schon
+          angekündigt sein.
+        </p>
 
-      <div class="grid grid-cols-2 gap-3">
-        <label class="block text-sm"
-          >Spielstart<input
-            v-model="firstRound"
-            data-test="first-round"
-            type="number"
-            min="-36500"
-            max="0"
-            step="1"
-            :class="input"
-            required
-        /></label>
-        <label class="block text-sm"
-          >Phase 2 ab (optional)
-          <!-- The × clears the field: empty = no phase two. The native spinner stays left of it. -->
-          <span class="relative block">
-            <input
-              v-model="phaseTwo"
-              data-test="phase-two"
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block text-sm"
+            >Spielstart<input
+              v-model="firstRound"
+              data-test="first-round"
               type="number"
               min="-36500"
               max="0"
               step="1"
-              :class="[input, 'pr-8']"
-            />
-            <button
-              v-if="phaseTwo !== ''"
-              type="button"
-              data-test="phase-two-clear"
-              aria-label="Phase 2 leeren"
-              class="absolute top-1 right-0 bottom-0 flex w-8 items-center justify-center text-on-surface-variant hover:text-on-surface"
-              @click="phaseTwo = ''"
-            >
-              <IconX aria-hidden="true" />
-            </button> </span
-        ></label>
-      </div>
+              :class="input"
+              required
+          /></label>
+          <label class="block text-sm"
+            >Phase 2 ab (optional)
+            <!-- The × clears the field: empty = no phase two. The native spinner stays left of it. -->
+            <span class="relative block">
+              <input
+                v-model="phaseTwo"
+                data-test="phase-two"
+                type="number"
+                min="-36500"
+                max="0"
+                step="1"
+                :class="[input, 'pr-8']"
+              />
+              <button
+                v-if="phaseTwo !== ''"
+                type="button"
+                data-test="phase-two-clear"
+                aria-label="Phase 2 leeren"
+                class="absolute top-1 right-0 bottom-0 flex w-8 items-center justify-center text-on-surface-variant hover:text-on-surface"
+                @click="phaseTwo = ''"
+              >
+                <IconX aria-hidden="true" />
+              </button> </span
+          ></label>
+        </div>
 
-      <div class="grid grid-cols-2 gap-3 text-xs text-on-surface-variant">
-        <p data-test="first-round-date">{{ firstRoundDate ? `beginnt ${firstRoundDate}` : '' }}</p>
-        <p data-test="phase-two-date">{{ phaseTwoDate ? `beginnt ${phaseTwoDate}` : '' }}</p>
-      </div>
-      <p v-if="zeroPoint" class="text-xs text-on-surface-variant">
-        Runde 1 beginnt mit dem Ziel ({{ zeroPoint }}), Runde 0 ist der letzte Tag davor.
-      </p>
-
-      <p v-if="phaseTwoTooEarly" data-test="phase-two-warning" class="text-sm text-error">
-        Phase 2 kann nicht vor dem Spielstart beginnen.
-      </p>
-
-      <p v-if="firstRoundOver" data-test="first-round-over" class="text-sm text-error">
-        Der Spielstart ist schon vorbei. Frühestens die laufende Runde geht.
-      </p>
-
-      <label v-if="startsNow" class="flex items-start gap-2 text-sm">
-        <input v-model="startNowConfirmed" data-test="start-now" type="checkbox" class="mt-1" />
-        <span>Sofort starten – Ziel und Zeitzone lassen sich danach nicht mehr ändern.</span>
-      </label>
-
-      <template v-if="cells">
-        <EditionCalendar :cells="cells" />
-        <p
-          v-if="!existing?.frozen && !startsNow && !firstRoundOver"
-          data-test="frozen-since"
-          class="text-xs text-on-surface-variant"
-        >
-          Ziel und Zeitzone sind ab {{ freezeAt }} fest.
+        <div class="grid grid-cols-2 gap-3 text-xs text-on-surface-variant">
+          <p data-test="first-round-date">
+            {{ firstRoundDate ? `beginnt ${firstRoundDate}` : '' }}
+          </p>
+          <p data-test="phase-two-date">{{ phaseTwoDate ? `beginnt ${phaseTwoDate}` : '' }}</p>
+        </div>
+        <p v-if="zeroPoint" class="text-xs text-on-surface-variant">
+          Runde 1 beginnt mit dem Ziel ({{ zeroPoint }}), Runde 0 ist der letzte Tag davor.
         </p>
-      </template>
-      <p v-else data-test="calendar-hint" class="text-sm text-on-surface-variant">
-        Ziel und Spielstart angeben, dann erscheint der Kalender.
-      </p>
 
-      <button
-        data-test="submit"
-        class="rounded border px-3 py-1.5 hover:bg-surface-container-highest disabled:opacity-50"
-        :disabled="!canSubmit"
-      >
-        Speichern
-      </button>
-      <button
-        type="button"
-        data-test="cancel"
-        class="ml-2 rounded border px-3 py-1.5 hover:bg-surface-container-highest"
-        @click="router.push(communityPath(slug, 'settings'))"
-      >
-        Abbrechen
-      </button>
-      <p v-if="error" data-test="error" class="text-sm text-error">{{ error }}</p>
-    </form>
+        <p v-if="phaseTwoTooEarly" data-test="phase-two-warning" class="text-sm text-error">
+          Phase 2 kann nicht vor dem Spielstart beginnen.
+        </p>
+
+        <p v-if="firstRoundOver" data-test="first-round-over" class="text-sm text-error">
+          Der Spielstart ist schon vorbei. Frühestens die laufende Runde geht.
+        </p>
+
+        <label v-if="startsNow" class="flex items-start gap-2 text-sm">
+          <input v-model="startNowConfirmed" data-test="start-now" type="checkbox" class="mt-1" />
+          <span>Sofort starten – Ziel und Zeitzone lassen sich danach nicht mehr ändern.</span>
+        </label>
+
+        <template v-if="cells">
+          <EditionCalendar :cells="cells" />
+          <p
+            v-if="!existing?.frozen && !startsNow && !firstRoundOver"
+            data-test="frozen-since"
+            class="text-xs text-on-surface-variant"
+          >
+            Ziel und Zeitzone sind ab {{ freezeAt }} fest.
+          </p>
+        </template>
+        <p v-else data-test="calendar-hint" class="text-sm text-on-surface-variant">
+          Ziel und Spielstart angeben, dann erscheint der Kalender.
+        </p>
+
+        <button
+          data-test="submit"
+          class="rounded border px-3 py-1.5 hover:bg-surface-container-highest disabled:opacity-50"
+          :disabled="!canSubmit"
+        >
+          Speichern
+        </button>
+        <button
+          type="button"
+          data-test="cancel"
+          class="ml-2 rounded border px-3 py-1.5 hover:bg-surface-container-highest"
+          @click="router.push(communityPath(slug, 'settings'))"
+        >
+          Abbrechen
+        </button>
+        <p v-if="error" data-test="error" class="text-sm text-error">{{ error }}</p>
+      </form>
+    </RoundSurface>
   </section>
 </template>

@@ -108,9 +108,10 @@ describe('members admin page', () => {
     expect(w.findAll('[data-test=member]')).toHaveLength(2)
   })
 
-  it('heads every section', async () => {
+  it('gives every section its own headed card', async () => {
     const { w } = await mounted([amy, eve])
-    expect(w.findAll('h2').map((h) => h.text())).toEqual(['Einladungslink', 'Aktiv', 'Entfernt'])
+    const cards = w.findAll('[data-test=round-surface]')
+    expect(cards.map((c) => c.get('h2').text())).toEqual(['Einladungslink', 'Aktiv', 'Entfernt'])
   })
 
   it('has no removed section while nobody was removed', async () => {

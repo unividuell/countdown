@@ -10,6 +10,7 @@ import { useAdminGuard } from '@/communities/useAdminGuard'
 import { communityPath } from '@/communities/routes'
 import EditionCalendar from '@/communities/edition/EditionCalendar.vue'
 import { saveErrorMessage } from '@/profile/saveError'
+import SectionCard from '@/ui/SectionCard.vue'
 import {
   MAX_CALENDAR_ROUNDS,
   calendarSpan,
@@ -120,27 +121,28 @@ async function archive(): Promise<void> {
 </script>
 
 <template>
-  <section class="mx-auto max-w-md py-8">
-    <h1 class="mb-4 text-xl font-semibold">Einstellungen</h1>
-    <form class="space-y-3" @submit.prevent="save">
-      <label class="block text-sm"
-        >Name<input
-          v-model="name"
-          class="mt-1 w-full rounded border px-3 py-1.5"
-          minlength="3"
-          maxlength="50"
-      /></label>
-      <p class="text-xs text-on-surface-variant">
-        URL-Slug <code>{{ communityPath(slug) }}</code> ist unveränderlich.
-      </p>
-      <button class="rounded border px-3 py-1.5 hover:bg-surface-container-highest">
-        Speichern
-      </button>
-      <p v-if="error" class="text-sm text-error">{{ error }}</p>
-    </form>
+  <section class="mx-auto max-w-md space-y-6 py-8">
+    <h1 class="text-xl font-semibold">Einstellungen</h1>
+    <SectionCard title="Spielgemeinschaft">
+      <form class="space-y-3" @submit.prevent="save">
+        <label class="block text-sm"
+          >Name<input
+            v-model="name"
+            class="mt-1 w-full rounded border px-3 py-1.5"
+            minlength="3"
+            maxlength="50"
+        /></label>
+        <p class="text-xs text-on-surface-variant">
+          URL-Slug <code>{{ communityPath(slug) }}</code> ist unveränderlich.
+        </p>
+        <button class="rounded border px-3 py-1.5 hover:bg-surface-container-highest">
+          Speichern
+        </button>
+        <p v-if="error" class="text-sm text-error">{{ error }}</p>
+      </form>
+    </SectionCard>
 
-    <div v-if="games.length" class="mt-6 border-t pt-4">
-      <h2 class="mb-2 font-medium">Spiele</h2>
+    <SectionCard v-if="games.length" title="Spiele">
       <form data-test="game-weights" class="space-y-3" @submit.prevent="saveWeights">
         <GameWeights v-model="weights" :games="games" />
         <p class="text-xs text-on-surface-variant">Gilt ab der nächsten angekündigten Runde.</p>
@@ -149,10 +151,9 @@ async function archive(): Promise<void> {
         </button>
         <p v-if="weightsError" class="text-sm text-error">{{ weightsError }}</p>
       </form>
-    </div>
+    </SectionCard>
 
-    <div class="mt-6 border-t pt-4">
-      <h2 class="mb-2 font-medium">Edition</h2>
+    <SectionCard title="Edition">
       <div v-if="edition" class="space-y-3">
         <p data-test="edition-title" class="text-sm">{{ edition.label ?? community.name }}</p>
         <p data-test="edition-start" class="text-sm text-on-surface-variant">{{ start }}</p>
@@ -182,6 +183,6 @@ async function archive(): Promise<void> {
           >Edition erzeugen</RouterLink
         >
       </div>
-    </div>
+    </SectionCard>
   </section>
 </template>

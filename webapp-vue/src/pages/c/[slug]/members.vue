@@ -16,6 +16,7 @@ import type { InviteResponse, MemberResponse } from '@/api/types'
 import { useCommunityContext } from '@/communities/context'
 import { useAdminGuard } from '@/communities/useAdminGuard'
 import MemberAccount from '@/members/MemberAccount.vue'
+import SectionCard from '@/ui/SectionCard.vue'
 
 useAdminGuard()
 const { community } = useCommunityContext()
@@ -28,11 +29,9 @@ const active = computed(() => all.value.filter((m) => m.status === 'ACTIVE'))
 const removed = computed(() => all.value.filter((m) => m.status === 'REMOVED'))
 
 const BUTTON = 'min-h-11 cursor-pointer rounded border px-3'
-/** Lines part sections only, never the rows within one. */
-const SECTION = 'mt-10 border-t pt-6'
-const HEADING = 'mb-3 font-medium'
+const LIST = 'divide-y divide-outline'
 /** The account on the left, its buttons stacked on the right. */
-const ROW = 'flex items-start gap-3 text-sm'
+const ROW = 'flex items-start gap-3 py-4 text-sm first:pt-0 last:pb-0'
 
 async function load(): Promise<void> {
   all.value = await listMembers(slug)
@@ -75,11 +74,10 @@ async function revoke(): Promise<void> {
 </script>
 
 <template>
-  <section class="mx-auto max-w-lg py-8">
-    <h1 class="mb-4 text-xl font-semibold">Mitglieder</h1>
+  <section class="mx-auto max-w-lg space-y-6 py-8">
+    <h1 class="text-xl font-semibold">Mitglieder</h1>
 
-    <section>
-      <h2 :class="HEADING">Einladungslink</h2>
+    <SectionCard title="Einladungslink">
       <template v-if="inviteUrl">
         <p class="break-all text-sm">
           <code>{{ inviteUrl }}</code>
@@ -103,13 +101,12 @@ async function revoke(): Promise<void> {
           Einladungslink erzeugen
         </button>
       </template>
-    </section>
+    </SectionCard>
 
-    <section :class="SECTION">
-      <h2 :class="HEADING">Aktiv</h2>
+    <SectionCard title="Aktiv">
       <p v-if="error" class="mb-3 text-sm text-error">{{ error }}</p>
 
-      <ul class="space-y-6">
+      <ul :class="LIST">
         <li v-for="m in active" :key="m.userId" data-test="member" :class="ROW">
           <MemberAccount :member="m" class="min-w-0 flex-1" />
 
@@ -134,11 +131,10 @@ async function revoke(): Promise<void> {
           </div>
         </li>
       </ul>
-    </section>
+    </SectionCard>
 
-    <section v-if="removed.length" :class="SECTION">
-      <h2 :class="HEADING">Entfernt</h2>
-      <ul class="space-y-6">
+    <SectionCard v-if="removed.length" title="Entfernt">
+      <ul :class="LIST">
         <li v-for="m in removed" :key="m.userId" data-test="removed-member" :class="ROW">
           <MemberAccount :member="m" class="min-w-0 flex-1" />
 
@@ -151,6 +147,6 @@ async function revoke(): Promise<void> {
           </button>
         </li>
       </ul>
-    </section>
+    </SectionCard>
   </section>
 </template>

@@ -36,8 +36,8 @@ breakpoints upward (`sm:`/`md:` add, never `md:`-down to fix a desktop layout wr
   (`AwardBox`'s `detail`).
 - **A tolerance's sign follows its deviation.** „± 1,0“ only where a guess can miss on both sides
   (`paint-ratio`); a distance is never negative, so its bound is „≤ 1,5“ (`echo-locate`).
-- **Horizontal lines part sections, never the rows within one;** each section has a heading
-  (`settings.vue`, `members.vue`).
+- **An admin page is one headed card per section** (`SectionCard`); horizontal lines part the rows
+  of a list, never sections. `settings.vue`, `members.vue`.
 - **An ISO date with a time names its zone:** „2030-01-01 14:30 UTC“ (`members.vue`).
 - **An image under a gesture must not take the touch.** A long press on an `<img>` opens the OS
   image menu and fires `pointercancel` mid-gesture. Give the image

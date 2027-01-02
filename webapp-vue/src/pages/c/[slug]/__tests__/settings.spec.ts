@@ -113,6 +113,16 @@ describe('settings — name', () => {
   })
 })
 
+describe('settings — sections', () => {
+  it('gives every section its own headed card', async () => {
+    useCommunity(null)
+    const w = await mountSettings()
+    const cards = w.findAll('[data-test=round-surface]')
+
+    expect(cards.map((c) => c.get('h2').text())).toEqual(['Spielgemeinschaft', 'Spiele', 'Edition'])
+  })
+})
+
 describe('settings — edition', () => {
   beforeEach(() => {
     // The calendar draws one cell per round from today; a 2099 start would be ~27k cells.
