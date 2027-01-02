@@ -76,7 +76,7 @@ describe('members admin page', () => {
       'https://github.com/amy-gh',
     )
     expect(rows[0]!.get('[data-test=github-name]').text()).toBe('Amy Muster')
-    expect(rows[0]!.text()).toContain('seit 2. Jan. 2027') // the community's zone, not UTC
+    expect(rows[0]!.text()).toContain('seit 2027-01-01') // UTC
 
     expect(rows[1]!.find('[data-test=github-link]').exists()).toBe(false) // a test account
     expect(rows[1]!.text()).toContain('bob42')

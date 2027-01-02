@@ -8,19 +8,16 @@ import { DateTime } from 'luxon'
 import type { MemberResponse } from '@/api/types'
 import Avatar from '@/ui/Avatar.vue'
 
-const props = defineProps<{ member: MemberResponse; zone: string }>()
+const props = defineProps<{ member: MemberResponse }>()
 
 /** The GitHub name, unless it is what the row is already headed with. */
 const otherName = computed(() =>
   props.member.githubName === props.member.identity.username ? null : props.member.githubName,
 )
 
-// In the community's own zone, never the browser's.
 const joined = computed(() =>
   props.member.status === 'ACTIVE' && props.member.joinedAt !== null
-    ? DateTime.fromISO(props.member.joinedAt, { zone: props.zone })
-        .setLocale('de')
-        .toFormat('d. MMM yyyy')
+    ? DateTime.fromISO(props.member.joinedAt, { zone: 'utc' }).toISODate()
     : null,
 )
 </script>

@@ -2,6 +2,7 @@ package org.unividuell.countdown.core.community.internal
 
 import org.springframework.stereotype.Service
 import org.unividuell.countdown.core.community.CommunityMember
+import org.unividuell.countdown.core.community.MemberStatus
 import org.unividuell.countdown.core.iam.UserQuery
 import java.time.Instant
 import java.util.UUID
@@ -21,7 +22,7 @@ class MemberListService(
 
         return rows
             .sortedWith(
-                compareByDescending<CommunityMember> { it.createdAt ?: Instant.EPOCH }.thenBy { it.userId },
+                compareByDescending<CommunityMember> { it.since() ?: Instant.EPOCH }.thenBy { it.userId },
             )
             .mapNotNull { member ->
                 val user = usersById[member.userId] ?: return@mapNotNull null
@@ -41,4 +42,8 @@ class MemberListService(
                 )
             }
     }
+
+    /** Joined at, or removed at: nothing writes to a removed row, so its last change is the removal. */
+    private fun CommunityMember.since(): Instant? =
+        if (status == MemberStatus.REMOVED) updatedAt else createdAt
 }

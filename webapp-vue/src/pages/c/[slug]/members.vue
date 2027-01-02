@@ -22,8 +22,6 @@ const removed = computed(() => all.value.filter((m) => m.status === 'REMOVED'))
 
 const BUTTON = 'min-h-11 cursor-pointer rounded border px-3'
 
-const zone = computed(() => community.value.edition?.targetTimezone ?? 'Europe/Berlin')
-
 async function load(): Promise<void> {
   all.value = await listMembers(slug)
 }
@@ -49,7 +47,7 @@ onMounted(load)
 
     <ul>
       <li v-for="m in active" :key="m.userId" data-test="member" class="border-b py-3 text-sm">
-        <MemberAccount :member="m" :zone="zone" />
+        <MemberAccount :member="m" />
 
         <div class="mt-2 flex flex-wrap gap-2">
           <button
@@ -82,7 +80,7 @@ onMounted(load)
           data-test="removed-member"
           class="border-b py-3 text-sm"
         >
-          <MemberAccount :member="m" :zone="zone" />
+          <MemberAccount :member="m" />
 
           <button
             data-test="readmit"

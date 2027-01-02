@@ -64,19 +64,19 @@ Grenze: Gesperrt ist das Konto, nicht der Mensch. Ein zweites GitHub-Konto kommt
 
 ## Oberfläche
 
-Mitglieder, neueste zuerst:
+Mitglieder nach Beitritt, Entfernte nach Rauswurf, jeweils neueste zuerst. Datum als ISO in UTC:
 
 ```
 Mitglieder
 
 (AMY)  Amy · Admin
        amy-gh · Amy Muster
-       seit 2. Jan. 2027
+       seit 2027-01-02
        [Admin entz.] [Entfernen]
 ------------------------------------
 (BOB)  Bob
        bob42
-       seit 14. Dez. 2026
+       seit 2026-12-14
        [Zu Admin] [Entfernen]
 
 Entfernt                 (nur wenn es welche gibt)

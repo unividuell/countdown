@@ -37,7 +37,8 @@ class MemberListServiceTest {
         every { members.findByCommunityId(cid) } returns listOf(
             member(userId = amy, joined = "2026-12-14T00:00:00Z", displayName = "Zwerg"),
             member(userId = bob, joined = "2027-01-02T00:00:00Z"),
-            member(userId = eve, joined = "2026-12-20T00:00:00Z", status = MemberStatus.REMOVED),
+            member(userId = eve, joined = "2026-12-20T00:00:00Z", status = MemberStatus.REMOVED)
+                .copy(updatedAt = Instant.parse("2026-12-20T00:00:00Z")),
         )
         every { users.findAllById(any()) } returns listOf(
             User(id = amy, subject = "1", githubLogin = "amy-gh", githubName = "Amy Muster"),
@@ -54,6 +55,22 @@ class MemberListServiceTest {
         result[0].joinedAt shouldBe Instant.parse("2027-01-02T00:00:00Z")
         result[0].provider shouldBe "github"
         verify(exactly = 1) { users.findAllById(any()) }
+    }
+
+    @Test
+    fun `lists the removed by when they were removed, not by when they joined`() {
+        every { members.findByCommunityId(cid) } returns listOf(
+            member(userId = amy, joined = "2026-12-20T00:00:00Z", status = MemberStatus.REMOVED)
+                .copy(updatedAt = Instant.parse("2026-12-21T00:00:00Z")),
+            member(userId = bob, joined = "2026-12-14T00:00:00Z", status = MemberStatus.REMOVED)
+                .copy(updatedAt = Instant.parse("2027-01-02T00:00:00Z")),
+        )
+        every { users.findAllById(any()) } returns listOf(
+            User(id = amy, subject = "1", githubLogin = "amy-gh"),
+            User(id = bob, subject = "2", githubLogin = "bob42"),
+        )
+
+        service.of(cid).map { it.userId } shouldBe listOf(bob, amy)
     }
 
     @Test
