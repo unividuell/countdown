@@ -119,6 +119,23 @@ describe('members admin page', () => {
     expect(w.text()).not.toContain('Entfernt')
   })
 
+  it('spins only on the clicked button and leaves the other rows usable', async () => {
+    let done!: () => void
+    const pending = new Promise<void>((resolve) => (done = resolve))
+    vi.spyOn(api, 'removeMember').mockReturnValue(pending)
+    const { w } = await mounted([amy, bob])
+    const [first, second] = w.findAll('[data-test=remove]')
+    const busy = () => w.findAll('[aria-busy=true]').map((b) => b.element)
+
+    await first!.trigger('click')
+    expect(busy()).toEqual([first!.element])
+    expect(second!.attributes('disabled')).toBeUndefined()
+
+    done()
+    await flushPromises()
+    expect(busy()).toEqual([])
+  })
+
   it('says that a community needs an admin', async () => {
     vi.spyOn(api, 'removeMember').mockRejectedValue(new ApiError(409, 'conflict'))
     const { w } = await mounted([amy])
@@ -181,5 +198,29 @@ describe('members page — invite link', () => {
     await flushPromises()
 
     expect(w.text()).toContain('/join/tok123')
+  })
+
+  it('holds both link buttons while one of them runs, and says when it fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(api, 'getInvite').mockResolvedValue({
+      url: '/join/tok',
+      expiresAt: '2030-01-01T00:00:00Z',
+    })
+    let fail!: (e: unknown) => void
+    vi.spyOn(api, 'revokeInvite').mockReturnValue(new Promise((_, reject) => (fail = reject)))
+    const w = await mounted()
+    const revoke = w.get('[data-test=revoke-invite]')
+    const regenerate = w.get('[data-test=regenerate-invite]')
+
+    await revoke.trigger('click')
+    expect(revoke.attributes('aria-busy')).toBe('true')
+    expect(regenerate.attributes('aria-busy')).toBe('false')
+    expect(regenerate.attributes('disabled')).toBeDefined()
+
+    fail(new ApiError(500, 'Server Error', null))
+    await flushPromises()
+    expect(regenerate.attributes('disabled')).toBeUndefined()
+    expect(w.text()).toContain('/join/tok')
+    expect(w.text()).toContain('Aktion fehlgeschlagen.')
   })
 })

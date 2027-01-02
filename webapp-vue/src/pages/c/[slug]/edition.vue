@@ -8,7 +8,9 @@ import { useAdminGuard } from '@/communities/useAdminGuard'
 import { communityPath } from '@/communities/routes'
 import { saveErrorMessage } from '@/profile/saveError'
 import EditionCalendar from '@/communities/edition/EditionCalendar.vue'
+import ActionButton from '@/ui/ActionButton.vue'
 import RoundSurface from '@/ui/RoundSurface.vue'
+import { useAction } from '@/ui/useAction'
 import IconX from '~icons/lucide/x'
 import {
   MAX_CALENDAR_ROUNDS,
@@ -38,8 +40,7 @@ const phaseTwo = ref(
   existing?.phaseTwoStartRound != null ? String(existing.phaseTwoStartRound) : '',
 )
 
-const saving = ref(false)
-const error = ref<string | null>(null)
+const { busy: saving, error, run } = useAction(saveErrorMessage)
 
 /** Date and time are wall-clock values IN the chosen zone, not in the browser's. */
 const targetAt = computed(() => {
@@ -101,11 +102,7 @@ const startsNow = computed(
 )
 const startNowConfirmed = ref(false)
 const canSubmit = computed(
-  () =>
-    complete.value &&
-    !saving.value &&
-    !firstRoundOver.value &&
-    (!startsNow.value || startNowConfirmed.value),
+  () => complete.value && !firstRoundOver.value && (!startsNow.value || startNowConfirmed.value),
 )
 /** The server refuses it too; saying so here spares the round trip. */
 const phaseTwoTooEarly = computed(
@@ -139,8 +136,6 @@ const cells = computed(() => {
 
 async function save(): Promise<void> {
   if (!canSubmit.value || !targetAt.value || first.value === null) return
-  error.value = null
-  saving.value = true
 
   const body = {
     label: label.value.trim() || null,
@@ -151,15 +146,11 @@ async function save(): Promise<void> {
     gamesFromRound: first.value,
   }
 
-  try {
+  await run(async () => {
     await (existing ? replaceEdition(slug, body) : createEdition(slug, body))
     await refresh()
     await router.push(communityPath(slug, 'settings'))
-  } catch (e) {
-    error.value = saveErrorMessage(e)
-  } finally {
-    saving.value = false
-  }
+  })
 }
 
 const input =
@@ -250,7 +241,7 @@ const input =
                 type="button"
                 data-test="phase-two-clear"
                 aria-label="Phase 2 leeren"
-                class="absolute top-1 right-0 bottom-0 flex w-8 items-center justify-center text-on-surface-variant hover:text-on-surface"
+                class="absolute top-1 right-0 bottom-0 flex w-8 cursor-pointer items-center justify-center text-on-surface-variant hover:text-on-surface"
                 @click="phaseTwo = ''"
               >
                 <IconX aria-hidden="true" />
@@ -295,21 +286,24 @@ const input =
           Ziel und Spielstart angeben, dann erscheint der Kalender.
         </p>
 
-        <button
-          data-test="submit"
-          class="rounded border px-3 py-1.5 hover:bg-surface-container-highest disabled:opacity-50"
-          :disabled="!canSubmit"
-        >
-          Speichern
-        </button>
-        <button
-          type="button"
-          data-test="cancel"
-          class="ml-2 rounded border px-3 py-1.5 hover:bg-surface-container-highest"
-          @click="router.push(communityPath(slug, 'settings'))"
-        >
-          Abbrechen
-        </button>
+        <div class="flex flex-wrap justify-end gap-2">
+          <ActionButton
+            data-test="cancel"
+            class="min-h-11"
+            @click="router.push(communityPath(slug, 'settings'))"
+          >
+            Abbrechen
+          </ActionButton>
+          <ActionButton
+            type="submit"
+            data-test="submit"
+            class="min-h-11"
+            :busy="saving"
+            :disabled="!canSubmit"
+          >
+            Speichern
+          </ActionButton>
+        </div>
         <p v-if="error" data-test="error" class="text-sm text-error">{{ error }}</p>
       </form>
     </RoundSurface>

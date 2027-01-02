@@ -10,7 +10,9 @@ import { useAdminGuard } from '@/communities/useAdminGuard'
 import { communityPath } from '@/communities/routes'
 import EditionCalendar from '@/communities/edition/EditionCalendar.vue'
 import { saveErrorMessage } from '@/profile/saveError'
+import ActionButton from '@/ui/ActionButton.vue'
 import SectionCard from '@/ui/SectionCard.vue'
+import { useAction } from '@/ui/useAction'
 import {
   MAX_CALENDAR_ROUNDS,
   calendarSpan,
@@ -22,12 +24,21 @@ useAdminGuard()
 const { community, refresh } = useCommunityContext()
 const slug = community.value.slug
 const name = ref('')
-const error = ref<string | null>(null)
-const archiveError = ref<string | null>(null)
+const { busy: saving, error, run: runSave } = useAction(saveErrorMessage)
+const {
+  busy: archiving,
+  error: archiveError,
+  run: runArchive,
+} = useAction(() => 'Beenden fehlgeschlagen.')
 
 const games = ref<GameEntry[]>([])
 const weights = ref<Record<string, GameWeight>>({})
-const weightsError = ref<string | null>(null)
+const allOff = ref(false)
+const {
+  busy: savingWeights,
+  error: weightsError,
+  run: runSaveWeights,
+} = useAction(saveErrorMessage)
 
 const edition = computed(() => community.value.edition)
 const start = computed(() => {
@@ -79,27 +90,17 @@ onMounted(async () => {
   weights.value = Object.fromEntries(list.map((g) => [g.id, g.weight]))
 })
 
-async function save(): Promise<void> {
-  error.value = null
-  try {
+function save(): Promise<void> {
+  return runSave(async () => {
     await updateCommunity(slug, name.value.trim())
     await refresh()
-  } catch (e) {
-    error.value = saveErrorMessage(e)
-  }
+  })
 }
 async function saveWeights(): Promise<void> {
-  weightsError.value = null
-  if (games.value.every((g) => weights.value[g.id] === 'OFF')) {
-    weightsError.value = 'Mindestens ein Spiel muss an bleiben.'
-    return
-  }
+  allOff.value = games.value.every((g) => weights.value[g.id] === 'OFF')
+  if (allOff.value) return
 
-  try {
-    await saveGameWeights(slug, weights.value)
-  } catch (e) {
-    weightsError.value = saveErrorMessage(e)
-  }
+  await runSaveWeights(() => saveGameWeights(slug, weights.value))
 }
 // Ends the run for good: the server keeps the final standings and deletes every round.
 async function archive(): Promise<void> {
@@ -110,14 +111,15 @@ async function archive(): Promise<void> {
   const question = `Edition „${title}“ beenden? Alle Runden, Tipps und Spieldaten werden gelöscht. Nur die Endrangliste bleibt.`
   if (!window.confirm(question)) return
 
-  archiveError.value = null
-  try {
+  await runArchive(async () => {
     await archiveEdition(slug)
     await refresh()
-  } catch {
-    archiveError.value = 'Beenden fehlgeschlagen.'
-  }
+  })
 }
+
+/** A link that stands among buttons: `ActionButton`'s frame and height. */
+const LINK =
+  'inline-flex min-h-11 items-center rounded border px-3 py-1.5 hover:bg-surface-container-highest'
 </script>
 
 <template>
@@ -135,9 +137,11 @@ async function archive(): Promise<void> {
         <p class="text-xs text-on-surface-variant">
           URL-Slug <code>{{ communityPath(slug) }}</code> ist unveränderlich.
         </p>
-        <button class="rounded border px-3 py-1.5 hover:bg-surface-container-highest">
-          Speichern
-        </button>
+        <div class="flex justify-end">
+          <ActionButton type="submit" data-test="save-name" class="min-h-11" :busy="saving">
+            Speichern
+          </ActionButton>
+        </div>
         <p v-if="error" class="text-sm text-error">{{ error }}</p>
       </form>
     </SectionCard>
@@ -146,10 +150,18 @@ async function archive(): Promise<void> {
       <form data-test="game-weights" class="space-y-3" @submit.prevent="saveWeights">
         <GameWeights v-model="weights" :games="games" />
         <p class="text-xs text-on-surface-variant">Gilt ab der nächsten angekündigten Runde.</p>
-        <button class="rounded border px-3 py-1.5 hover:bg-surface-container-highest">
-          Speichern
-        </button>
-        <p v-if="weightsError" class="text-sm text-error">{{ weightsError }}</p>
+        <div class="flex justify-end">
+          <ActionButton
+            type="submit"
+            data-test="save-weights"
+            class="min-h-11"
+            :busy="savingWeights"
+          >
+            Speichern
+          </ActionButton>
+        </div>
+        <p v-if="allOff" class="text-sm text-error">Mindestens ein Spiel muss an bleiben.</p>
+        <p v-else-if="weightsError" class="text-sm text-error">{{ weightsError }}</p>
       </form>
     </SectionCard>
 
@@ -161,27 +173,28 @@ async function archive(): Promise<void> {
         <p data-test="edition-frozen-since" class="text-xs text-on-surface-variant">
           {{ frozenNote }}
         </p>
-        <RouterLink
-          :to="communityPath(slug, 'edition')"
-          class="inline-block rounded border px-3 py-1.5 hover:bg-surface-container-highest"
-          >Edition bearbeiten</RouterLink
-        >
-        <button
-          data-test="archive-edition"
-          class="ml-2 rounded border px-3 py-1.5 text-error hover:bg-surface-container-highest"
-          @click="archive"
-        >
-          Edition beenden
-        </button>
+        <div class="flex flex-wrap justify-end gap-2">
+          <ActionButton
+            data-test="archive-edition"
+            class="min-h-11 text-error"
+            :busy="archiving"
+            @click="archive"
+          >
+            Edition beenden
+          </ActionButton>
+          <RouterLink :to="communityPath(slug, 'edition')" :class="LINK"
+            >Edition bearbeiten</RouterLink
+          >
+        </div>
         <p v-if="archiveError" class="text-sm text-error">{{ archiveError }}</p>
       </div>
       <div v-else>
-        <p class="mb-2 text-sm text-on-surface-variant">Kein Lauf aktiv.</p>
-        <RouterLink
-          :to="communityPath(slug, 'edition')"
-          class="inline-block rounded border px-3 py-1.5 hover:bg-surface-container-highest"
-          >Edition erzeugen</RouterLink
-        >
+        <p class="text-sm text-on-surface-variant">Kein Lauf aktiv.</p>
+        <div class="mt-3 flex justify-end">
+          <RouterLink :to="communityPath(slug, 'edition')" :class="LINK"
+            >Edition erzeugen</RouterLink
+          >
+        </div>
       </div>
     </SectionCard>
   </section>

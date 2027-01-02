@@ -113,6 +113,30 @@ describe('settings — name', () => {
   })
 })
 
+describe('settings — in flight', () => {
+  const never = () => new Promise<never>(() => {})
+  const busy = (w: Awaited<ReturnType<typeof mountSettings>>) =>
+    w.findAll('[aria-busy=true]').map((b) => b.attributes('data-test'))
+
+  it('shows the running save on its own button only', async () => {
+    useCommunity(null)
+    vi.spyOn(api, 'updateCommunity').mockImplementation(never)
+    const w = await mountSettings()
+
+    await w.find('form').trigger('submit')
+    expect(busy(w)).toEqual(['save-name'])
+  })
+
+  it('shows the running save of the weights', async () => {
+    useCommunity(null)
+    vi.spyOn(gamesApi, 'saveGameWeights').mockImplementation(never)
+    const w = await mountSettings()
+
+    await w.get('form[data-test=game-weights]').trigger('submit')
+    expect(busy(w)).toEqual(['save-weights'])
+  })
+})
+
 describe('settings — sections', () => {
   it('gives every section its own headed card', async () => {
     useCommunity(null)

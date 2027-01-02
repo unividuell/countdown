@@ -277,6 +277,8 @@ the ancestor chain answers all three. `HueWheel`.
   either. `push-luck`'s button flaring as it blows.
 - **Every `<button>` states `cursor-pointer`.** Tailwind v4's preflight resets buttons to
   `cursor: default`; add `disabled:cursor-not-allowed` where it can be disabled.
+- **A button that calls the server is an `ActionButton` fed by `useAction`**, in a list by
+  `useKeyedAction`: spinner, double-click guard and cursor come with it. `members.vue`.
 
 - **A `role="grid"` is one tab stop.** One cell has `tabindex="0"`: the last
   selected, kept through a deselect. The arrows move selection and focus together and prevent the

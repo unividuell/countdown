@@ -16,19 +16,19 @@ import type { InviteResponse, MemberResponse } from '@/api/types'
 import { useCommunityContext } from '@/communities/context'
 import { useAdminGuard } from '@/communities/useAdminGuard'
 import MemberAccount from '@/members/MemberAccount.vue'
+import ActionButton from '@/ui/ActionButton.vue'
 import SectionCard from '@/ui/SectionCard.vue'
+import { useKeyedAction } from '@/ui/useAction'
 
 useAdminGuard()
 const { community } = useCommunityContext()
 const slug = community.value.slug
 const all = ref<MemberResponse[]>([])
-const error = ref<string | null>(null)
 const invite = ref<InviteResponse | null>(null)
 const { copy, copied } = useClipboard()
 const active = computed(() => all.value.filter((m) => m.status === 'ACTIVE'))
 const removed = computed(() => all.value.filter((m) => m.status === 'REMOVED'))
 
-const BUTTON = 'min-h-11 cursor-pointer rounded border px-3'
 const LIST = 'divide-y divide-outline'
 /** The account on the left, its buttons stacked on the right. */
 const ROW = 'flex items-start gap-3 py-4 text-sm first:pt-0 last:pb-0'
@@ -36,17 +36,17 @@ const ROW = 'flex items-start gap-3 py-4 text-sm first:pt-0 last:pb-0'
 async function load(): Promise<void> {
   all.value = await listMembers(slug)
 }
-async function run(fn: () => Promise<void>): Promise<void> {
-  error.value = null
-  try {
+const { isBusy, error, run } = useKeyedAction((e) =>
+  (e as { status?: number }).status === 409
+    ? 'Die Community braucht mindestens einen Admin.'
+    : 'Aktion fehlgeschlagen.',
+)
+/** [key] names the clicked button, e.g. `remove:u1`; the list is reloaded before it comes free. */
+function change(key: string, fn: () => Promise<void>): Promise<void> {
+  return run(key, async () => {
     await fn()
     await load()
-  } catch (e) {
-    error.value =
-      (e as { status?: number }).status === 409
-        ? 'Die Community braucht mindestens einen Admin.'
-        : 'Aktion fehlgeschlagen.'
-  }
+  })
 }
 onMounted(load)
 
@@ -64,12 +64,18 @@ onMounted(async () => {
   invite.value = await getInvite(slug)
 })
 
-async function regenerate(): Promise<void> {
-  invite.value = await generateInvite(slug)
+const { isBusy: isInviteBusy, error: inviteError, run: runInvite } = useKeyedAction()
+
+function regenerate(): Promise<void> {
+  return runInvite('regenerate', async () => {
+    invite.value = await generateInvite(slug)
+  })
 }
-async function revoke(): Promise<void> {
-  await revokeInvite(slug)
-  invite.value = null
+function revoke(): Promise<void> {
+  return runInvite('revoke', async () => {
+    await revokeInvite(slug)
+    invite.value = null
+  })
 }
 </script>
 
@@ -85,22 +91,45 @@ async function revoke(): Promise<void> {
         <p data-test="invite-expiry" class="mt-1 text-sm text-on-surface-variant">
           gültig bis {{ inviteExpiry }}
         </p>
-        <div class="mt-2 flex flex-wrap gap-2 text-sm">
-          <button :class="BUTTON" @click="copy(inviteUrl)">
+        <!-- Revoking and renewing hold each other: the later answer would win over the later click. -->
+        <div class="mt-3 flex flex-wrap justify-end gap-2 text-sm">
+          <ActionButton class="min-h-11" @click="copy(inviteUrl)">
             {{ copied ? 'Kopiert!' : 'Kopieren' }}
-          </button>
-          <button :class="BUTTON" @click="regenerate">Neu generieren</button>
-          <button data-test="revoke-invite" :class="`${BUTTON} text-error`" @click="revoke">
+          </ActionButton>
+          <ActionButton
+            data-test="regenerate-invite"
+            class="min-h-11"
+            :busy="isInviteBusy('regenerate')"
+            :disabled="isInviteBusy('revoke')"
+            @click="regenerate"
+          >
+            Neu generieren
+          </ActionButton>
+          <ActionButton
+            data-test="revoke-invite"
+            class="min-h-11 text-error"
+            :busy="isInviteBusy('revoke')"
+            :disabled="isInviteBusy('regenerate')"
+            @click="revoke"
+          >
             Widerrufen
-          </button>
+          </ActionButton>
         </div>
       </template>
       <template v-else>
-        <p class="mb-2 text-sm text-on-surface-variant">Kein aktiver Einladungslink.</p>
-        <button data-test="generate-invite" :class="`${BUTTON} text-sm`" @click="regenerate">
-          Einladungslink erzeugen
-        </button>
+        <p class="text-sm text-on-surface-variant">Kein aktiver Einladungslink.</p>
+        <div class="mt-3 flex justify-end text-sm">
+          <ActionButton
+            data-test="generate-invite"
+            class="min-h-11"
+            :busy="isInviteBusy('regenerate')"
+            @click="regenerate"
+          >
+            Einladungslink erzeugen
+          </ActionButton>
+        </div>
       </template>
+      <p v-if="inviteError" class="mt-3 text-sm text-error">{{ inviteError }}</p>
     </SectionCard>
 
     <SectionCard title="Aktiv">
@@ -110,24 +139,31 @@ async function revoke(): Promise<void> {
         <li v-for="m in active" :key="m.userId" data-test="member" :class="ROW">
           <MemberAccount :member="m" class="min-w-0 flex-1" />
 
-          <div class="flex w-28 shrink-0 flex-col gap-2">
-            <button
+          <div class="flex min-w-36 shrink-0 flex-col gap-2">
+            <ActionButton
               v-if="!m.isAdmin"
-              :class="BUTTON"
-              @click="run(() => promoteMember(slug, m.userId))"
+              class="min-h-11"
+              :busy="isBusy(`promote:${m.userId}`)"
+              @click="change(`promote:${m.userId}`, () => promoteMember(slug, m.userId))"
             >
               Zu Admin
-            </button>
-            <button v-else :class="BUTTON" @click="run(() => demoteMember(slug, m.userId))">
+            </ActionButton>
+            <ActionButton
+              v-else
+              class="min-h-11"
+              :busy="isBusy(`demote:${m.userId}`)"
+              @click="change(`demote:${m.userId}`, () => demoteMember(slug, m.userId))"
+            >
               Admin entz.
-            </button>
-            <button
+            </ActionButton>
+            <ActionButton
               data-test="remove"
-              :class="`${BUTTON} text-error`"
-              @click="run(() => removeMember(slug, m.userId))"
+              class="min-h-11 text-error"
+              :busy="isBusy(`remove:${m.userId}`)"
+              @click="change(`remove:${m.userId}`, () => removeMember(slug, m.userId))"
             >
               Entfernen
-            </button>
+            </ActionButton>
           </div>
         </li>
       </ul>
@@ -138,13 +174,14 @@ async function revoke(): Promise<void> {
         <li v-for="m in removed" :key="m.userId" data-test="removed-member" :class="ROW">
           <MemberAccount :member="m" class="min-w-0 flex-1" />
 
-          <button
+          <ActionButton
             data-test="readmit"
-            :class="`${BUTTON} shrink-0`"
-            @click="run(() => readmitMember(slug, m.userId))"
+            class="min-h-11 shrink-0"
+            :busy="isBusy(`readmit:${m.userId}`)"
+            @click="change(`readmit:${m.userId}`, () => readmitMember(slug, m.userId))"
           >
             Wieder zulassen
-          </button>
+          </ActionButton>
         </li>
       </ul>
     </SectionCard>
