@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { DateTime } from 'luxon'
 import { useClipboard } from '@vueuse/core'
 import {
   demoteMember,
@@ -11,7 +12,7 @@ import {
   removeMember,
   revokeInvite,
 } from '@/api/communities'
-import type { MemberResponse } from '@/api/types'
+import type { InviteResponse, MemberResponse } from '@/api/types'
 import { useCommunityContext } from '@/communities/context'
 import { useAdminGuard } from '@/communities/useAdminGuard'
 import MemberAccount from '@/members/MemberAccount.vue'
@@ -21,7 +22,7 @@ const { community } = useCommunityContext()
 const slug = community.value.slug
 const all = ref<MemberResponse[]>([])
 const error = ref<string | null>(null)
-const inviteUrl = ref<string | null>(null)
+const invite = ref<InviteResponse | null>(null)
 const { copy, copied } = useClipboard()
 const active = computed(() => all.value.filter((m) => m.status === 'ACTIVE'))
 const removed = computed(() => all.value.filter((m) => m.status === 'REMOVED'))
@@ -50,22 +51,26 @@ async function run(fn: () => Promise<void>): Promise<void> {
 }
 onMounted(load)
 
-function fullUrl(path: string): string {
-  return `${window.location.origin}${path}`
-}
+const inviteUrl = computed(() =>
+  invite.value ? `${window.location.origin}${invite.value.url}` : null,
+)
+/** UTC like the other dates on this page, and saying so, e.g. `2030-01-01 14:30 UTC`. */
+const inviteExpiry = computed(() =>
+  invite.value
+    ? DateTime.fromISO(invite.value.expiresAt, { zone: 'utc' }).toFormat("yyyy-MM-dd HH:mm 'UTC'")
+    : null,
+)
 
 onMounted(async () => {
-  const inv = await getInvite(slug)
-  inviteUrl.value = inv ? fullUrl(inv.url) : null
+  invite.value = await getInvite(slug)
 })
 
 async function regenerate(): Promise<void> {
-  const r = await generateInvite(slug)
-  inviteUrl.value = fullUrl(r.url)
+  invite.value = await generateInvite(slug)
 }
 async function revoke(): Promise<void> {
   await revokeInvite(slug)
-  inviteUrl.value = null
+  invite.value = null
 }
 </script>
 
@@ -78,6 +83,9 @@ async function revoke(): Promise<void> {
       <template v-if="inviteUrl">
         <p class="break-all text-sm">
           <code>{{ inviteUrl }}</code>
+        </p>
+        <p data-test="invite-expiry" class="mt-1 text-sm text-on-surface-variant">
+          gültig bis {{ inviteExpiry }}
         </p>
         <div class="mt-2 flex flex-wrap gap-2 text-sm">
           <button :class="BUTTON" @click="copy(inviteUrl)">

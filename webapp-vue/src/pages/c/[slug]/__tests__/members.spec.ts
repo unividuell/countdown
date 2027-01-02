@@ -158,6 +158,16 @@ describe('members page — invite link', () => {
     expect(w.text()).not.toContain('/join/tok')
   })
 
+  it('says until when the link is valid, in UTC', async () => {
+    vi.spyOn(api, 'getInvite').mockResolvedValue({
+      url: '/join/tok',
+      expiresAt: '2030-01-01T14:30:00Z',
+    })
+    const w = await mounted()
+
+    expect(w.get('[data-test=invite-expiry]').text()).toBe('gültig bis 2030-01-01 14:30 UTC')
+  })
+
   it('generates an invite link and shows it', async () => {
     vi.spyOn(api, 'getInvite').mockResolvedValue(null)
     vi.spyOn(api, 'generateInvite').mockResolvedValue({
