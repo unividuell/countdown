@@ -61,7 +61,7 @@ describe('community shell', () => {
   it('wraps the routed child in the fixed content column', async () => {
     communityRoute.value = { kind: 'ready', community: community() }
     const w = await mountShell()
-    const column = w.find('.mx-auto.max-w-xl')
+    const column = w.find('.mx-auto.sm\\:max-w-xl')
     expect(column.exists()).toBe(true)
     expect(column.find('[data-test=do-refresh]').exists()).toBe(true)
   })

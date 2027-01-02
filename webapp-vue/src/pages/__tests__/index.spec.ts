@@ -73,4 +73,14 @@ describe('landing page', () => {
     expect(landingFailed.value).toBe(true)
     expect(w.find('[data-test=landing-retry]').exists()).toBe(true)
   })
+
+  it('shows that the retry is running', async () => {
+    landingFailed.value = true
+    vi.spyOn(api, 'listCommunities').mockReturnValue(new Promise(() => {}))
+    vi.spyOn(api, 'getSelection').mockResolvedValue({ communityId: null })
+    const w = await mountIndex()
+
+    await w.get('[data-test=landing-retry]').trigger('click')
+    expect(w.get('[data-test=landing-retry]').attributes('aria-busy')).toBe('true')
+  })
 })

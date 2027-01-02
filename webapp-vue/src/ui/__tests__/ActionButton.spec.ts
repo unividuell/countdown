@@ -41,4 +41,11 @@ describe('ActionButton', () => {
 
     expect(w.attributes('type')).toBe('submit')
   })
+
+  it('can be the filled main action of a page', () => {
+    const classes = (filled: boolean) => mount(ActionButton, { props: { filled } }).classes()
+
+    expect(classes(true)).toContain('bg-inverse-surface')
+    expect(classes(false)).not.toContain('bg-inverse-surface')
+  })
 })

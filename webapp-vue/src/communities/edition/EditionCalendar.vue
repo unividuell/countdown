@@ -75,6 +75,7 @@ const detail = computed(() => {
     c.start.setLocale('de').toFormat('EEE, d. MMM HH:mm'),
     KIND_LABEL[c.kind],
   ]
+  if (c.points !== null) parts.push(`${c.points} ${c.points === 1 ? 'Punkt' : 'Punkte'}`)
   if (c.today) parts.push('heute')
   if (c.freezesHere) parts.push('ab hier fix')
 

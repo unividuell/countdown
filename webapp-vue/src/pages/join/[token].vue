@@ -4,16 +4,19 @@ import { useRoute, useRouter } from 'vue-router'
 import { getInviteName, joinByToken } from '@/api/communities'
 import { ApiError } from '@/api/client'
 import { useAuth } from '@/auth/useAuth'
+import { useLogin } from '@/auth/useLogin'
 import { stashPostLoginRedirect } from '@/auth/postLoginRedirect'
 import { useCommunities } from '@/communities/useCommunities'
 import { communityPath } from '@/communities/routes'
+import ActionButton from '@/ui/ActionButton.vue'
 
 // Public so an invited stranger sees WHO is inviting before GitHub asks them anything.
 definePage({ meta: { public: true } })
 
 const route = useRoute('/join/[token]')
 const router = useRouter()
-const { status, loginWithGitHub } = useAuth()
+const { status } = useAuth()
+const { leaving, login } = useLogin()
 const { refresh: refreshCommunities } = useCommunities()
 const state = ref<'loading' | 'invited' | 'error'>('loading')
 const name = ref('')
@@ -67,7 +70,7 @@ onMounted(async () => {
 function signIn(): void {
   // The route is public now, so the auth guard no longer stashes the destination for us.
   stashPostLoginRedirect(route.fullPath)
-  loginWithGitHub()
+  login()
 }
 </script>
 
@@ -79,13 +82,9 @@ function signIn(): void {
 
     <template v-else-if="state === 'invited'">
       <p class="mb-6 text-base">Du bist zu „{{ name }}“ eingeladen.</p>
-      <button
-        data-test="join-accept"
-        class="rounded bg-inverse-surface px-4 py-2 text-inverse-on-surface hover:bg-inverse-surface/80"
-        @click="signIn"
-      >
+      <ActionButton filled data-test="join-accept" class="min-h-11" :busy="leaving" @click="signIn">
         Beitreten
-      </button>
+      </ActionButton>
     </template>
 
     <p v-else class="text-sm text-error">{{ message }}</p>

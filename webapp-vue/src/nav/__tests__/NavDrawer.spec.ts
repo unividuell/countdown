@@ -860,6 +860,21 @@ describe('NavDrawer content', () => {
     expect(replaceMock).toHaveBeenCalledWith('/login')
   })
 
+  it('signs out once, however often it is clicked, and shows that it runs', async () => {
+    logoutMock.mockClear()
+    logoutMock.mockReturnValueOnce(new Promise(() => {}))
+    const w = await opened()
+    // Asked anew each time: the Teleport stub rebuilds the drawer on every render.
+    const button = () => w.get('[data-test=logout]')
+
+    await button().trigger('click')
+    await button().trigger('click')
+
+    expect(logoutMock).toHaveBeenCalledTimes(1)
+    expect(button().attributes('aria-busy')).toBe('true')
+    expect(button().find('[data-test=spinner]').exists()).toBe(true)
+  })
+
   it('stays open with a message when signing out fails', async () => {
     logoutMock.mockRejectedValueOnce(new Error('offline'))
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})

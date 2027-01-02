@@ -1,20 +1,17 @@
 <script setup lang="ts">
-import { useAuth } from '@/auth/useAuth'
+import { useLogin } from '@/auth/useLogin'
+import ActionButton from '@/ui/ActionButton.vue'
 
 definePage({ meta: { public: true } })
 
-const { loginWithGitHub } = useAuth()
+const { leaving, login } = useLogin()
 </script>
 
 <template>
   <section class="mx-auto max-w-sm py-16 text-center">
     <h1 class="mb-6 text-xl font-semibold">Sign in</h1>
-    <button
-      data-test="login-github"
-      class="rounded bg-inverse-surface px-4 py-2 text-inverse-on-surface hover:bg-inverse-surface/80"
-      @click="loginWithGitHub"
-    >
+    <ActionButton filled data-test="login-github" class="min-h-11" :busy="leaving" @click="login">
       Login with GitHub
-    </button>
+    </ActionButton>
   </section>
 </template>

@@ -7,6 +7,7 @@
 import { watch } from 'vue'
 import Avatar from '@/ui/Avatar.vue'
 import ActionButton from '@/ui/ActionButton.vue'
+import SectionCard from '@/ui/SectionCard.vue'
 import { useAuth } from '@/auth/useAuth'
 import { useAction } from '@/ui/useAction'
 import { previewAvatar, updateProfile } from '@/api/profile'
@@ -63,13 +64,10 @@ function save(): Promise<void> {
 </script>
 
 <template>
-  <section class="rounded border border-outline p-4">
-    <template v-if="props.severalCommunities">
-      <h2 class="mb-1 text-lg font-semibold">Überall</h2>
-      <p class="mb-4 text-sm text-on-surface-variant">
-        So erscheinst du in jeder Spielgemeinschaft, die nichts anderes sagt.
-      </p>
-    </template>
+  <SectionCard :title="props.severalCommunities ? 'Überall' : 'Dein Auftritt'">
+    <p v-if="props.severalCommunities" class="mb-4 text-sm text-on-surface-variant">
+      So erscheinst du in jeder Spielgemeinschaft, die nichts anderes sagt.
+    </p>
     <p v-else class="mb-4 text-sm text-on-surface-variant">So sehen dich die anderen.</p>
 
     <div class="flex items-center gap-3">
@@ -98,8 +96,7 @@ function save(): Promise<void> {
       </div>
     </div>
 
-    <div class="mt-3 flex items-center gap-2">
-      <ActionButton data-test="global-save" :busy="busy" @click="save">Speichern</ActionButton>
+    <div class="mt-3 flex items-center justify-end gap-4">
       <button
         v-if="draft.colorSet.value"
         data-test="global-auto"
@@ -109,7 +106,10 @@ function save(): Promise<void> {
       >
         Farbe automatisch
       </button>
+      <ActionButton class="min-h-11" data-test="global-save" :busy="busy" @click="save"
+        >Speichern</ActionButton
+      >
     </div>
     <p v-if="error" data-test="global-error" class="mt-2 text-sm text-error">{{ error }}</p>
-  </section>
+  </SectionCard>
 </template>

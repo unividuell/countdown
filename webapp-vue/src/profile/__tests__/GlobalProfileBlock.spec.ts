@@ -187,6 +187,7 @@ describe('GlobalProfileBlock', () => {
   // second one they do not have.
   it('never hints at other communities for a member of one', () => {
     const w = mount(GlobalProfileBlock)
+    expect(w.get('h2').text()).toBe('Dein Auftritt')
     expect(w.text()).not.toContain('Überall')
     expect(w.text()).not.toContain('Spielgemeinschaft')
   })

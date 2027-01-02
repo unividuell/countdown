@@ -32,11 +32,13 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import IconAudio from '~icons/lucide/audio-lines'
 import IconImage from '~icons/lucide/image'
 import IconChevronDown from '~icons/lucide/chevron-down'
+import IconSpinner from '~icons/lucide/loader-circle'
 import IconPlus from '~icons/lucide/plus'
 import Avatar from '@/ui/Avatar.vue'
 import BrandMark from '@/ui/BrandMark.vue'
 import SoundToggle from '@/ui/SoundToggle.vue'
 import VolumeSlider from '@/ui/VolumeSlider.vue'
+import { useAction } from '@/ui/useAction'
 import ColorSchemeSwitch from './ColorSchemeSwitch.vue'
 import { useAuth } from '@/auth/useAuth'
 import { activeCommunity } from '@/communities/context'
@@ -206,17 +208,21 @@ function go(slug: string): void {
   router.push(communityPath(slug)).catch((e) => console.error('navigation failed', e))
 }
 
-async function handleLogout(): Promise<void> {
-  logoutFailed.value = false
-  try {
-    await logout()
-  } catch (e) {
-    // useAuth keeps local auth state on failure — the session may still be alive.
-    console.error('logout failed', e)
-    logoutFailed.value = true
-    return
-  }
-  router.replace('/login').catch((e) => console.error('navigation failed', e))
+const { busy: loggingOut, run: runLogout } = useAction()
+
+function handleLogout(): Promise<void> {
+  return runLogout(async () => {
+    logoutFailed.value = false
+    try {
+      await logout()
+    } catch (e) {
+      // useAuth keeps local auth state on failure — the session may still be alive.
+      console.error('logout failed', e)
+      logoutFailed.value = true
+      return
+    }
+    router.replace('/login').catch((e) => console.error('navigation failed', e))
+  })
 }
 
 const navScroll = useTemplateRef<HTMLElement>('navScroll')
@@ -563,8 +569,22 @@ onKeyStroke('Tab', (e) => {
         >
           Super-Admin
         </RouterLink>
-        <button type="button" data-test="logout" :class="LINK" @click="handleLogout">
+        <!-- Not `disabled` while it runs: that would drop the focus out of the open menu. -->
+        <button
+          type="button"
+          data-test="logout"
+          :aria-busy="loggingOut"
+          :aria-disabled="loggingOut"
+          :class="[LINK, loggingOut && 'cursor-not-allowed! text-on-surface/40']"
+          @click="handleLogout"
+        >
           Abmelden
+          <IconSpinner
+            v-if="loggingOut"
+            data-test="spinner"
+            aria-hidden="true"
+            class="size-3.5 motion-safe:animate-spin motion-reduce:animate-[spin_2.4s_linear_infinite]"
+          />
         </button>
         <p v-if="logoutFailed" data-test="logout-error" class="px-5 py-1 text-xs text-error">
           Abmelden fehlgeschlagen

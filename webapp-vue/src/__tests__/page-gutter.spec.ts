@@ -25,7 +25,26 @@ describe('page columns', () => {
   })
 
   it.each(Object.entries(sources))('%s leaves the side gutter to <main>', (_, source) => {
-    const columns = [...source.matchAll(/class="(mx-auto max-w-[^"]*)"/g)].map((m) => m[1]!)
+    const columns = [...source.matchAll(/class="(mx-auto (?:sm:)?max-w-[^"]*)"/g)].map((m) => m[1]!)
     for (const column of columns) expect(column).not.toMatch(/(^|\s)px-\d/)
+  })
+
+  // The shell (`c/[slug].vue`) caps the column, from `sm` on. A second cap in a page makes its cards
+  // narrower than the next page's, and below `sm` stops their bleed short of the edge.
+  it.each(
+    Object.entries(sources).filter(
+      ([path, source]) =>
+        path.startsWith('/src/pages/c/') &&
+        /<(SectionCard|RoundSurface|\w+ProfileBlock)/.test(source),
+    ),
+  )('%s leaves the width of its cards to the shell', (_, source) => {
+    expect(source).not.toMatch(/class="mx-auto (sm:)?max-w-/)
+  })
+
+  it("gives the profile outside a community the shell's column", () => {
+    const column = 'mx-auto sm:max-w-xl'
+
+    expect(sources['/src/pages/c/[slug].vue']).toContain(column)
+    expect(sources['/src/pages/profile.vue']).toContain(column)
   })
 })

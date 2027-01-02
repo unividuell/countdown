@@ -8,6 +8,7 @@
 import { onMounted, ref, watch } from 'vue'
 import Avatar from '@/ui/Avatar.vue'
 import ActionButton from '@/ui/ActionButton.vue'
+import SectionCard from '@/ui/SectionCard.vue'
 import { useAction } from '@/ui/useAction'
 import {
   deleteMemberProfile,
@@ -120,9 +121,7 @@ function save(): Promise<void> {
 </script>
 
 <template>
-  <section class="rounded border border-outline p-4">
-    <h2 v-if="!props.sole" class="mb-1 text-lg font-semibold">Bei {{ props.communityName }}</h2>
-
+  <SectionCard :title="props.sole ? 'Dein Auftritt' : `Bei ${props.communityName}`">
     <p v-if="noMembership" data-test="override-none" class="text-sm text-on-surface-variant">
       Du bist hier kein Mitglied. Einen eigenen Auftritt gibt es nur, wo du dazugehörst.
     </p>
@@ -178,8 +177,7 @@ function save(): Promise<void> {
         </div>
       </div>
 
-      <div class="mt-3 flex items-center gap-2">
-        <ActionButton data-test="override-save" :busy="busy" @click="save">Speichern</ActionButton>
+      <div class="mt-3 flex items-center justify-end gap-4">
         <button
           v-if="props.sole && draft.colorSet.value"
           data-test="override-auto"
@@ -189,8 +187,11 @@ function save(): Promise<void> {
         >
           Farbe automatisch
         </button>
+        <ActionButton class="min-h-11" data-test="override-save" :busy="busy" @click="save"
+          >Speichern</ActionButton
+        >
       </div>
       <p v-if="error" data-test="override-error" class="mt-2 text-sm text-error">{{ error }}</p>
     </template>
-  </section>
+  </SectionCard>
 </template>

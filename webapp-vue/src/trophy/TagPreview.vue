@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** A stored tag, flat and small, webs left open as in the stencil. */
+/** A stored tag, flat and small, webs left open as in the stencil. It lies on a card. */
 import { computed } from 'vue'
 import type { TagDrawing } from '@/api/types'
 import { GROOVE, WEB } from './field'
@@ -58,7 +58,7 @@ const frame = computed(() => {
       :x2="mm(x2!)"
       :y2="up(y2!)"
       :stroke-width="mm(WEB)"
-      class="stroke-surface"
+      class="stroke-surface-container-lowest"
     />
   </svg>
 </template>

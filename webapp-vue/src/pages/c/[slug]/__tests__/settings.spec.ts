@@ -70,7 +70,6 @@ async function mountSettings() {
 describe('settings — name', () => {
   beforeEach(() => {
     useCommunity(null)
-    vi.spyOn(api, 'getInvite').mockResolvedValue(null)
     vi.spyOn(api, 'updateCommunity').mockResolvedValue({} as CommunityResponse)
   })
 
@@ -114,12 +113,45 @@ describe('settings — name', () => {
   })
 })
 
+describe('settings — in flight', () => {
+  const never = () => new Promise<never>(() => {})
+  const busy = (w: Awaited<ReturnType<typeof mountSettings>>) =>
+    w.findAll('[aria-busy=true]').map((b) => b.attributes('data-test'))
+
+  it('shows the running save on its own button only', async () => {
+    useCommunity(null)
+    vi.spyOn(api, 'updateCommunity').mockImplementation(never)
+    const w = await mountSettings()
+
+    await w.find('form').trigger('submit')
+    expect(busy(w)).toEqual(['save-name'])
+  })
+
+  it('shows the running save of the weights', async () => {
+    useCommunity(null)
+    vi.spyOn(gamesApi, 'saveGameWeights').mockImplementation(never)
+    const w = await mountSettings()
+
+    await w.get('form[data-test=game-weights]').trigger('submit')
+    expect(busy(w)).toEqual(['save-weights'])
+  })
+})
+
+describe('settings — sections', () => {
+  it('gives every section its own headed card', async () => {
+    useCommunity(null)
+    const w = await mountSettings()
+    const cards = w.findAll('[data-test=round-surface]')
+
+    expect(cards.map((c) => c.get('h2').text())).toEqual(['Spielgemeinschaft', 'Spiele', 'Edition'])
+  })
+})
+
 describe('settings — edition', () => {
   beforeEach(() => {
     // The calendar draws one cell per round from today; a 2099 start would be ~27k cells.
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2099-12-01T12:00:00Z'))
-    vi.spyOn(api, 'getInvite').mockResolvedValue(null)
   })
 
   afterEach(() => {
@@ -188,7 +220,6 @@ describe('settings — end edition', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2099-12-01T12:00:00Z'))
-    vi.spyOn(api, 'getInvite').mockResolvedValue(null)
     vi.spyOn(api, 'archiveEdition').mockResolvedValue({} as CommunityResponse)
     refresh.mockClear()
   })
@@ -248,7 +279,6 @@ describe('settings — end edition', () => {
 describe('settings — games', () => {
   beforeEach(() => {
     useCommunity(null)
-    vi.spyOn(api, 'getInvite').mockResolvedValue(null)
     vi.spyOn(api, 'updateCommunity').mockResolvedValue({} as CommunityResponse)
   })
 
