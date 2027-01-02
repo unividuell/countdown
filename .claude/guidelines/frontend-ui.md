@@ -36,8 +36,8 @@ breakpoints upward (`sm:`/`md:` add, never `md:`-down to fix a desktop layout wr
   (`AwardBox`'s `detail`).
 - **A tolerance's sign follows its deviation.** „± 1,0“ only where a guess can miss on both sides
   (`paint-ratio`); a distance is never negative, so its bound is „≤ 1,5“ (`echo-locate`).
-- **An admin page is one headed card per section** (`SectionCard`); horizontal lines part the rows
-  of a list, never sections. `settings.vue`, `members.vue`.
+- **Admin and profile pages are one headed card per section** (`SectionCard`), its buttons on the
+  right; horizontal lines part the rows of a list, never sections. `settings.vue`, `members.vue`.
 - **An ISO date with a time names its zone:** „2030-01-01 14:30 UTC“ (`members.vue`).
 - **An image under a gesture must not take the touch.** A long press on an `<img>` opens the OS
   image menu and fires `pointercancel` mid-gesture. Give the image
@@ -238,7 +238,7 @@ the ancestor chain answers all three. `HueWheel`.
   `mx-auto max-w-* py-8`, nothing sideways (`page-gutter.spec.ts`).
 - **Pages with cards set no width of their own;** the shell caps the column for all of them, and from
   `sm` only (`c/[slug].vue`): a cap below `sm` centres it, and a `round-bleed` band stops short of the
-  edge (`page-gutter.spec.ts`).
+  edge. `/profile`, outside the shell, repeats that cap (`page-gutter.spec.ts`).
 - **`aspect-ratio` is a floor for content in the flow, not a cap.** A square box grows taller
   when an in-flow child needs it; `absolute` children keep it square. Any `overflow` but
   `visible` on the box or its flex child turns that off and scrolls instead.

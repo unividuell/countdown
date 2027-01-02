@@ -6,7 +6,7 @@
 // never by a game itself. A game that frames itself is a game that can frame itself wrong, and
 // two of them crossfading stack two borders for the length of the fade.
 //
-// The admin pages borrow it, one card per section: `SectionCard`.
+// The admin and profile pages borrow it, one card per section: `SectionCard`.
 //
 // `#header` sits outside the body's gutter, because a band that spans the card cannot live inside
 // the padding — and above it, so the card's own radius is the only radius anyone states. The clip

@@ -11,7 +11,8 @@ const sole = computed(() => (active.value.length === 1 ? active.value[0]! : null
 </script>
 
 <template>
-  <section class="mx-auto max-w-lg space-y-4 py-8">
+  <!-- Outside a community there is no shell to set the column: the same one by hand. -->
+  <section class="mx-auto sm:max-w-xl space-y-6 py-8">
     <h1 class="text-xl font-semibold">Profil</h1>
     <CommunityProfileBlock
       v-if="sole"

@@ -33,7 +33,7 @@ function onGlobalSaved(): void {
 </script>
 
 <template>
-  <section class="mx-auto max-w-lg space-y-4 py-8">
+  <section class="space-y-6 py-8">
     <h1 class="text-xl font-semibold">Profil</h1>
     <!-- Keyed: the switch's state means something else in each mode, so it must not carry over. -->
     <CommunityProfileBlock

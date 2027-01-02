@@ -5,6 +5,7 @@ import { deleteTrophyTag, getTrophyTag, putTrophyTag } from '@/api/trophyTag'
 import type { TagDrawing } from '@/api/types'
 import { saveErrorMessage } from '@/profile/saveError'
 import ActionButton from '@/ui/ActionButton.vue'
+import SectionCard from '@/ui/SectionCard.vue'
 import { useAction } from '@/ui/useAction'
 import TagPreview from './TagPreview.vue'
 
@@ -70,8 +71,7 @@ function save(drawing: TagDrawing | null): Promise<void> {
 </script>
 
 <template>
-  <section class="rounded border border-outline p-4">
-    <h2 class="mb-1 text-lg font-semibold">Schablone für den Pokal</h2>
+  <SectionCard title="Schablone für den Pokal">
     <p class="text-sm text-on-surface-variant">
       Wer gewinnt, graviert seinen Tag in den Pokal. Freihand geht immer. Keine Lust darauf? Mal
       deinen Tag hier auf, dann gibt es eine Schablone zum Nachfräsen.
@@ -79,22 +79,26 @@ function save(drawing: TagDrawing | null): Promise<void> {
 
     <template v-if="state === 'ready'">
       <TagPreview v-if="tag" :drawing="tag" class="mt-4" />
-      <ActionButton
-        ref="editButton"
-        data-test="tag-edit"
-        class="mt-4"
-        :busy="opening"
-        @click="edit"
-      >
-        {{ tag ? 'Tag ändern' : 'Tag malen' }}
-      </ActionButton>
+      <div class="mt-4 flex justify-end">
+        <ActionButton
+          ref="editButton"
+          data-test="tag-edit"
+          class="min-h-11"
+          :busy="opening"
+          @click="edit"
+        >
+          {{ tag ? 'Tag ändern' : 'Tag malen' }}
+        </ActionButton>
+      </div>
       <p v-if="openError" role="alert" class="mt-2 text-sm text-error">{{ openError }}</p>
     </template>
     <template v-else-if="state === 'failed'">
       <p class="mt-4 text-sm text-error">Dein Tag konnte nicht geladen werden.</p>
-      <ActionButton data-test="tag-retry" class="mt-2" @click="load"
-        >Nochmal versuchen</ActionButton
-      >
+      <div class="mt-3 flex justify-end">
+        <ActionButton data-test="tag-retry" class="min-h-11" @click="load">
+          Nochmal versuchen
+        </ActionButton>
+      </div>
     </template>
 
     <component
@@ -106,5 +110,5 @@ function save(drawing: TagDrawing | null): Promise<void> {
       @save="save"
       @close="close"
     />
-  </section>
+  </SectionCard>
 </template>

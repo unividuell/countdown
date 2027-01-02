@@ -69,6 +69,17 @@ describe('TrophyTagBlock', () => {
     expect(wrapper.find('svg[role="img"]').exists()).toBe(true)
   })
 
+  it('cuts the webs out in the colour of the card it lies on', async () => {
+    getTrophyTag.mockResolvedValue({ ...TAG, webs: [[50, -50, 50, 50]] })
+    const wrapper = mount(TrophyTagBlock, { props: { slug: 'team' } })
+    await flushPromises()
+
+    expect(wrapper.get('[data-test=round-surface]').classes()).toContain(
+      'bg-surface-container-lowest',
+    )
+    expect(wrapper.get('svg line').classes()).toContain('stroke-surface-container-lowest')
+  })
+
   it('offers no editor before it knows what is stored: saving would overwrite it unseen', async () => {
     getTrophyTag.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(TAG)
     const wrapper = mount(TrophyTagBlock, { props: { slug: 'team' } })

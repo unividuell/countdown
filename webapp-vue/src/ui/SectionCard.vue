@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** One section of an admin page: its heading and content on a card. */
+/** One section of a page: its heading and content on a card. */
 import RoundSurface from './RoundSurface.vue'
 
 defineProps<{ title: string }>()

@@ -32,8 +32,19 @@ describe('page columns', () => {
   // The shell (`c/[slug].vue`) caps the column, from `sm` on. A second cap in a page makes its cards
   // narrower than the next page's, and below `sm` stops their bleed short of the edge.
   it.each(
-    Object.entries(sources).filter(([, source]) => /<(SectionCard|RoundSurface)/.test(source)),
+    Object.entries(sources).filter(
+      ([path, source]) =>
+        path.startsWith('/src/pages/c/') &&
+        /<(SectionCard|RoundSurface|\w+ProfileBlock)/.test(source),
+    ),
   )('%s leaves the width of its cards to the shell', (_, source) => {
     expect(source).not.toMatch(/class="mx-auto (sm:)?max-w-/)
+  })
+
+  it("gives the profile outside a community the shell's column", () => {
+    const column = 'mx-auto sm:max-w-xl'
+
+    expect(sources['/src/pages/c/[slug].vue']).toContain(column)
+    expect(sources['/src/pages/profile.vue']).toContain(column)
   })
 })

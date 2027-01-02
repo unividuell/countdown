@@ -208,12 +208,12 @@ describe('CommunityProfileBlock', () => {
     const renderSole = () =>
       mount(CommunityProfileBlock, { props: { slug: 'team', communityName: 'Team', sole: true } })
 
-    it('offers the fields directly, without switch, heading or community name', async () => {
+    it('offers the fields directly, without switch or community name', async () => {
       const w = renderSole()
       await flushPromises()
 
       expect(w.find('[data-test="override-switch"]').exists()).toBe(false)
-      expect(w.find('h2').exists()).toBe(false)
+      expect(w.get('h2').text()).toBe('Dein Auftritt')
       expect(w.text()).not.toContain('Team')
       expect(w.text()).not.toContain('global')
       expect(w.find('[data-test="override-name"]').exists()).toBe(true)
