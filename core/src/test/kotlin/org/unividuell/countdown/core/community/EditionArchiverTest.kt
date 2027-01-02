@@ -72,7 +72,7 @@ class EditionArchiverTest {
         val fry = aMember(name = "Fry", joined = "2026-01-01T00:00:00Z")
         val leela = aMember(name = "Leela", joined = "2026-01-02T00:00:00Z")
         val bender = aMember(name = "Bender", joined = "2026-01-03T00:00:00Z")
-        val zoidberg = aMember(name = "Zoidberg", joined = "2026-01-04T00:00:00Z", status = MemberStatus.PENDING)
+        val zoidberg = aMember(name = "Zoidberg", joined = "2026-01-04T00:00:00Z", status = MemberStatus.REMOVED)
         every { members.findByCommunityId(communityId) } returns listOf(bender, zoidberg, leela, fry)
         every { gameData.finalPoints(edition = edition, userIds = any()) } returns
             mapOf(fry.userId to 12, leela.userId to 12, bender.userId to 5)

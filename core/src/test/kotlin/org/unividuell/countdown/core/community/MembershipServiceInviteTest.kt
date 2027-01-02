@@ -2,7 +2,6 @@ package org.unividuell.countdown.core.community
 
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -38,13 +37,37 @@ class MembershipServiceInviteTest(
     }
 
     @Test
-    fun `accept creates a PENDING membership`() {
-        val cid = communityService.create(user("admin").id!!, "Team").id!!
+    fun `accept admits at once, and again without a second row`() {
+        val cid = communityService.create(creatorUserId = user("admin").id!!, rawName = "Team").id!!
         val token = service.generateInvite(cid).token
         val joinerId = user("joiner").id!!
-        val result = service.accept(token, joinerId)
-        result.shouldBeInstanceOf<AcceptResult.JoinedPending>()
-        members.findByCommunityIdAndUserId(cid, joinerId)!!.status shouldBe MemberStatus.PENDING
+        service.accept(token = token, userId = joinerId).id shouldBe cid
+        service.accept(token = token, userId = joinerId).id shouldBe cid
+        members.findByCommunityIdAndUserId(communityId = cid, userId = joinerId)!!.status shouldBe MemberStatus.ACTIVE
+    }
+
+    @Test
+    fun `a removed member stays out, with the old link and with a new one`() {
+        val cid = communityService.create(creatorUserId = user("admin").id!!, rawName = "Team").id!!
+        val token = service.generateInvite(cid).token
+        val joinerId = user("joiner").id!!
+        service.accept(token = token, userId = joinerId)
+        service.remove(communityId = cid, userId = joinerId)
+        shouldThrow<RemovedFromCommunityException> { service.accept(token = token, userId = joinerId) }
+            .communityName shouldBe "Team"
+        val fresh = service.generateInvite(cid).token
+        shouldThrow<RemovedFromCommunityException> { service.accept(token = fresh, userId = joinerId) }
+    }
+
+    @Test
+    fun `whoever left may come back through the link`() {
+        val cid = communityService.create(creatorUserId = user("admin").id!!, rawName = "Team").id!!
+        val token = service.generateInvite(cid).token
+        val joinerId = user("joiner").id!!
+        service.accept(token = token, userId = joinerId)
+        service.leave(communityId = cid, userId = joinerId)
+        members.findByCommunityIdAndUserId(communityId = cid, userId = joinerId) shouldBe null
+        service.accept(token = token, userId = joinerId).id shouldBe cid
     }
 
     @Test
@@ -72,7 +95,7 @@ class MembershipServiceInviteTest(
         val code = service.generateInvite(cid).token
         // what a typist produces from a code read aloud: lower case, and O/I for 0/1
         val mistyped = code.lowercase().replace(oldChar = '0', newChar = 'O').replace(oldChar = '1', newChar = 'l')
-        service.accept(token = mistyped, userId = user("joiner").id!!).shouldBeInstanceOf<AcceptResult.JoinedPending>()
+        service.accept(token = mistyped, userId = user("joiner").id!!).slug shouldBe "team"
     }
 
     @Test
@@ -83,7 +106,7 @@ class MembershipServiceInviteTest(
             communities.findBySlug("team")!!
                 .copy(inviteToken = legacy, inviteTokenExpiresAt = Instant.now().plus(1, ChronoUnit.DAYS)),
         )
-        service.accept(token = legacy, userId = user("joiner").id!!).shouldBeInstanceOf<AcceptResult.JoinedPending>()
+        service.accept(token = legacy, userId = user("joiner").id!!).slug shouldBe "team"
         c.id!! shouldBe communities.findByInviteToken(legacy)!!.id
     }
 

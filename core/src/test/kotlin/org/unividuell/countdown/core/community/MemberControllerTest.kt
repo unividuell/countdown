@@ -50,10 +50,17 @@ class MemberControllerTest(@Autowired val mockMvc: MockMvc) {
     }
 
     @Test
-    fun `accept returns the community + status`() {
-        every { membership.accept("tok", uid) } returns AcceptResult.JoinedPending(community("team"))
+    fun `accept returns the community to go to`() {
+        every { membership.accept("tok", uid) } returns community("team")
         mockMvc.post("/api/communities/join/tok") { with(principalFor()); with(withCsrfToken()) }
-            .andExpect { status { isOk() }; jsonPath("$.status") { value("JOINED_PENDING") }; jsonPath("$.slug") { value("team") } }
+            .andExpect { status { isOk() }; jsonPath("$.status") { doesNotExist() }; jsonPath("$.name") { value("Team") }; jsonPath("$.slug") { value("team") } }
+    }
+
+    @Test
+    fun `accept by a removed member returns 403 and names the community`() {
+        every { membership.accept(token = "tok", userId = uid) } throws RemovedFromCommunityException("Team")
+        mockMvc.post("/api/communities/join/tok") { with(principalFor()); with(withCsrfToken()) }
+            .andExpect { status { isForbidden() }; jsonPath("$.communityName") { value("Team") } }
     }
 
     @Test
@@ -101,12 +108,12 @@ class MemberControllerTest(@Autowired val mockMvc: MockMvc) {
     }
 
     @Test
-    fun `approve returns 204`() {
+    fun `readmit returns 204`() {
         val memberId = UUID.randomUUID()
         val c = community("team")
         every { access.requireAdmin(uid, false, "team") } returns c
-        justRun { membership.approve(c.id!!, memberId) }
-        mockMvc.post("/api/communities/team/members/$memberId/approve") { with(principalFor()); with(withCsrfToken()) }
+        justRun { membership.readmit(communityId = c.id!!, userId = memberId) }
+        mockMvc.post("/api/communities/team/members/$memberId/readmit") { with(principalFor()); with(withCsrfToken()) }
             .andExpect { status { isNoContent() } }
     }
 

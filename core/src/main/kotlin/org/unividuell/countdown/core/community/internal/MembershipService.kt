@@ -13,13 +13,6 @@ import java.util.UUID
 
 data class InviteInfo(val token: String, val expiresAt: Instant)
 
-sealed interface AcceptResult {
-    val community: Community
-    data class JoinedPending(override val community: Community) : AcceptResult
-    data class AlreadyPending(override val community: Community) : AcceptResult
-    data class AlreadyActive(override val community: Community) : AcceptResult
-}
-
 @Service
 open class MembershipService(
     private val communities: CommunityRepository,
@@ -43,19 +36,21 @@ open class MembershipService(
         communities.save(community.copy(inviteToken = null, inviteTokenExpiresAt = null, updatedAt = Instant.now()))
     }
 
+    /** Joins at once; joining twice is fine. Only an admin can undo a removal, no link does. */
     @Transactional
-    open fun accept(token: String, userId: UUID): AcceptResult {
+    open fun accept(token: String, userId: UUID): Community {
         val community = peek(token)
-        val communityId = community.id!!
-        val existing = members.findByCommunityIdAndUserId(communityId, userId)
-        return when (existing?.status) {
-            MemberStatus.ACTIVE -> AcceptResult.AlreadyActive(community)
-            MemberStatus.PENDING -> AcceptResult.AlreadyPending(community)
-            null -> {
-                members.save(CommunityMember(communityId = communityId, userId = userId, status = MemberStatus.PENDING))
-                AcceptResult.JoinedPending(community)
-            }
+        val communityId = requireNotNull(community.id)
+
+        val existing = members.findByCommunityIdAndUserId(communityId = communityId, userId = userId)
+        when (existing?.status) {
+            MemberStatus.ACTIVE -> Unit
+            MemberStatus.REMOVED -> throw RemovedFromCommunityException(community.name)
+            null -> members.save(
+                CommunityMember(communityId = communityId, userId = userId, status = MemberStatus.ACTIVE),
+            )
         }
+        return community
     }
 
     /** The lookup that says *why* it failed — the join page shows 404 and 410 differently. */
@@ -101,35 +96,46 @@ open class MembershipService(
         throw IllegalStateException("no free invite code after $CODE_ATTEMPTS attempts")
     }
 
+    /** Lifts the block. Comes back as a plain member: [remove] took the admin flag. */
     @Transactional
-    open fun approve(communityId: UUID, userId: UUID) {
-        val m = require(communityId, userId)
+    open fun readmit(communityId: UUID, userId: UUID) {
+        val m = require(communityId = communityId, userId = userId)
         members.save(m.copy(status = MemberStatus.ACTIVE, updatedAt = Instant.now()))
     }
 
     @Transactional
     open fun promote(communityId: UUID, userId: UUID) {
-        val m = require(communityId, userId)
+        val m = requireActive(communityId = communityId, userId = userId)
         members.save(m.copy(isAdmin = true, updatedAt = Instant.now()))
     }
 
     @Transactional
     open fun demote(communityId: UUID, userId: UUID) {
-        val m = require(communityId, userId)
+        val m = requireActive(communityId = communityId, userId = userId)
         guardLastAdmin(communityId, m)
         members.save(m.copy(isAdmin = false, updatedAt = Instant.now()))
     }
 
+    /** Blocks rather than deletes, or the same link would let them straight back in. */
     @Transactional
     open fun remove(communityId: UUID, userId: UUID) {
-        val m = require(communityId, userId)
-        guardLastAdmin(communityId, m)
+        val m = require(communityId = communityId, userId = userId)
+        guardLastAdmin(communityId = communityId, target = m)
+        members.save(m.copy(status = MemberStatus.REMOVED, isAdmin = false, updatedAt = Instant.now()))
+    }
+
+    /** Self-leave: deletes the row, so the link works again. Active only, or it would lift a block. */
+    @Transactional
+    open fun leave(communityId: UUID, userId: UUID) {
+        val m = requireActive(communityId = communityId, userId = userId)
+        guardLastAdmin(communityId = communityId, target = m)
         members.delete(m)
     }
 
-    /** Self-leave — same invariant as remove. */
-    @Transactional
-    open fun leave(communityId: UUID, userId: UUID) = remove(communityId, userId)
+    private fun requireActive(communityId: UUID, userId: UUID): CommunityMember =
+        require(communityId = communityId, userId = userId).also {
+            require(it.status == MemberStatus.ACTIVE) { "not an active member" }
+        }
 
     private fun require(communityId: UUID, userId: UUID): CommunityMember =
         members.findByCommunityIdAndUserId(communityId, userId)

@@ -25,6 +25,12 @@ class CommunityExceptionHandler {
     @ExceptionHandler(NotAdminException::class, CommunityCreationNotAllowedException::class)
     fun forbidden(e: RuntimeException) = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.message ?: "forbidden")
 
+    /** Names the community: that is how the join page tells this 403 from any other. */
+    @ExceptionHandler(RemovedFromCommunityException::class)
+    fun removed(e: RemovedFromCommunityException) =
+        ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.message ?: "removed")
+            .apply { setProperty("communityName", e.communityName) }
+
     @ExceptionHandler(InviteExpiredException::class)
     fun gone(e: RuntimeException) = ProblemDetail.forStatusAndDetail(HttpStatus.GONE, e.message ?: "gone")
 

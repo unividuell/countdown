@@ -55,13 +55,8 @@ class MemberController(
 
     @PostMapping("/join/{token}")
     fun join(@AuthenticationPrincipal me: AuthenticatedUser, @PathVariable token: String): AcceptResponse {
-        val r = membership.accept(token, me.id)
-        val status = when (r) {
-            is AcceptResult.JoinedPending -> "JOINED_PENDING"
-            is AcceptResult.AlreadyPending -> "ALREADY_PENDING"
-            is AcceptResult.AlreadyActive -> "ALREADY_ACTIVE"
-        }
-        return AcceptResponse(status, r.community.name, r.community.slug)
+        val community = membership.accept(token = token, userId = me.id)
+        return AcceptResponse(name = community.name, slug = community.slug)
     }
 
     @GetMapping("/{slug}/members")
@@ -86,9 +81,9 @@ class MemberController(
         return roster.of(c.id!!, me.id)
     }
 
-    @PostMapping("/{slug}/members/{userId}/approve")
-    fun approve(@AuthenticationPrincipal me: AuthenticatedUser, @PathVariable slug: String, @PathVariable userId: UUID): ResponseEntity<Void> {
-        val c = access.requireAdmin(me.id, me.isSuperAdmin, slug); membership.approve(c.id!!, userId)
+    @PostMapping("/{slug}/members/{userId}/readmit")
+    fun readmit(@AuthenticationPrincipal me: AuthenticatedUser, @PathVariable slug: String, @PathVariable userId: UUID): ResponseEntity<Void> {
+        val c = access.requireAdmin(me.id, me.isSuperAdmin, slug); membership.readmit(communityId = c.id!!, userId = userId)
         return ResponseEntity.noContent().build()
     }
 

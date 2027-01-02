@@ -30,7 +30,7 @@ class RosterEndpointTest(@Autowired val mockMvc: MockMvc) {
     private val uid = TEST_USER_ID
     private val alice = UUID.fromString("0190f1b2-0000-7000-8000-000000000001")
     private val bob = UUID.fromString("0190f1b2-0000-7000-8000-000000000002")
-    private val pending = UUID.fromString("0190f1b2-0000-7000-8000-000000000003")
+    private val removed = UUID.fromString("0190f1b2-0000-7000-8000-000000000003")
     private val community = Community(id = UUID.randomUUID(), name = "Team", slug = "team", createdBy = uid)
 
     private fun member(userId: UUID, status: MemberStatus, joined: String) = CommunityMember(
@@ -55,7 +55,7 @@ class RosterEndpointTest(@Autowired val mockMvc: MockMvc) {
         every { memberRepo.findByCommunityId(community.id!!) } returns listOf(
             member(alice, MemberStatus.ACTIVE, "2026-01-01T00:00:00Z"),
             member(bob, MemberStatus.ACTIVE, "2026-01-02T00:00:00Z"),
-            member(pending, MemberStatus.PENDING, "2026-01-03T00:00:00Z"),
+            member(removed, MemberStatus.REMOVED, "2026-01-03T00:00:00Z"),
         )
         every { userQuery.findAllById(any()) } returns listOf(
             User(id = alice, subject = "1", githubLogin = "amy"),

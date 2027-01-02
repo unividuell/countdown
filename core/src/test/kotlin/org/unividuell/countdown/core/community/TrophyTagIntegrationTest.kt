@@ -80,6 +80,18 @@ class TrophyTagIntegrationTest(
     }
 
     @Test
+    fun `a removed member is refused, their tag survives`() {
+        val community = aCommunity()
+        val fry = join(communityId = community, name = "Fry")
+        tags.put(communityId = community, userId = fry, drawing = first)
+        val row = requireNotNull(members.findByCommunityIdAndUserId(communityId = community, userId = fry))
+        members.save(row.copy(status = MemberStatus.REMOVED))
+
+        shouldThrow<CommunityAccessDeniedException> { tags.get(communityId = community, userId = fry) }
+        rows.count() shouldBe 1
+    }
+
+    @Test
     fun `without a membership row every call is refused`() {
         val community = aCommunity()
         val bender = aUser("Bender")

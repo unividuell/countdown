@@ -51,13 +51,13 @@ class SuperAdminOverviewServiceTest {
         User(id = id, subject = id.toString(), githubLogin = login, displayName = name)
 
     @Test
-    fun `sorts communities by name and members admins-active-pending, resolving users in one batch`() {
+    fun `sorts communities by name and members admins-active-removed, resolving users in one batch`() {
         every { communities.findAll() } returns listOf(
             community(id = zuluId, name = "Zulu", slug = "zulu"),
             community(id = alphaId, name = "alpha", slug = "alpha"),
         )
         every { members.findAll() } returns listOf(
-            member(communityId = alphaId, userId = bobId, status = MemberStatus.PENDING, isAdmin = false),
+            member(communityId = alphaId, userId = bobId, status = MemberStatus.REMOVED, isAdmin = false),
             // Zoe must precede the ghost row here: sortedWith is stable, so this input order is
             // what makes the username key (not just admin+status) responsible for their order.
             member(communityId = alphaId, userId = zoeId, status = MemberStatus.ACTIVE, isAdmin = false),
@@ -79,7 +79,7 @@ class SuperAdminOverviewServiceTest {
         result.map { it.slug } shouldContainExactly listOf("alpha", "zulu")
         result[0].members.map { it.username } shouldContainExactly listOf("Alice", "?", "Zoe", "Bob")
         result[0].members[1].githubLogin shouldBe "?"
-        result[0].members[3].status shouldBe "PENDING"
+        result[0].members[3].status shouldBe "REMOVED"
         result[0].members[0].isAdmin shouldBe true
         result[0].members[0].joinedAt shouldBe Instant.parse("2026-02-01T00:00:00Z")
         verify(exactly = 1) { users.findAllById(any()) }
