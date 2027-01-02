@@ -50,8 +50,11 @@ data class InviteResponse(val url: String, val expiresAt: Instant)
 /** What an anonymous visitor may learn from an invite link: who is inviting. Nothing else. */
 data class InvitePeekResponse(val name: String)
 data class SelectionRequest(val communityId: UUID)
+/** What an admin sees of a member: enough to tell a stranger, and deliberately not the e-mail. */
 data class MemberResponse(
-    val userId: UUID, val username: String, val status: String, val isAdmin: Boolean,
+    val userId: UUID, val identity: MemberIdentity,
+    val githubLogin: String, val githubName: String?, val provider: String,
+    val status: String, val isAdmin: Boolean, val joinedAt: Instant?,
 )
 data class AcceptResponse(val name: String, val slug: String)
 

@@ -3,7 +3,6 @@ package org.unividuell.countdown.core.community
 import com.ninjasquad.springmockk.MockkBean
 import io.mockk.every
 import io.mockk.justRun
-import io.mockk.verify
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -15,7 +14,6 @@ import org.unividuell.countdown.core.TEST_USER_ID
 import org.unividuell.countdown.core.TestcontainersConfiguration
 import org.unividuell.countdown.core.community.internal.*
 import org.unividuell.countdown.core.iam.User
-import org.unividuell.countdown.core.iam.UserQuery
 import org.unividuell.countdown.core.principalFor
 import java.time.Instant
 import java.util.UUID
@@ -26,8 +24,7 @@ import java.util.UUID
 class MemberControllerTest(@Autowired val mockMvc: MockMvc) {
     @MockkBean lateinit var membership: MembershipService
     @MockkBean lateinit var access: CommunityAccess
-    @MockkBean lateinit var memberRepo: CommunityMemberRepository
-    @MockkBean lateinit var userQuery: UserQuery
+    @MockkBean lateinit var memberList: MemberListService
     @MockkBean lateinit var roster: RosterService
 
     private val uid = TEST_USER_ID
@@ -64,39 +61,27 @@ class MemberControllerTest(@Autowired val mockMvc: MockMvc) {
     }
 
     @Test
-    fun `GET members lists enriched member data`() {
-        val alice = UUID.randomUUID()
-        val bob = UUID.randomUUID()
+    fun `GET members names the account behind each member, without the e-mail`() {
         val c = community("team")
-        every { access.requireAdmin(uid, false, "team") } returns c
-        every { memberRepo.findByCommunityId(c.id!!) } returns listOf(
-            CommunityMember(communityId = c.id!!, userId = alice, status = MemberStatus.ACTIVE, isAdmin = false),
-            CommunityMember(communityId = c.id!!, userId = bob, status = MemberStatus.ACTIVE, isAdmin = false),
+        val alice = User(
+            id = UUID.randomUUID(), subject = "2", githubLogin = "alice", displayName = "Ally", email = "a@example.org",
         )
-        every { userQuery.findAllById(any()) } returns listOf(
-            User(id = alice, subject = "2", githubLogin = "alice"),
-            User(id = bob, subject = "3", githubLogin = "bob"),
+        every { access.requireAdmin(userId = uid, isSuperAdmin = false, slug = "team") } returns c
+        every { memberList.of(c.id!!) } returns listOf(
+            MemberResponse(
+                userId = alice.id!!,
+                identity = MemberIdentityResolver.resolve(user = alice, displayName = null, bgColorHex = null),
+                githubLogin = alice.githubLogin, githubName = null, provider = alice.provider,
+                status = "ACTIVE", isAdmin = false, joinedAt = Instant.parse("2027-01-02T00:00:00Z"),
+            ),
         )
         mockMvc.get("/api/communities/team/members") { with(principalFor()) }
             .andExpect {
                 status { isOk() }
-                jsonPath("$[0].username") { value("alice") }
-                jsonPath("$[1].username") { value("bob") }
+                jsonPath("$[0].identity.username") { value("Ally") }
+                jsonPath("$[0].githubLogin") { value("alice") }
+                jsonPath("$[0].email") { doesNotExist() }
             }
-        verify(exactly = 1) { userQuery.findAllById(any()) }
-    }
-
-    @Test
-    fun `GET members keeps a member whose user row is gone`() {
-        val memberId = UUID.randomUUID()
-        val c = community("team")
-        every { access.requireAdmin(uid, false, "team") } returns c
-        every { memberRepo.findByCommunityId(c.id!!) } returns listOf(
-            CommunityMember(communityId = c.id!!, userId = memberId, status = MemberStatus.ACTIVE, isAdmin = false)
-        )
-        every { userQuery.findAllById(any()) } returns emptyList()
-        mockMvc.get("/api/communities/team/members") { with(principalFor()) }
-            .andExpect { status { isOk() }; jsonPath("$[0].username") { value("?") } }
     }
 
     @Test

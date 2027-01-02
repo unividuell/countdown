@@ -4,9 +4,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.util.UriComponentsBuilder
-import org.unividuell.countdown.core.community.MemberStatus
 import org.unividuell.countdown.core.iam.AuthenticatedUser
-import org.unividuell.countdown.core.iam.UserQuery
 import org.unividuell.countdown.core.iam.isSuperAdmin
 import java.util.UUID
 
@@ -15,8 +13,7 @@ import java.util.UUID
 class MemberController(
     private val membership: MembershipService,
     private val access: CommunityAccess,
-    private val memberRepo: CommunityMemberRepository,
-    private val userQuery: UserQuery,
+    private val memberList: MemberListService,
     private val roster: RosterService,
 ) {
     @GetMapping("/{slug}/invite")
@@ -62,17 +59,7 @@ class MemberController(
     @GetMapping("/{slug}/members")
     fun members(@AuthenticationPrincipal me: AuthenticatedUser, @PathVariable slug: String): List<MemberResponse> {
         val c = access.requireAdmin(me.id, me.isSuperAdmin, slug)
-        val members = memberRepo.findByCommunityId(c.id!!)
-        val usersById = userQuery.findAllById(members.map { it.userId }.distinct()).associateBy { it.id }
-        return members.map {
-            MemberResponse(
-                userId = it.userId,
-                // A membership whose user row is gone stays visible rather than vanishing.
-                username = usersById[it.userId]?.username ?: "?",
-                status = it.status.name,
-                isAdmin = it.isAdmin,
-            )
-        }
+        return memberList.of(c.id!!)
     }
 
     @GetMapping("/{slug}/roster")
