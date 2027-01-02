@@ -71,11 +71,11 @@ Pages under `c/[slug]/` receive the loaded community via `provide`/`inject`, key
   `vi.mock('@/communities/context', () => ({ useCommunityContext: () => ({ community: { value: { ...fields } }, refresh: vi.fn() }) }))`.
 - **A page that changes guard-owned data calls `refresh()` — navigating away and back will not.**
   `beforeResolve` returns early for the slug already loaded, so `activeCommunity` (viewer identity,
-  `viewerIsAdmin`, `pendingCount`) survives a round trip untouched. Where the writing component
+  `viewerIsAdmin`) survives a round trip untouched. Where the writing component
   must also work outside a community, give it a `saved` emit and let the page own the `refresh()`.
 - **`refresh()` has no `try`/`catch` of its own — a rejection is the caller's.** Fold
   `await refresh()` into the same `try` as the mutating call, and don't treat the action as done
-  before it resolves (`requests.vue`, `settings.vue`).
+  before it resolves (`settings.vue`).
 
 ## Role-gated areas + shell-owned access checks
 

@@ -19,6 +19,9 @@ Every feature that scopes data to a tenant carries a `community_id`.
 
 - **A non-member gets the same 404 as "community does not exist"** — no information leak.
   A super-admin bypasses both checks.
+- **A membership row is not a membership.** `REMOVED` keeps the row: it is the block that stops the
+  invite link, and it holds the profile for a return. Read `status`, never mere existence. Leaving
+  deletes the row, so whoever left may come back.
 - **An admin-only value in a response members get too is `null` for them, set on the server** —
   hiding it in the UI leaves it in the network tab (`EditionResponse.phaseTwoStartRound`).
 - **A feature for one community is a configured slug, never a slug in the frontend.** The backend
