@@ -1,7 +1,9 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import * as api from '@/api/communities'
 import * as gamesApi from '@/api/games'
+import { ApiError } from '@/api/client'
+import type { MemberResponse } from '@/api/types'
 
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { slug: 'team' } }),
@@ -23,21 +25,100 @@ vi.mock('@/communities/context', () => ({
 }))
 
 describe('members admin page', () => {
-  it('lists only ACTIVE members and removes one', async () => {
-    const list = vi.spyOn(api, 'listMembers').mockResolvedValue([
-      { userId: 'u1', username: 'Alice', status: 'ACTIVE', isAdmin: false },
-      { userId: 'u2', username: 'Bob', status: 'REMOVED', isAdmin: false },
-    ])
-    const remove = vi.spyOn(api, 'removeMember').mockResolvedValue(undefined as never)
+  const amy: MemberResponse = {
+    userId: 'u1',
+    identity: { username: 'Zwerg', avatar: { shortName: 'ZWRG', bgColorHex: '#8e44ad' } },
+    githubLogin: 'amy-gh',
+    githubName: 'Amy Muster',
+    provider: 'github',
+    status: 'ACTIVE',
+    isAdmin: true,
+    joinedAt: '2027-01-01T23:30:00Z',
+  }
+  const bob: MemberResponse = {
+    userId: 'u2',
+    identity: { username: 'Bob', avatar: { shortName: 'BOB', bgColorHex: '#111111' } },
+    githubLogin: 'bob42',
+    githubName: 'Bob',
+    provider: 'test',
+    status: 'ACTIVE',
+    isAdmin: false,
+    joinedAt: '2026-12-14T12:00:00Z',
+  }
+  const eve: MemberResponse = {
+    ...bob,
+    userId: 'u3',
+    identity: { username: 'Eve', avatar: { shortName: 'EVE', bgColorHex: '#222222' } },
+    githubLogin: 'eve-x',
+    githubName: null,
+    provider: 'github',
+    status: 'REMOVED',
+  }
+
+  async function mounted(members: MemberResponse[]) {
+    const list = vi.spyOn(api, 'listMembers').mockResolvedValue(members)
     const Members = (await import('@/pages/c/[slug]/members.vue')).default
     const w = mount(Members)
     await flushPromises()
-    expect(w.text()).toContain('Alice')
-    expect(w.text()).not.toContain('Bob') // REMOVED not shown
-    list.mockResolvedValue([])
-    await w.find('[data-test=remove]').trigger('click')
+    return { w, list }
+  }
+
+  afterEach(() => vi.restoreAllMocks())
+
+  it('shows who is behind each member', async () => {
+    const { w } = await mounted([amy, bob, eve])
+    const rows = w.findAll('[data-test=member]')
+    expect(rows).toHaveLength(2)
+
+    expect(rows[0]!.text()).toContain('Zwerg')
+    expect(rows[0]!.text()).toContain('ZWRG')
+    expect(rows[0]!.get('[data-test=github-link]').attributes('href')).toBe(
+      'https://github.com/amy-gh',
+    )
+    expect(rows[0]!.get('[data-test=github-name]').text()).toBe('Amy Muster')
+    expect(rows[0]!.text()).toContain('seit 2. Jan. 2027') // the community's zone, not UTC
+
+    expect(rows[1]!.find('[data-test=github-link]').exists()).toBe(false) // a test account
+    expect(rows[1]!.text()).toContain('bob42')
+    expect(rows[1]!.find('[data-test=github-name]').exists()).toBe(false) // same as shown
+  })
+
+  it('removes a member and reloads the list', async () => {
+    const remove = vi.spyOn(api, 'removeMember').mockResolvedValue(undefined)
+    const { w, list } = await mounted([bob])
+    list.mockResolvedValue([{ ...bob, status: 'REMOVED' }])
+    await w.get('[data-test=remove]').trigger('click')
     await flushPromises()
-    expect(remove).toHaveBeenCalledWith('team', 'u1')
+    expect(remove).toHaveBeenCalledWith('team', 'u2')
+    expect(w.findAll('[data-test=member]')).toHaveLength(0)
+    expect(w.findAll('[data-test=removed-member]')).toHaveLength(1)
+  })
+
+  it('lets a removed member back in', async () => {
+    const readmit = vi.spyOn(api, 'readmitMember').mockResolvedValue(undefined)
+    const { w, list } = await mounted([amy, eve])
+    const removed = w.findAll('[data-test=removed-member]')
+    expect(removed).toHaveLength(1)
+    expect(removed[0]!.text()).toContain('Eve')
+
+    list.mockResolvedValue([amy, { ...eve, status: 'ACTIVE' }])
+    await removed[0]!.get('[data-test=readmit]').trigger('click')
+    await flushPromises()
+    expect(readmit).toHaveBeenCalledWith('team', 'u3')
+    expect(w.findAll('[data-test=member]')).toHaveLength(2)
+  })
+
+  it('has no removed section while nobody was removed', async () => {
+    const { w } = await mounted([amy, bob])
+    expect(w.findAll('h2')).toHaveLength(0)
+  })
+
+  it('says that a community needs an admin', async () => {
+    vi.spyOn(api, 'removeMember').mockRejectedValue(new ApiError(409, 'conflict'))
+    const { w } = await mounted([amy])
+    await w.get('[data-test=remove]').trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain('Die Community braucht mindestens einen Admin.')
   })
 })
 

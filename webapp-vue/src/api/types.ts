@@ -87,9 +87,15 @@ export interface CommunitySummary {
 }
 export interface MemberResponse {
   userId: string
-  username: string
+  /** As they appear in this community, like the roster. */
+  identity: IdentityView
+  githubLogin: string
+  githubName: string | null
+  /** `github`, or `test` for a test account, which has no profile page to link to. */
+  provider: string
   status: 'ACTIVE' | 'REMOVED'
   isAdmin: boolean
+  joinedAt: string | null
 }
 
 /**

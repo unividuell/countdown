@@ -1,9 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { listMembers, promoteMember, demoteMember, removeMember } from '@/api/communities'
+import {
+  demoteMember,
+  listMembers,
+  promoteMember,
+  readmitMember,
+  removeMember,
+} from '@/api/communities'
 import type { MemberResponse } from '@/api/types'
 import { useCommunityContext } from '@/communities/context'
 import { useAdminGuard } from '@/communities/useAdminGuard'
+import MemberAccount from '@/members/MemberAccount.vue'
 
 useAdminGuard()
 const { community } = useCommunityContext()
@@ -11,6 +18,11 @@ const slug = community.value.slug
 const all = ref<MemberResponse[]>([])
 const error = ref<string | null>(null)
 const active = computed(() => all.value.filter((m) => m.status === 'ACTIVE'))
+const removed = computed(() => all.value.filter((m) => m.status === 'REMOVED'))
+
+const BUTTON = 'min-h-11 cursor-pointer rounded border px-3'
+
+const zone = computed(() => community.value.edition?.targetTimezone ?? 'Europe/Berlin')
 
 async function load(): Promise<void> {
   all.value = await listMembers(slug)
@@ -34,39 +46,53 @@ onMounted(load)
   <section class="mx-auto max-w-lg py-8">
     <h1 class="mb-4 text-xl font-semibold">Mitglieder</h1>
     <p v-if="error" class="mb-3 text-sm text-error">{{ error }}</p>
-    <ul class="space-y-2">
-      <li
-        v-for="m in active"
-        :key="m.userId"
-        class="flex items-center justify-between gap-2 border-b py-2 text-sm"
-      >
-        <span
-          >{{ m.username }} <em v-if="m.isAdmin" class="text-on-surface-variant">(Admin)</em></span
-        >
-        <span class="flex gap-2">
+
+    <ul>
+      <li v-for="m in active" :key="m.userId" data-test="member" class="border-b py-3 text-sm">
+        <MemberAccount :member="m" :zone="zone" />
+
+        <div class="mt-2 flex flex-wrap gap-2">
           <button
             v-if="!m.isAdmin"
-            class="rounded border px-2 py-0.5"
+            :class="BUTTON"
             @click="run(() => promoteMember(slug, m.userId))"
           >
             Zu Admin
           </button>
-          <button
-            v-else
-            class="rounded border px-2 py-0.5"
-            @click="run(() => demoteMember(slug, m.userId))"
-          >
+          <button v-else :class="BUTTON" @click="run(() => demoteMember(slug, m.userId))">
             Admin entz.
           </button>
           <button
             data-test="remove"
-            class="rounded border px-2 py-0.5 text-error"
+            :class="`${BUTTON} text-error`"
             @click="run(() => removeMember(slug, m.userId))"
           >
             Entfernen
           </button>
-        </span>
+        </div>
       </li>
     </ul>
+
+    <template v-if="removed.length">
+      <h2 class="mt-8 mb-2 text-lg font-semibold">Entfernt</h2>
+      <ul>
+        <li
+          v-for="m in removed"
+          :key="m.userId"
+          data-test="removed-member"
+          class="border-b py-3 text-sm"
+        >
+          <MemberAccount :member="m" :zone="zone" />
+
+          <button
+            data-test="readmit"
+            :class="`${BUTTON} mt-2`"
+            @click="run(() => readmitMember(slug, m.userId))"
+          >
+            Wieder zulassen
+          </button>
+        </li>
+      </ul>
+    </template>
   </section>
 </template>
