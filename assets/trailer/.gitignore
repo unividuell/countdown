@@ -1,0 +1,17 @@
+# Media and renders stay local: large, regenerable, and partly licensed (Pixabay forbids
+# redistributing the tracks on their own). Only the tooling and edit lists are versioned.
+# They live in the main checkout's .local/trailer/, linked in by media.sh: no trailing slash, a symlink is no folder.
+node_modules/
+state.json
+clips
+clips-v2
+shots
+out
+preview
+music
+*.mp3
+*.flac
+*.wav
+*.m4a
+# Generated from template.html + peaks.json by build.py.
+*/timeline/index.html

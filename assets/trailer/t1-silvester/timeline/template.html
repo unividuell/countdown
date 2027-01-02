@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trailer 1 – Schnittplan</title>
+<meta name="claude:search" content="Schnittplan für einen Ankündigungs-Trailer: die Wellenform des Musiktitels mit eingezeichneten Abschnitten, Schlagmarken und Taktraster. Die Musik lässt sich mit mitlaufendem Abspielkopf abspielen. Sieht aus wie eine Zeitleiste in einem Schnittprogramm.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16171a);--ink:light-dark(#18181b,#ececee);--mute:light-dark(#6b6b72,#9a9aa3);--bar:#2f3033;--line:light-dark(#e4e4e7,#2c2d31);--wave:light-dark(#b9bac0,#55575e);--acc:#7c3aed;--old:#a3c93a;--txt:#e11d74}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,'Segoe UI',Roboto,'Helvetica Neue','Noto Sans',Arial,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
+header{background:var(--bar);color:#f4f4f5;padding:14px 20px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font-size:clamp(22px,4vw,34px);font-weight:300;line-height:1.05}
+header span{color:#a1a1aa;font-size:14px}
+main{flex:1;min-height:0;width:100%;max-width:1240px;margin:0 auto;padding:20px 16px 0;display:flex;flex-direction:column}
+#scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:40px;border-top:1px solid var(--line)}
+#tl{position:relative;user-select:none;cursor:pointer}
+svg{display:block;width:100%}
+.ctl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0 6px;font-size:14px;color:var(--mute)}
+.ctl label,.ctl button{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font:inherit;cursor:pointer}
+.ctl input{display:none}
+#now{font-variant-numeric:tabular-nums;color:var(--ink);font-size:16px}
+h2{font-size:20px;margin:16px 0 8px;font-weight:600}
+ol{list-style:none;margin:0;padding:0}
+li{scroll-margin:8px;display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 14px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+li time{font-variant-numeric:tabular-nums;color:var(--mute)}
+li b{font-weight:600}
+li p{margin:2px 0 0;color:var(--mute);grid-column:2}
+li.on{background:light-dark(#f4f0ff,#221c33)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;vertical-align:baseline}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+</style>
+</head>
+<body>
+<header><h1>Trailer 1 · Silvester</h1><span>Nature Report · 110 BPM · Takt 2,18 s · Drop 0:21,9</span></header>
+<main>
+<div id="tl"><svg id="sv" role="img" aria-label="Wellenform mit Abschnitten"></svg></div>
+<div class="ctl">
+<button id="pp" type="button">Abspielen</button>
+<span id="now">0:00,0</span>
+<span>Klick in die Wellenform oder auf einen Abschnitt springt dorthin.</span>
+</div>
+<div id="scroll">
+<h2>Abschnitte</h2>
+<ol id="ls"></ol>
+<p class="note">Zeiten sind Musikzeit = Videozeit. Rosa: Textkarte (immer eigenes Bild). Grau: Platzhalter. Klammern über der Wellenform: 4-Takt-Phrasen der Musik, ähnliche tragen denselben Buchstaben (A′ = A, leiser variiert).</p>
+</div>
+</main>
+<script>
+{
+const D=__DATA__;
+const T=n=>0.05+n*2.1812,B=0.5453;
+const S=[
+ {a:0,b:T(2),n:'Kamerafahrt übers Original',d:'Aus kurzem Weiß, Sepia: ganzer erster Bildschirm (Header, Mitgliederliste, „Spielfrei“)',c:'old'},
+ {a:T(2),b:T(3),n:'Schlag 1: „2024 — 2026“',d:'Textkarte, Sepia',c:'txt'},
+ {a:T(3),b:T(4),n:'Schlag 2: altes Spiel – Musterung',d:'Markierung wandert übers Feld, Sepia',c:'old'},
+ {a:T(4),b:T(6),n:'Schlag 3: altes Spiel – Farbausmalung',d:'2 Takte bis Schlag 4, das Rad dreht sich, Sepia',c:'old'},
+ {a:T(6),b:T(7),n:'Schlag 4: „Drei tolle & spannende Ausgaben“',d:'Textkarte, zentriert, Sepia',c:'txt'},
+ {a:T(7),b:T(10),n:'Schlag 5: Terminal – Firebase raus',d:"firebase hosting:sites:delete huettehuette (Balken läuft hin und her, dann „deleted. Bye bye“), rm firebase.json, figlet RIP (ASCII-Banner), dann wartet der Cursor lange blinkend (wirkt wie das Ende) · schwarz",c:'term'},
+ {a:T(10),b:T(13),n:'Drop: ssh meine-kiste',d:'ssh genau auf dem Drop, „Welcome“, dann docker compose up -d && docker compose logs -f: apt-Balken in der Zeile unter dem Befehl, Container starten, danach die Logs im Sechzehntel-Takt (echter Neustart); das Terminal füllt die ganze Bildhöhe und scrollt ohne Stopp, bis in die Löcher des nächsten Kapitels · schwarz',c:'term'},
+ {a:T(13),b:T(20),n:'Neuer Rahmen: eine Kamerafahrt',d:'Start tief in einem Punkt der Countdown-Karte: ein riesiges Loch, horizontal zentriert, viel größer als das Bild, dahinter das Terminal. Raus, bis der Kreis das Bild beschneidet, weiter bis zur Punktspalte; die Löcher schließen sich mit einem halben Flip (der Punkt klappt aus der Kante auf, gleich in seiner Farbe), dann flippt der obere Punkt. Schnell raus auf die ganze Seite, lange Ruhe mit leichtem Restzoom, ein Tipp setzt die Kopf-Tafel neu. Einen Schlag später schnell zum Lautsprecher: aus, an exakt auf dem bisherigen Schlag',c:'acc'},
+ {a:T(20),b:T(20)+18*B,n:'Statistik: Punkteverlauf',d:'Karten-Labor (140 Runden, 10 Spieler, 1 offen, FRY abgewählt), ohne Options-Knöpfe, oben bündig. Das Rennen läuft 8 s, ab Schlag 15 der Durchflug zum Kalender',c:'acc'},
+ {a:T(20)+18*B,b:T(20)+22*B,n:'Statistik: Punktekalender',d:'Kalender füllt sich (1,6 s), ab Schlag 21 Wisch zu den Rekorden',c:'acc'},
+ {a:T(20)+22*B,b:T(26),n:'Statistik: Rekorde',d:'Rekorde laufen ein (1,4 s)',c:'acc'},
+ {a:T(26),b:T(26)+5*B,n:'5 Runden-Poster',d:'Eins pro Schlag',c:'acc'},
+ {a:T(26)+5*B,b:T(26)+6*B,n:'„Mehr Abwechslung“',d:'Textkarte, 1 Schlag',c:'txt'},
+ {a:T(26)+6*B,b:T(26)+9*B,n:'3 Runden-Poster',d:'Eins pro Schlag',c:'acc'},
+ {a:T(26)+9*B,b:T(26)+10*B,n:'„Viel mehr Abwechslung!“',d:'Textkarte, 1 Schlag',c:'txt'},
+ {a:T(26)+10*B,b:T(30),n:'6 Runden-Poster',d:'Die restlichen, eins pro Schlag; fünf der 14 in Phase 2 (lila)',c:'acc'},
+ {a:T(30),b:T(30)+6*B,n:'Wanderpokal dreht sich ein',d:'three.js-Rendering, Variante B, Gravur blank: der Ring dreht und kippt sich in Ruhe, „HütteHütte“ durch die Bohrung lesbar',c:'acc'},
+ {a:T(30)+6*B,b:T(30)+8*B,n:'„Gewinner für die Ewigkeit“',d:'Textkarte, 2 Schläge',c:'txt'},
+ {a:T(30)+8*B,b:T(34),n:'Laser-Gravur der Namen',d:'Bender, Leela, Fry brennen nacheinander in die obere Stirnfläche, jeder in eigener Handschrift und Größe, unregelmäßig verteilt; der Ring dreht jeden Namen nach hinten, zum Schluss steigt die Kamera über alle drei',c:'acc'},
+ {a:T(34),b:T(38),n:'Rangeln',d:'Sechs Spieler in der Leiste, Fry dreht das Rad, trifft und überholt alle',c:'acc'},
+ {a:T(38),b:T(39),n:'Gong: „Wir sehen uns 2027“',d:'Textkarte, leitet die Reprise ein',c:'txt'},
+ {a:T(39),b:96.05,n:'Gong: Reprise',d:'Community-Seite baut sich erneut auf, Mitglieder fliegen ein; läuft mit der Musik aus, Blende nach Weiß',c:'acc'}
+];
+// Phrases of the track, in bars: alike ones share a letter (bar-wise similarity of chroma and
+// band energy; A′ = A with a quieter variation).
+const P=[[0,2,'Intro'],[2,6,'A'],[6,10,'A'],[10,14,'B'],[14,18,'B'],[18,22,'B'],[22,26,'B'],[26,30,'B'],[30,34,'B'],[34,38,'A′'],[38,42,'A′'],[42,44,'Aus']];
+const M=[[10,'Drop']].map(([n,l],i)=>({t:T(n),n:l,y:i%2?30:14}));
+const col=k=>getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim()||'#888';
+const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+s.toFixed(1).padStart(4,'0').replace('.',',')};
+const sv=document.getElementById('sv'),tl=document.getElementById('tl'),ls=document.getElementById('ls');
+const au=new Audio('nature-report.mp3');let cur=0,on=-1;
+const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ls.innerHTML=S.map((s,i)=>`<li data-i="${i}"><time>${fmt(s.a)}–${fmt(s.b)}</time> <div>${i+1} · <span class="sw" style="background:var(--${s.c==='term'?'bar':s.c})"></span><b>${esc(s.n)}</b></div><p>${esc(s.d)}</p></li>`).join('');
+function draw(){
+ const W=sv.clientWidth,H=W<600?262:292,top=94,wh=H-top-34,mid=top+wh/2,X=t=>t/D.dur*W;
+ sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.style.height=H+'px';
+ let g='';
+ S.forEach((s,i)=>{const c=s.c==='term'?col('bar'):col(s.c);g+=`<rect x="${X(s.a)}" y="${top}" width="${X(s.b)-X(s.a)}" height="${wh}" fill="${c}" opacity=".13"/><rect x="${X(s.a)}" y="${H-30}" width="${Math.max(1,X(s.b)-X(s.a)-1)}" height="6" fill="${c}"/><text x="${X(s.a)+3}" y="${top+14}" font-size="12" font-weight="600" fill="${col('mute')}">${i+1}</text>`});
+ for(let t=0.05;t<D.dur;t+=2.1812)g+=`<line x1="${X(t)}" x2="${X(t)}" y1="${top}" y2="${top+wh}" stroke="${col('line')}" stroke-width="1"/>`;
+ const n=D.peaks.length,bw=W/n;let p='';
+ D.peaks.forEach((v,i)=>{const h=Math.max(1,v*wh*.46);p+=`M${(i*bw).toFixed(1)} ${(mid-h).toFixed(1)}v${(2*h).toFixed(1)}`});
+ g+=`<path d="${p}" stroke="${col('wave')}" stroke-width="${Math.max(1,bw*.7)}"/>`;
+ P.forEach(([a,b,l])=>{const x1=X(T(a))+2,x2=X(T(b))-2,y=top-10,big=l.length<3;g+=`<path d="M${x1} ${y+6}V${y}H${x2}V${y+6}" fill="none" stroke="${col(big?'ink':'mute')}" stroke-width="${big?1.5:1}"/><rect x="${(x1+x2)/2-(big?9:15)}" y="${y-19}" width="${big?18:30}" height="18" rx="3" fill="${col('bg')}"/><text x="${(x1+x2)/2}" y="${y-5}" font-size="${big?14:11}" font-weight="${big?700:400}" text-anchor="middle" fill="${col(big?'ink':'mute')}">${l}</text>`});
+ M.forEach(m=>{const x=X(m.t),y=m.y;g+=`<line x1="${x}" x2="${x}" y1="${y+4}" y2="${top+wh}" stroke="${col('txt')}" stroke-width="1.5"/><text x="${x+4}" y="${y}" font-size="13" fill="${col('txt')}" text-anchor="${x>W*.8?'end':'start'}" dx="${x>W*.8?-8:0}">${m.n}</text>`});
+ for(let t=0;t<=90;t+=10)g+=`<text x="${X(t)+2}" y="${H-6}" font-size="12" fill="${col('mute')}">${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}</text>`;
+ g+=`<line id="ph" x1="${X(cur)}" x2="${X(cur)}" y1="${top-6}" y2="${top+wh+6}" stroke="${col('ink')}" stroke-width="2"/>`;
+ sv.innerHTML=g;
+}
+function seek(t){cur=Math.max(0,Math.min(D.dur,t));au.currentTime=cur;tick()}
+function tick(){
+ const ph=document.getElementById('ph');if(ph){const x=cur/D.dur*sv.clientWidth;ph.setAttribute('x1',x);ph.setAttribute('x2',x)}
+ document.getElementById('now').textContent=fmt(cur);
+ const k=S.findIndex(s=>cur>=s.a&&cur<s.b);S.forEach((s,i)=>ls.children[i].classList.toggle('on',i===k));
+ if(k!==on){on=k;if(k>=0&&!au.paused)ls.children[k].scrollIntoView({block:'nearest',behavior:'smooth'})}
+}
+tl.addEventListener('click',e=>{const r=sv.getBoundingClientRect();seek((e.clientX-r.left)/r.width*D.dur)});
+ls.addEventListener('click',e=>{const li=e.target.closest('li');if(li)seek(S[+li.dataset.i].a)});
+const pp=document.getElementById('pp');
+au.addEventListener('ended',()=>{pp.textContent='Abspielen'});
+pp.addEventListener('click',()=>{if(au.paused){au.play().catch(()=>{});pp.textContent='Pause'}else{au.pause();pp.textContent='Abspielen'}});
+(function loop(){if(!au.paused){cur=au.currentTime;tick()}requestAnimationFrame(loop)})();
+const ro=new ResizeObserver(draw);ro.observe(sv);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+draw();tick();
+}
+</script>
+</body>
+</html>
